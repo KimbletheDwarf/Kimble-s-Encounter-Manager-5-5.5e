@@ -3689,6 +3689,9 @@ var CAST_NAMES = {
   "wrathful-smite": "Wrathful Smite"
 };
 
+// src/spell-loop-names.js
+var ZONE_SPELLS = ["Arcane Shield", "Black Tentacles", "Call Lightning", "Cloudkill", "Darkness", "Entangle", "Flaming Sphere", "Fog Cloud", "Grease", "Gust of Wind", "Mage Hand", "Magic Circle", "Moonbeam", "Silence", "Sleet Storm", "Spike Growth", "Spiritual Weapon", "Stinking Cloud", "Void Glyph", "Void Shield", "Wall of Fire \u2014 20 ft Line", "Wall of Fire \u2014 20 ft Ring", "Wall of Ice", "Wall of Thorns", "Web", "Wind Wall"];
+
 // src/spell-search.js
 var plain = (s) => s.toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9']+/g, " ").trim();
 function matchSpells(names, text) {
@@ -3724,6 +3727,7 @@ var search = document.getElementById("search");
 var input = document.getElementById("find");
 var list = document.getElementById("list");
 var forEl = document.getElementById("for");
+var ZONES = "zones";
 var NAMES = Object.values(CAST_NAMES);
 var KEY_OF = Object.fromEntries(Object.entries(CAST_NAMES).map(([k, n]) => [n, k]));
 var slots = loadSlots();
@@ -3747,13 +3751,28 @@ function drawBar() {
       openSearch(i);
     };
     return b;
-  }));
+  }), zonesButton());
   fit();
+}
+function zonesButton() {
+  const b = document.createElement("button");
+  b.className = `slot zones${picking === ZONES ? " picking" : ""}`;
+  b.title = "Zone spells: choose one, then click the map where it goes (Esc stops).";
+  b.innerHTML = '<span class="name">Zones</span>';
+  b.onclick = () => picking === ZONES ? closeSearch() : openSearch(ZONES);
+  b.oncontextmenu = (e) => {
+    e.preventDefault();
+    openSearch(ZONES);
+  };
+  return b;
 }
 function openSearch(i) {
   picking = i;
   search.hidden = false;
-  forEl.textContent = `Slot ${SLOT_KEYS[i]}`;
+  const zones = i === ZONES;
+  forEl.textContent = zones ? "Then click the map where it goes." : `Slot ${SLOT_KEYS[i]}`;
+  input.placeholder = zones ? "Search zone spells" : "Search spell animations";
+  document.getElementById("clear").hidden = zones;
   input.value = "";
   at = 0;
   drawList();
@@ -3767,13 +3786,19 @@ function closeSearch() {
 }
 function choose(name) {
   if (picking === null) return;
+  if (picking === ZONES) {
+    if (name) lib_default.broadcast.sendMessage(ZONE_PICK, { spell: name }, { destination: "LOCAL" }).catch(() => {
+    });
+    closeSearch();
+    return;
+  }
   slots[picking] = name ? KEY_OF[name] : null;
   saveSlots(slots);
   send({ type: "slots" });
   closeSearch();
 }
 function drawList() {
-  shown = matchSpells(NAMES, input.value);
+  shown = matchSpells(picking === ZONES ? ZONE_SPELLS : NAMES, input.value);
   at = Math.min(at, Math.max(0, shown.length - 1));
   list.replaceChildren(...shown.map((name, i) => {
     const b = document.createElement("button");
@@ -3782,7 +3807,7 @@ function drawList() {
     b.onclick = () => choose(name);
     return b;
   }));
-  if (!shown.length) list.textContent = "No spell animation by that name.";
+  if (!shown.length) list.textContent = picking === ZONES ? "No zone spell by that name." : "No spell animation by that name.";
   list.querySelector(".on")?.scrollIntoView({ block: "nearest" });
 }
 input.addEventListener("input", () => {

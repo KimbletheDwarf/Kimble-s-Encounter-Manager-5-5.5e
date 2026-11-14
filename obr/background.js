@@ -5402,7 +5402,7 @@ function loadSlots() {
 var TOOL2 = `${EXT}/spell-bar`;
 var MODE2 = `${EXT}/spell-bar-aim`;
 var PAGE = `${EXT}/spell-bar-page`;
-var BAR_WIDTH = 600;
+var BAR_WIDTH = 620;
 var TOP = 12;
 var role7 = "PLAYER";
 var open = false;
