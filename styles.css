@@ -269,7 +269,8 @@ details summary { cursor: pointer; color: var(--muted); margin: 12px 0 8px; }
 .toast-head strong { color: var(--text); }
 .toast-body { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .toast-detail { color: var(--muted); font-size: 12px; }
-.toast-total { font: 700 28px var(--head); }
+.toast-total { font: 700 28px var(--head); white-space: nowrap; }
+.toast-total.words { font-size: 20px; }
 
 /* ---------- modal & menus ---------- */
 .modal-back { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: grid; place-items: center; z-index: 40; }

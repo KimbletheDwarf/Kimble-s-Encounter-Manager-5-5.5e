@@ -3541,6 +3541,8 @@ var EFFECTS = `${EXT}/effects`;
 var ZONE_KEY = `${EXT}/zone`;
 var LOCAL_FX = `${EXT}/spell-fx-pref`;
 var ZONE_PICK = `${EXT}/zone-pick`;
+var CAST = `${EXT}/cast`;
+var BAR = `${EXT}/spell-bar`;
 var LOCAL_COMMAND = `${EXT}/command`;
 var LOCAL_STATUS = `${EXT}/status`;
 var LOCAL_ASK = `${EXT}/status?`;
@@ -3555,7 +3557,7 @@ var CHAT_UPDATED = `${EXT}/chat-updated`;
 var MESSAGE_MODAL = `${EXT}/message`;
 
 // src/spell-loop-names.js
-var CREATURE_SPELLS = ["Aid", "Arcane Shield", "Aura of Life", "Bane", "Barkskin", "Beacon of Hope", "Blindness/Deafness", "Charm Person", "Confusion", "Death Ward", "Enhance Ability", "Ensnaring Strike", "Flame Blade", "Foresight", "Freedom of Movement", "Haste", "Heat Metal", "Heroes\u2019 Feast", "Heroism", "Hex", "Holy Aura", "Hypnotic Pattern", "Mage Armor", "Magic Weapon", "Mind Blank", "Nondetection", "Protection from Energy", "Protection from Evil and Good", "Protection from Poison", "Ray of Sickness", "Regenerate", "Resistance", "Sanctuary", "Slow", "Spider Climb", "Starry Wisp", "Stoneskin", "Sunbeam", "Sunburst", "Vicious Mockery", "Vitriolic Sphere", "Warding Bond"];
+var CREATURE_SPELLS = ["Aid", "Arcane Shield", "Aura of Life", "Bane", "Banishment", "Barkskin", "Beacon of Hope", "Bless", "Blindness/Deafness", "Charm Person", "Confusion", "Death Ward", "Enhance Ability", "Ensnaring Strike", "Faerie Fire", "Fire Shield", "Flame Blade", "Foresight", "Freedom of Movement", "Guiding Bolt", "Haste", "Heat Metal", "Heroes\u2019 Feast", "Heroism", "Hex", "Hold Monster", "Hold Person", "Holy Aura", "Hypnotic Pattern", "Mage Armor", "Magic Weapon", "Mind Blank", "Nondetection", "Protection from Energy", "Protection from Evil and Good", "Protection from Poison", "Ray of Sickness", "Regenerate", "Resistance", "Sanctuary", "Shield", "Shield of Faith", "Sleep", "Slow", "Spider Climb", "Spirit Guardians", "Starry Wisp", "Stoneskin", "Sunbeam", "Sunburst", "Vicious Mockery", "Vitriolic Sphere", "Warding Bond"];
 
 // src/conditions-data.js
 var CONDITIONS = [

@@ -36431,7 +36431,7 @@ function toast(entry) {
   const t = h(
     "div.toast" + (entry.natural20 ? ".crit" : entry.natural1 ? ".fumble" : ""),
     h("div.toast-head", entry.who ? h("strong", entry.who) : null, entry.label ? ` ${entry.label}` : ""),
-    h("div.toast-body", h("span.toast-detail", `${entry.detail}${entry.mode !== "normal" ? ` (${entry.mode})` : ""}`), h("span.toast-total", entry.total))
+    h("div.toast-body", h("span.toast-detail", `${entry.detail}${entry.mode !== "normal" ? ` (${entry.mode})` : ""}`), h(`span.toast-total${typeof entry.total === "number" ? "" : ".words"}`, entry.total))
   );
   toastBox.prepend(t);
   const ms = toastSettings().seconds * 1e3;
@@ -65782,7 +65782,7 @@ var init_group_roll = __esm({
 var CREATURE_SPELLS;
 var init_spell_loop_names = __esm({
   "src/spell-loop-names.js"() {
-    CREATURE_SPELLS = ["Aid", "Arcane Shield", "Aura of Life", "Bane", "Barkskin", "Beacon of Hope", "Blindness/Deafness", "Charm Person", "Confusion", "Death Ward", "Enhance Ability", "Ensnaring Strike", "Flame Blade", "Foresight", "Freedom of Movement", "Haste", "Heat Metal", "Heroes\u2019 Feast", "Heroism", "Hex", "Holy Aura", "Hypnotic Pattern", "Mage Armor", "Magic Weapon", "Mind Blank", "Nondetection", "Protection from Energy", "Protection from Evil and Good", "Protection from Poison", "Ray of Sickness", "Regenerate", "Resistance", "Sanctuary", "Slow", "Spider Climb", "Starry Wisp", "Stoneskin", "Sunbeam", "Sunburst", "Vicious Mockery", "Vitriolic Sphere", "Warding Bond"];
+    CREATURE_SPELLS = ["Aid", "Arcane Shield", "Aura of Life", "Bane", "Banishment", "Barkskin", "Beacon of Hope", "Bless", "Blindness/Deafness", "Charm Person", "Confusion", "Death Ward", "Enhance Ability", "Ensnaring Strike", "Faerie Fire", "Fire Shield", "Flame Blade", "Foresight", "Freedom of Movement", "Guiding Bolt", "Haste", "Heat Metal", "Heroes\u2019 Feast", "Heroism", "Hex", "Hold Monster", "Hold Person", "Holy Aura", "Hypnotic Pattern", "Mage Armor", "Magic Weapon", "Mind Blank", "Nondetection", "Protection from Energy", "Protection from Evil and Good", "Protection from Poison", "Ray of Sickness", "Regenerate", "Resistance", "Sanctuary", "Shield", "Shield of Faith", "Sleep", "Slow", "Spider Climb", "Spirit Guardians", "Starry Wisp", "Stoneskin", "Sunbeam", "Sunburst", "Vicious Mockery", "Vitriolic Sphere", "Warding Bond"];
   }
 });
 
@@ -72703,7 +72703,7 @@ init_fight_settings();
 init_owlbear_settings();
 
 // src/obr/manifest.json
-var version2 = "1.15.3";
+var version2 = "1.16.0";
 
 // src/app.js
 var TABS = [

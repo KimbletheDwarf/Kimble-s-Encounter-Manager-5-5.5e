@@ -125,9 +125,9 @@ var require_events = __commonJS({
       if (typeof handler === "function") {
         ReflectApply(handler, this, args);
       } else {
-        var len = handler.length;
-        var listeners2 = arrayClone(handler, len);
-        for (var i = 0; i < len; ++i)
+        var len2 = handler.length;
+        var listeners2 = arrayClone(handler, len2);
+        for (var i = 0; i < len2; ++i)
           ReflectApply(listeners2[i], this, args);
       }
       return true;
@@ -193,10 +193,10 @@ var require_events = __commonJS({
       }
     }
     function _onceWrap(target, type, listener) {
-      var state5 = { fired: false, wrapFn: void 0, target, type, listener };
-      var wrapped = onceWrapper.bind(state5);
+      var state6 = { fired: false, wrapFn: void 0, target, type, listener };
+      var wrapped = onceWrapper.bind(state6);
       wrapped.listener = listener;
-      state5.wrapFn = wrapped;
+      state6.wrapFn = wrapped;
       return wrapped;
     }
     EventEmitter2.prototype.once = function once2(type, listener) {
@@ -488,8 +488,8 @@ var PlayerApi = class {
   }
   getRole() {
     return __awaiter(this, void 0, void 0, function* () {
-      const { role: role8 } = yield this.messageBus.sendAsync("OBR_PLAYER_GET_ROLE", {});
-      return role8;
+      const { role: role10 } = yield this.messageBus.sendAsync("OBR_PLAYER_GET_ROLE", {});
+      return role10;
     });
   }
   getMetadata() {
@@ -505,8 +505,8 @@ var PlayerApi = class {
   }
   hasPermission(permission) {
     return __awaiter(this, void 0, void 0, function* () {
-      const role8 = yield this.getRole();
-      if (role8 === "GM") {
+      const role10 = yield this.getRole();
+      if (role10 === "GM") {
         return true;
       }
       const { permissions } = yield this.messageBus.sendAsync("OBR_ROOM_GET_PERMISSIONS", {});
@@ -1175,8 +1175,8 @@ function each(obj, iter, strict = true) {
   }
 }
 function getArchtype(thing) {
-  const state5 = thing[DRAFT_STATE];
-  return state5 ? state5.type_ : Array.isArray(thing) ? 1 : isMap(thing) ? 2 : isSet(thing) ? 3 : 0;
+  const state6 = thing[DRAFT_STATE];
+  return state6 ? state6.type_ : Array.isArray(thing) ? 1 : isMap(thing) ? 2 : isSet(thing) ? 3 : 0;
 }
 function has(thing, prop) {
   return getArchtype(thing) === 2 ? thing.has(prop) : Object.prototype.hasOwnProperty.call(thing, prop);
@@ -1206,8 +1206,8 @@ function isMap(target) {
 function isSet(target) {
   return target instanceof Set;
 }
-function latest(state5) {
-  return state5.copy_ || state5.base_;
+function latest(state6) {
+  return state6.copy_ || state6.base_;
 }
 function shallowCopy(base, strict) {
   if (isMap(base)) {
@@ -1325,11 +1325,11 @@ function enterScope(immer2) {
   return currentScope = createScope(currentScope, immer2);
 }
 function revokeDraft(draft) {
-  const state5 = draft[DRAFT_STATE];
-  if (state5.type_ === 0 || state5.type_ === 1)
-    state5.revoke_();
+  const state6 = draft[DRAFT_STATE];
+  if (state6.type_ === 0 || state6.type_ === 1)
+    state6.revoke_();
   else
-    state5.revoked_ = true;
+    state6.revoked_ = true;
 }
 function processResult(result, scope) {
   scope.unfinalizedDrafts_ = scope.drafts_.length;
@@ -1366,28 +1366,28 @@ function finalize(rootScope, value, path) {
   if (isFrozen(value))
     return value;
   const useStrictIteration = rootScope.immer_.shouldUseStrictIteration();
-  const state5 = value[DRAFT_STATE];
-  if (!state5) {
+  const state6 = value[DRAFT_STATE];
+  if (!state6) {
     each(
       value,
-      (key, childValue) => finalizeProperty(rootScope, state5, value, key, childValue, path),
+      (key, childValue) => finalizeProperty(rootScope, state6, value, key, childValue, path),
       useStrictIteration
     );
     return value;
   }
-  if (state5.scope_ !== rootScope)
+  if (state6.scope_ !== rootScope)
     return value;
-  if (!state5.modified_) {
-    maybeFreeze(rootScope, state5.base_, true);
-    return state5.base_;
+  if (!state6.modified_) {
+    maybeFreeze(rootScope, state6.base_, true);
+    return state6.base_;
   }
-  if (!state5.finalized_) {
-    state5.finalized_ = true;
-    state5.scope_.unfinalizedDrafts_--;
-    const result = state5.copy_;
+  if (!state6.finalized_) {
+    state6.finalized_ = true;
+    state6.scope_.unfinalizedDrafts_--;
+    const result = state6.copy_;
     let resultEach = result;
     let isSet2 = false;
-    if (state5.type_ === 3) {
+    if (state6.type_ === 3) {
       resultEach = new Set(result);
       result.clear();
       isSet2 = true;
@@ -1396,7 +1396,7 @@ function finalize(rootScope, value, path) {
       resultEach,
       (key, childValue) => finalizeProperty(
         rootScope,
-        state5,
+        state6,
         result,
         key,
         childValue,
@@ -1408,14 +1408,14 @@ function finalize(rootScope, value, path) {
     maybeFreeze(rootScope, result, false);
     if (path && rootScope.patches_) {
       getPlugin("Patches").generatePatches_(
-        state5,
+        state6,
         path,
         rootScope.patches_,
         rootScope.inversePatches_
       );
     }
   }
-  return state5.copy_;
+  return state6.copy_;
 }
 function finalizeProperty(rootScope, parentState, targetObject, prop, childValue, rootPath, targetIsSet) {
   if (childValue == null) {
@@ -1461,7 +1461,7 @@ function maybeFreeze(scope, value, deep = false) {
 }
 function createProxyProxy(base, parent) {
   const isArray = Array.isArray(base);
-  const state5 = {
+  const state6 = {
     type_: isArray ? 1 : 0,
     // Track which produce call this is associated with.
     scope_: parent ? parent.scope_ : getCurrentScope(),
@@ -1484,91 +1484,91 @@ function createProxyProxy(base, parent) {
     revoke_: null,
     isManual_: false
   };
-  let target = state5;
+  let target = state6;
   let traps = objectTraps;
   if (isArray) {
-    target = [state5];
+    target = [state6];
     traps = arrayTraps;
   }
   const { revoke, proxy } = Proxy.revocable(target, traps);
-  state5.draft_ = proxy;
-  state5.revoke_ = revoke;
+  state6.draft_ = proxy;
+  state6.revoke_ = revoke;
   return proxy;
 }
 var objectTraps = {
-  get(state5, prop) {
+  get(state6, prop) {
     if (prop === DRAFT_STATE)
-      return state5;
-    const source = latest(state5);
+      return state6;
+    const source = latest(state6);
     if (!has(source, prop)) {
-      return readPropFromProto(state5, source, prop);
+      return readPropFromProto(state6, source, prop);
     }
     const value = source[prop];
-    if (state5.finalized_ || !isDraftable(value)) {
+    if (state6.finalized_ || !isDraftable(value)) {
       return value;
     }
-    if (value === peek(state5.base_, prop)) {
-      prepareCopy(state5);
-      return state5.copy_[prop] = createProxy(value, state5);
+    if (value === peek(state6.base_, prop)) {
+      prepareCopy(state6);
+      return state6.copy_[prop] = createProxy(value, state6);
     }
     return value;
   },
-  has(state5, prop) {
-    return prop in latest(state5);
+  has(state6, prop) {
+    return prop in latest(state6);
   },
-  ownKeys(state5) {
-    return Reflect.ownKeys(latest(state5));
+  ownKeys(state6) {
+    return Reflect.ownKeys(latest(state6));
   },
-  set(state5, prop, value) {
-    const desc = getDescriptorFromProto(latest(state5), prop);
+  set(state6, prop, value) {
+    const desc = getDescriptorFromProto(latest(state6), prop);
     if (desc?.set) {
-      desc.set.call(state5.draft_, value);
+      desc.set.call(state6.draft_, value);
       return true;
     }
-    if (!state5.modified_) {
-      const current2 = peek(latest(state5), prop);
+    if (!state6.modified_) {
+      const current2 = peek(latest(state6), prop);
       const currentState = current2?.[DRAFT_STATE];
       if (currentState && currentState.base_ === value) {
-        state5.copy_[prop] = value;
-        state5.assigned_[prop] = false;
+        state6.copy_[prop] = value;
+        state6.assigned_[prop] = false;
         return true;
       }
-      if (is(value, current2) && (value !== void 0 || has(state5.base_, prop)))
+      if (is(value, current2) && (value !== void 0 || has(state6.base_, prop)))
         return true;
-      prepareCopy(state5);
-      markChanged(state5);
+      prepareCopy(state6);
+      markChanged(state6);
     }
-    if (state5.copy_[prop] === value && // special case: handle new props with value 'undefined'
-    (value !== void 0 || prop in state5.copy_) || // special case: NaN
-    Number.isNaN(value) && Number.isNaN(state5.copy_[prop]))
+    if (state6.copy_[prop] === value && // special case: handle new props with value 'undefined'
+    (value !== void 0 || prop in state6.copy_) || // special case: NaN
+    Number.isNaN(value) && Number.isNaN(state6.copy_[prop]))
       return true;
-    state5.copy_[prop] = value;
-    state5.assigned_[prop] = true;
+    state6.copy_[prop] = value;
+    state6.assigned_[prop] = true;
     return true;
   },
-  deleteProperty(state5, prop) {
-    if (peek(state5.base_, prop) !== void 0 || prop in state5.base_) {
-      state5.assigned_[prop] = false;
-      prepareCopy(state5);
-      markChanged(state5);
+  deleteProperty(state6, prop) {
+    if (peek(state6.base_, prop) !== void 0 || prop in state6.base_) {
+      state6.assigned_[prop] = false;
+      prepareCopy(state6);
+      markChanged(state6);
     } else {
-      delete state5.assigned_[prop];
+      delete state6.assigned_[prop];
     }
-    if (state5.copy_) {
-      delete state5.copy_[prop];
+    if (state6.copy_) {
+      delete state6.copy_[prop];
     }
     return true;
   },
   // Note: We never coerce `desc.value` into an Immer draft, because we can't make
   // the same guarantee in ES5 mode.
-  getOwnPropertyDescriptor(state5, prop) {
-    const owner = latest(state5);
+  getOwnPropertyDescriptor(state6, prop) {
+    const owner = latest(state6);
     const desc = Reflect.getOwnPropertyDescriptor(owner, prop);
     if (!desc)
       return desc;
     return {
       writable: true,
-      configurable: state5.type_ !== 1 || prop !== "length",
+      configurable: state6.type_ !== 1 || prop !== "length",
       enumerable: desc.enumerable,
       value: owner[prop]
     };
@@ -1576,8 +1576,8 @@ var objectTraps = {
   defineProperty() {
     die(11);
   },
-  getPrototypeOf(state5) {
-    return getPrototypeOf(state5.base_);
+  getPrototypeOf(state6) {
+    return getPrototypeOf(state6.base_);
   },
   setPrototypeOf() {
     die(12);
@@ -1590,27 +1590,27 @@ each(objectTraps, (key, fn) => {
     return fn.apply(this, arguments);
   };
 });
-arrayTraps.deleteProperty = function(state5, prop) {
+arrayTraps.deleteProperty = function(state6, prop) {
   if (isNaN(parseInt(prop)))
     die(13);
-  return arrayTraps.set.call(this, state5, prop, void 0);
+  return arrayTraps.set.call(this, state6, prop, void 0);
 };
-arrayTraps.set = function(state5, prop, value) {
+arrayTraps.set = function(state6, prop, value) {
   if (prop !== "length" && isNaN(parseInt(prop)))
     die(14);
-  return objectTraps.set.call(this, state5[0], prop, value, state5[0]);
+  return objectTraps.set.call(this, state6[0], prop, value, state6[0]);
 };
 function peek(draft, prop) {
-  const state5 = draft[DRAFT_STATE];
-  const source = state5 ? latest(state5) : draft;
+  const state6 = draft[DRAFT_STATE];
+  const source = state6 ? latest(state6) : draft;
   return source[prop];
 }
-function readPropFromProto(state5, source, prop) {
+function readPropFromProto(state6, source, prop) {
   const desc = getDescriptorFromProto(source, prop);
   return desc ? `value` in desc ? desc.value : (
     // This is a very special case, if the prop is a getter defined by the
     // prototype, we should invoke it with the draft as context!
-    desc.get?.call(state5.draft_)
+    desc.get?.call(state6.draft_)
   ) : void 0;
 }
 function getDescriptorFromProto(source, prop) {
@@ -1625,19 +1625,19 @@ function getDescriptorFromProto(source, prop) {
   }
   return void 0;
 }
-function markChanged(state5) {
-  if (!state5.modified_) {
-    state5.modified_ = true;
-    if (state5.parent_) {
-      markChanged(state5.parent_);
+function markChanged(state6) {
+  if (!state6.modified_) {
+    state6.modified_ = true;
+    if (state6.parent_) {
+      markChanged(state6.parent_);
     }
   }
 }
-function prepareCopy(state5) {
-  if (!state5.copy_) {
-    state5.copy_ = shallowCopy(
-      state5.base_,
-      state5.scope_.immer_.useStrictShallowCopy_
+function prepareCopy(state6) {
+  if (!state6.copy_) {
+    state6.copy_ = shallowCopy(
+      state6.base_,
+      state6.scope_.immer_.useStrictShallowCopy_
     );
   }
 }
@@ -1695,7 +1695,7 @@ var Immer2 = class {
     };
     this.produceWithPatches = (base, recipe) => {
       if (typeof base === "function") {
-        return (state5, ...args) => this.produceWithPatches(state5, (draft) => base(draft, ...args));
+        return (state6, ...args) => this.produceWithPatches(state6, (draft) => base(draft, ...args));
       }
       let patches, inversePatches;
       const result = this.produce(base, recipe, (p, ip) => {
@@ -1723,10 +1723,10 @@ var Immer2 = class {
     return proxy;
   }
   finishDraft(draft, patchListener) {
-    const state5 = draft && draft[DRAFT_STATE];
-    if (!state5 || !state5.isManual_)
+    const state6 = draft && draft[DRAFT_STATE];
+    if (!state6 || !state6.isManual_)
       die(9);
-    const { scope_: scope } = state5;
+    const { scope_: scope } = state6;
     usePatchesInScope(scope, patchListener);
     return processResult(void 0, scope);
   }
@@ -1794,15 +1794,15 @@ function current(value) {
 function currentImpl(value) {
   if (!isDraftable(value) || isFrozen(value))
     return value;
-  const state5 = value[DRAFT_STATE];
+  const state6 = value[DRAFT_STATE];
   let copy;
   let strict = true;
-  if (state5) {
-    if (!state5.modified_)
-      return state5.base_;
-    state5.finalized_ = true;
-    copy = shallowCopy(value, state5.scope_.immer_.useStrictShallowCopy_);
-    strict = state5.scope_.immer_.shouldUseStrictIteration();
+  if (state6) {
+    if (!state6.modified_)
+      return state6.base_;
+    state6.finalized_ = true;
+    copy = shallowCopy(value, state6.scope_.immer_.useStrictShallowCopy_);
+    strict = state6.scope_.immer_.shouldUseStrictIteration();
   } else {
     copy = shallowCopy(value, true);
   }
@@ -1813,8 +1813,8 @@ function currentImpl(value) {
     },
     strict
   );
-  if (state5) {
-    state5.finalized_ = false;
+  if (state6) {
+    state6.finalized_ = false;
   }
   return copy;
 }
@@ -1835,30 +1835,30 @@ function enablePatches() {
   const REPLACE = "replace";
   const ADD = "add";
   const REMOVE = "remove";
-  function generatePatches_(state5, basePath, patches, inversePatches) {
-    switch (state5.type_) {
+  function generatePatches_(state6, basePath, patches, inversePatches) {
+    switch (state6.type_) {
       case 0:
       case 2:
         return generatePatchesFromAssigned(
-          state5,
+          state6,
           basePath,
           patches,
           inversePatches
         );
       case 1:
-        return generateArrayPatches(state5, basePath, patches, inversePatches);
+        return generateArrayPatches(state6, basePath, patches, inversePatches);
       case 3:
         return generateSetPatches(
-          state5,
+          state6,
           basePath,
           patches,
           inversePatches
         );
     }
   }
-  function generateArrayPatches(state5, basePath, patches, inversePatches) {
-    let { base_, assigned_ } = state5;
-    let copy_ = state5.copy_;
+  function generateArrayPatches(state6, basePath, patches, inversePatches) {
+    let { base_, assigned_ } = state6;
+    let copy_ = state6.copy_;
     if (copy_.length < base_.length) {
       ;
       [base_, copy_] = [copy_, base_];
@@ -1899,9 +1899,9 @@ function enablePatches() {
       });
     }
   }
-  function generatePatchesFromAssigned(state5, basePath, patches, inversePatches) {
-    const { base_, copy_ } = state5;
-    each(state5.assigned_, (key, assignedValue) => {
+  function generatePatchesFromAssigned(state6, basePath, patches, inversePatches) {
+    const { base_, copy_ } = state6;
+    each(state6.assigned_, (key, assignedValue) => {
       const origValue = get(base_, key);
       const value = get(copy_, key);
       const op = !assignedValue ? REMOVE : has(base_, key) ? REPLACE : ADD;
@@ -1914,8 +1914,8 @@ function enablePatches() {
       );
     });
   }
-  function generateSetPatches(state5, basePath, patches, inversePatches) {
-    let { base_, copy_ } = state5;
+  function generateSetPatches(state6, basePath, patches, inversePatches) {
+    let { base_, copy_ } = state6;
     let i = 0;
     base_.forEach((value) => {
       if (!copy_.has(value)) {
@@ -4081,6 +4081,8 @@ var EFFECTS = `${EXT}/effects`;
 var ZONE_KEY = `${EXT}/zone`;
 var LOCAL_FX = `${EXT}/spell-fx-pref`;
 var ZONE_PICK = `${EXT}/zone-pick`;
+var CAST = `${EXT}/cast`;
+var BAR = `${EXT}/spell-bar`;
 var LOCAL_COMMAND = `${EXT}/command`;
 var LOCAL_STATUS = `${EXT}/status`;
 var LOCAL_ASK = `${EXT}/status?`;
@@ -4141,18 +4143,18 @@ async function draw() {
   drawn = { sig, glows: [], dice: [] };
   if (!tokens.length) return;
   const dpi = await lib_default.scene.grid.getDpi();
-  const add = [];
+  const add2 = [];
   for (const t of tokens) {
     const b = await lib_default.scene.items.getItemBounds([t.id]);
     const base = Math.max(b.width, b.height) * SIZE / dpi;
     const item = (name, kind, z) => buildImage(picture(name), { dpi: 512, offset: { x: 256, y: 256 } }).position(b.center).scale({ x: base, y: base }).attachedTo(t.id).layer("PROP").zIndex(z).locked(true).disableHit(true).disableAttachmentBehavior(["COPY", "ROTATION", "SCALE"]).name("Turn indicator").metadata({ [KEY]: { kind } }).build();
     const tint = red ? "-red" : "";
     const glow = item(`turn-glow${tint}.png`, "glow", 0), die2 = item(`turn-d20${tint}.png`, "die", 1);
-    add.push(glow, die2);
+    add2.push(glow, die2);
     drawn.glows.push({ id: glow.id, base });
     drawn.dice.push(die2.id);
   }
-  await lib_default.scene.local.addItems(add);
+  await lib_default.scene.local.addItems(add2);
 }
 var animating = false;
 setInterval(async () => {
@@ -4408,13 +4410,13 @@ async function drawTrail(id, m, { visible = true } = {}) {
   const speed = m.sp ?? null, unit = scale.parsed.unit || "ft";
   const { dots, used, over } = trailDots(m.points, m.segments, { step: scale.parsed.multiplier || 5, speed });
   const finish3 = (b, name) => b.layer("DRAWING").locked(true).disableHit(true).visible(visible).name(name).metadata({ [key]: { token: id } }).build();
-  const add = [];
+  const add2 = [];
   if (m.points.length > 1) {
-    add.push(finish3(buildCurve().points(m.points).tension(0).closed(false).strokeColor(over ? RED : GREEN).strokeOpacity(0.85).strokeWidth(dpi * 0.05).fillOpacity(0).position({ x: 0, y: 0 }).zIndex(0), "Movement trail"));
+    add2.push(finish3(buildCurve().points(m.points).tension(0).closed(false).strokeColor(over ? RED : GREEN).strokeOpacity(0.85).strokeWidth(dpi * 0.05).fillOpacity(0).position({ x: 0, y: 0 }).zIndex(0), "Movement trail"));
   }
   for (const d of dots) {
     const size = d.start ? dpi * 0.22 : dpi * 0.13;
-    add.push(finish3(buildShape().shapeType("CIRCLE").width(size).height(size).position({ x: d.x, y: d.y }).fillColor(d.over ? RED : GREEN).fillOpacity(0.95).strokeColor(d.start ? "#ffffff" : "#103018").strokeWidth(d.start ? dpi * 0.03 : dpi * 0.015).strokeOpacity(0.9).zIndex(1), d.start ? "Movement start" : "Movement: 5 ft"));
+    add2.push(finish3(buildShape().shapeType("CIRCLE").width(size).height(size).position({ x: d.x, y: d.y }).fillColor(d.over ? RED : GREEN).fillOpacity(0.95).strokeColor(d.start ? "#ffffff" : "#103018").strokeWidth(d.start ? dpi * 0.03 : dpi * 0.015).strokeOpacity(0.9).zIndex(1), d.start ? "Movement start" : "Movement: 5 ft"));
   }
   const [token] = await lib_default.scene.items.getItems([id]);
   if (token) {
@@ -4423,10 +4425,10 @@ async function drawTrail(id, m, { visible = true } = {}) {
     const style = token.text?.style || {};
     const label = finish3(buildLabel().plainText(usedText(used, speed, unit)).position({ x: at.x, y: at.y - b.height / 2 - dpi * 0.02 }).fontFamily(style.fontFamily || "Roboto").fontWeight(style.fontWeight || 400).fontSize(dpi * 0.075).padding(dpi * 0.02).cornerRadius(dpi * 0.03).pointerWidth(0).pointerHeight(0).backgroundColor("#000000").backgroundOpacity(0.6).fillColor(over ? "#ff8a80" : "#ffffff").attachedTo(id).disableAttachmentBehavior(["COPY", "ROTATION", "SCALE"]).zIndex(2), "Movement used");
     label.layer = "TEXT";
-    add.push(label);
+    add2.push(label);
   }
   if (old.length) await items.deleteItems(old);
-  await items.addItems(add);
+  await items.addItems(add2);
 }
 
 // src/rules.js
@@ -4482,34 +4484,34 @@ function roomUsage(md, prefix) {
   const total = bytes(md || {}), ours = keys.filter((k) => k.startsWith(prefix)).reduce((n, k) => n + bytes({ [k]: md[k] }), 0);
   return { total, ours, others: Math.max(0, total - ours), limit: ROOM_LIMIT };
 }
-function tokenEntries(state5) {
-  const rows = (state5?.order || []).flatMap((r) => r.tm ? Object.entries(r.tm) : r.marks?.length ? (r.tokens || []).map((t) => [t, r.marks]) : []);
-  return [...rows, ...Object.entries(state5?.tmExtra || {})];
+function tokenEntries(state6) {
+  const rows = (state6?.order || []).flatMap((r) => r.tm ? Object.entries(r.tm) : r.marks?.length ? (r.tokens || []).map((t) => [t, r.marks]) : []);
+  return [...rows, ...Object.entries(state6?.tmExtra || {})];
 }
-function bloodiedTokens(state5) {
-  return tokenEntries(state5).filter(([, marks]) => marks.some((m) => m.n === BLOODIED)).map(([token]) => token);
+function bloodiedTokens(state6) {
+  return tokenEntries(state6).filter(([, marks]) => marks.some((m) => m.n === BLOODIED)).map(([token]) => token);
 }
-function markedTokens(state5, names) {
+function markedTokens(state6, names) {
   const out = /* @__PURE__ */ new Map();
-  for (const [token, marks] of tokenEntries(state5)) {
+  for (const [token, marks] of tokenEntries(state6)) {
     const hit = marks.filter((m) => names.has(m.n)).map((m) => m.n);
     if (hit.length) out.set(token, [.../* @__PURE__ */ new Set([...out.get(token) || [], ...hit])]);
   }
   return out;
 }
-function tokenBadges(state5, spells) {
+function tokenBadges(state6, spells) {
   const out = /* @__PURE__ */ new Map();
-  for (const [token, marks] of tokenEntries(state5)) out.set(token, marks.filter((m) => !spells.has(m.n)));
-  for (const r of state5?.order || []) for (const t of r.tokens || []) if (!out.has(t)) out.set(t, []);
+  for (const [token, marks] of tokenEntries(state6)) out.set(token, marks.filter((m) => !spells.has(m.n)));
+  for (const r of state6?.order || []) for (const t of r.tokens || []) if (!out.has(t)) out.set(t, []);
   return out;
 }
-function linkedTokens(state5) {
-  const rows = (state5?.order || []).flatMap((r) => [...r.tokens || [], ...Object.keys(r.tm || {})]);
-  return [.../* @__PURE__ */ new Set([...rows, ...Object.keys(state5?.tmExtra || {})])];
+function linkedTokens(state6) {
+  const rows = (state6?.order || []).flatMap((r) => [...r.tokens || [], ...Object.keys(r.tm || {})]);
+  return [.../* @__PURE__ */ new Set([...rows, ...Object.keys(state6?.tmExtra || {})])];
 }
-function initiativeRows(state5, owned) {
-  if (state5?.phase !== "setup") return [];
-  return (state5.order || []).filter((r) => !r.with && (r.tokens || []).some((t) => owned.has(t)));
+function initiativeRows(state6, owned) {
+  if (state6?.phase !== "setup") return [];
+  return (state6.order || []).filter((r) => !r.with && (r.tokens || []).some((t) => owned.has(t)));
 }
 
 // src/obr/bloodied.js
@@ -4552,9 +4554,9 @@ async function draw2() {
   const have = await lib_default.scene.local.getItems((i) => !!i.metadata?.[KEY2]);
   const old = have.filter((i) => !want.has(i.attachedTo)).map((i) => i.id);
   const drawn2 = new Set(have.map((i) => i.attachedTo));
-  const add = tokens.filter((t) => !drawn2.has(t.id)).map((t) => buildEffect().effectType("ATTACHMENT").attachedTo(t.id).sksl(TINT).position(t.position).rotation(t.rotation).layer("ATTACHMENT").zIndex(0).disableAutoZIndex(true).locked(true).disableHit(true).disableAttachmentBehavior(["COPY"]).name("Bloodied").metadata({ [KEY2]: true }).build());
+  const add2 = tokens.filter((t) => !drawn2.has(t.id)).map((t) => buildEffect().effectType("ATTACHMENT").attachedTo(t.id).sksl(TINT).position(t.position).rotation(t.rotation).layer("ATTACHMENT").zIndex(0).disableAutoZIndex(true).locked(true).disableHit(true).disableAttachmentBehavior(["COPY"]).name("Bloodied").metadata({ [KEY2]: true }).build());
   if (old.length) await lib_default.scene.local.deleteItems(old);
-  if (add.length) await lib_default.scene.local.addItems(add);
+  if (add2.length) await lib_default.scene.local.addItems(add2);
 }
 async function startBloodied() {
   role3 = await lib_default.player.getRole();
@@ -4833,19 +4835,19 @@ function effectOn(bounds, { sksl, reach, layer, uniforms: uniforms2 }) {
 async function play({ hits = [], heals = [], shake = 1, style = "light" }) {
   if (!effectsOn("hits") || !await lib_default.scene.isReady()) return;
   const shown = async (ids) => ids.length ? (await lib_default.scene.items.getItems(ids)).filter((t) => role4 === "GM" || t.visible) : [];
-  const add = [], seconds = /* @__PURE__ */ new Map();
+  const add2 = [], seconds = /* @__PURE__ */ new Map();
   for (const t of await shown(hits)) {
     const it = effectOn(await lib_default.scene.items.getItemBounds([t.id]), { sksl: HIT, reach: HIT_REACH, layer: "POST_PROCESS", uniforms: [{ name: "shake", value: shake }] });
-    add.push(it);
+    add2.push(it);
     seconds.set(it.id, HIT_SECONDS);
   }
   for (const t of await shown(heals)) {
     const it = effectOn(await lib_default.scene.items.getItemBounds([t.id]), { sksl: HEALS[style] || HEALS.light, reach: HEAL_REACH, layer: "ATTACHMENT", uniforms: [{ name: "glowEnd", value: HEAL_GLOW_END }] });
-    add.push(it);
+    add2.push(it);
     seconds.set(it.id, HEAL_SECONDS);
   }
-  if (!add.length) return;
-  await lib_default.scene.local.addItems(add);
+  if (!add2.length) return;
+  await lib_default.scene.local.addItems(add2);
   const start = performance.now();
   for (const [id, s] of seconds) running.set(id, { start, seconds: s });
 }
@@ -4872,6 +4874,9 @@ setInterval(async () => {
   }
   drawing = false;
 }, FRAME_MS2);
+function shakeTokens(ids, shake = 1) {
+  play({ hits: ids, shake }).catch((err) => console.error("Encounter Builder: could not shake a token", err));
+}
 async function startTokenFx() {
   role4 = await lib_default.player.getRole();
   lib_default.player.onChange((p) => {
@@ -4892,12 +4897,12 @@ var OWLBEAR_SWITCHES = [
   ["spellAnimations", "Show spell and zone animations", true, "The looping animations of spells on creatures and of zone spells, for everyone. Each player can also turn them off for their own screen, in the tracker panel."],
   ["playerInitiative", "Players enter their own initiative", true, "While you roll initiative, a player with a linked token gets a box on their screen for it. What they type fills in here; you can still change it."]
 ];
-var switchOn = (settings5, key) => {
+var switchOn = (settings6, key) => {
   const s = OWLBEAR_SWITCHES.find((x) => x[0] === key);
-  return settings5[key] ?? s?.[2] ?? false;
+  return settings6[key] ?? s?.[2] ?? false;
 };
 var PLAYER_CONDITION_CHOICES = [["allow", "Allow"], ["ask", "Ask me first"], ["off", "Off"]];
-var playerConditions = (settings5) => PLAYER_CONDITION_CHOICES.some(([k]) => k === settings5?.playerConditions) ? settings5.playerConditions : "allow";
+var playerConditions = (settings6) => PLAYER_CONDITION_CHOICES.some(([k]) => k === settings6?.playerConditions) ? settings6.playerConditions : "allow";
 
 // src/obr/spell-loops.js
 var SHADERS = [
@@ -4920,11 +4925,17 @@ var SHADERS = [
   "uniform vec2 size;uniform float time;\nuniform float period;\nuniform float fade;\nfloat progress;uniform float seed;uniform float sustain;\nfloat hash(vec2 p){p=fract(p*vec2(.1031,.11369));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}\nfloat noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0)),f.x),f.y);}\nfloat line(vec2 p,vec2 a,vec2 b){vec2 d=b-a;return length(p-a-d*clamp(dot(p-a,d)/max(dot(d,d),.0001),0.0,1.0));}\nfloat glow(float d,float w){return exp(-d*d/(w*w));}\nfloat life(){return sustain>.5?1.0:smoothstep(0.0,.13,progress)*(1.0-smoothstep(.85,1.0,progress));}\nhalf4 ink(vec3 c,float v){float a=clamp(v*life(),0.0,.92);return half4(c*a,a);}\nhalf4 spell(float2 coord) {\n vec2 p=(coord/size-.5)*2.0;float r=length(p),a=atan(p.y,p.x),t=progress*6.2831853;\n float grow=sustain>.5?1.0:smoothstep(0.0,.25,progress);\n float radius=.6+.05*sin(a*3.0+t),stem=glow(r-radius,.03);\n float second=glow(r-.63-.045*sin(a*4.0-t),.022);\n float thorns=pow(max(0.0,cos(a*13.0+t)),24.0)*glow(r-.69,.045);\n float light=glow(r-radius+.012,.009)*.4;float mask=step(a, -3.14159+grow*6.28319);\n vec3 c=mix(vec3(.045,.13,.018),vec3(.4,.6,.12),clamp(light+thorns*.6,0.0,1.0));return ink(c,(stem+second*.7+thorns*.9)*mask);\n}\nhalf4 main(float2 coord) {\n  progress = fract(time / period);\n  return spell(coord) * half(fade);\n}\n",
   "uniform vec2 size;uniform float time;\nuniform float period;\nuniform float fade;\nfloat progress;uniform float seed;uniform float sustain;\nfloat hash(vec2 p){p=fract(p*vec2(.1031,.11369));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}\nfloat noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0)),f.x),f.y);}\nfloat line(vec2 p,vec2 a,vec2 b){vec2 d=b-a;return length(p-a-d*clamp(dot(p-a,d)/max(dot(d,d),.0001),0.0,1.0));}\nfloat glow(float d,float w){return exp(-d*d/(w*w));}\nfloat life(){return sustain>.5?1.0:smoothstep(0.0,.13,progress)*(1.0-smoothstep(.85,1.0,progress));}\nhalf4 ink(vec3 c,float v){float a=clamp(v*life(),0.0,.92);return half4(c*a,a);}\nhalf4 spell(float2 coord) {\n vec2 p=(coord/size-.5)*2.0;float t=progress*6.2831853,v=0.0;\n for(int i=0;i<8;i++){float k=float(i),a=k*.785398;vec2 d=vec2(cos(a),sin(a));vec2 n=vec2(-d.y,d.x);vec2 joint=d*(.56+.02*sin(t+k));\n  float line1=line(p,d*.43,joint+n*.07),line2=line(p,joint+n*.07,d*.72+n*.1);v=max(v,glow(min(line1,line2),.017));v+=glow(length(p-(d*.72+n*.1)),.025)*.35;\n }return ink(vec3(.48,.8,.58),v*.7);\n}\nhalf4 main(float2 coord) {\n  progress = fract(time / period);\n  return spell(coord) * half(fade);\n}\n",
   "uniform vec2 size;uniform float time;\nuniform float period;\nuniform float fade;\nfloat progress;uniform float seed;uniform float sustain;\nfloat hash(vec2 p){p=fract(p*vec2(.1031,.11369));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}\nfloat noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0)),f.x),f.y);}\nfloat line(vec2 p,vec2 a,vec2 b){vec2 d=b-a;return length(p-a-d*clamp(dot(p-a,d)/max(dot(d,d),.0001),0.0,1.0));}\nfloat glow(float d,float w){return exp(-d*d/(w*w));}\nfloat life(){return sustain>.5?1.0:smoothstep(0.0,.13,progress)*(1.0-smoothstep(.85,1.0,progress));}\nhalf4 ink(vec3 c,float v){float a=clamp(v*life(),0.0,.92);return half4(c*a,a);}\nhalf4 spell(float2 coord) {\n vec2 p=(coord/size-.5)*2.0;float r=length(p),a=atan(p.y,p.x),t=progress*6.2831853;\n float rings=glow(r-.84,.012)+glow(r-.77,.008)*.6+glow(r-.87,.03)*.25;\n float braid=glow(r-.8-.015*sin(a*24.0+t),.006)*.5;\n float accents=pow(max(0.0,cos(a*16.0-t)),32.0)*glow(r-.83,.022);\n float curtain=glow(r-.81,.1)*noise(p*12.0+vec2(cos(t),sin(t)))*.14;\n return ink(mix(vec3(.5,.35,.16),vec3(1.0,.85,.48),clamp(rings+accents,0.0,1.0)),rings*.7+braid+accents*.6+curtain);\n}\nhalf4 main(float2 coord) {\n  progress = fract(time / period);\n  return spell(coord) * half(fade);\n}\n",
+  "uniform vec2 size;uniform float time;\nuniform float period;\nuniform float fade;\nfloat progress;uniform float seed;\nfloat hash2(vec2 p){p=fract(p*vec2(.1031,.11369));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}\nfloat noise2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash2(i),hash2(i+vec2(1.0,0.0)),f.x),mix(hash2(i+vec2(0.0,1.0)),hash2(i+vec2(1.0)),f.x),f.y);}\nfloat cloud(vec2 p){return noise2(p)*.65+noise2(p*2.13+7.7)*.35;}\nfloat segment(vec2 p,vec2 a,vec2 b){vec2 d=b-a;return length(p-a-d*clamp(dot(p-a,d)/max(dot(d,d),.0001),0.0,1.0));}\nfloat lineGlow(float d,float w){return exp(-d*d/(w*w));}\nvec2 turn(vec2 p,float a){return vec2(p.x*cos(a)-p.y*sin(a),p.x*sin(a)+p.y*cos(a));}\nuniform float mode;uniform vec3 color;\nhalf4 spell(float2 coord) {\n vec2 p=(coord/size-.5)*2.0;float r=length(p),a=atan(p.y,p.x),t=progress*6.2831853;\n float n=cloud(p*6.0+vec2(cos(progress*6.2831853),sin(progress*6.2831853))*.4+seed);\n float fade=1.0;float v=0.0,white=0.0;\n if(mode<.5){\n  float edge=.67+(n-.5)*.22+.025*sin(a*9.0+t);float body=1.0-smoothstep(edge-.035,edge,r);\n  float gleam=pow(max(0.0,sin(r*33.0+n*5.0-t)),12.0);v=body*(.3+n*.4+gleam*.3);white=gleam*.4;\n  for(int i=0;i<7;i++){float k=float(i);vec2 q=vec2(sin(k*9.0),cos(k*5.0))*.47;float rad=.025+.045*fract(progress*2.0+k*.17);v+=lineGlow(length(p-q)-rad,.008)*.65;}\n }else if(mode<1.5){\n  float swirl=.52+.05*sin(a*5.0+t);v=lineGlow(r-swirl,.035)*.8+lineGlow(r-swirl,.12)*(.25+n*.4);\n  float spiral=pow(max(0.0,sin(a*4.0+r*13.0-t)),9.0);v+=spiral*lineGlow(r-.5,.2)*n*.6;white=spiral*.4;\n  for(int i=0;i<8;i++){float k=float(i);vec2 q=vec2(sin(k*7.0+t)*.6,.8-1.6*fract(progress+k*.13));vec2 d=abs(p-q);v+=exp(-dot(d,d)*1200.0)*.9*sin(3.14159265*fract(progress+k*.13));}\n }else if(mode<2.5){\n  float rim=lineGlow(r-.64-(n-.5)*.03,.022);v=rim+lineGlow(r-.64,.09)*.35+smoothstep(.3,.6,r)*(1.0-smoothstep(.6,.68,r))*n*.35;white=rim*.45;\n }else if(mode<4.5){\n  float spoke=lineGlow(sin(a*13.0+.06*sin(r*25.0))*r,.012);float ring=lineGlow(sin(r*32.0+sin(a*13.0)*.22),.065);\n  v=(spoke+ring*.7)*(1.0-smoothstep(.75,.95,r));white=.3;\n }else if(mode<5.5){\n  float ribbon=lineGlow(sin(a*3.0+r*17.0-t),.16);v=ribbon*lineGlow(r-.47,.25)*n*1.5;\n  vec2 q=p*12.0+vec2(0.0,progress*8.0);vec2 cell=floor(q),f=fract(q)-.5;float h=hash2(vec2(cell.x,mod(cell.y,8.0)));v+=lineGlow(length(f),.08)*step(.65,h)*.9;white=v*.4;\n }else{\n  float rim=.46+.05*sin(a*5.0+t)+(n-.5)*.09;float flame=lineGlow(r-rim,.04)+lineGlow(r-rim,.13)*n*.5;v=flame*(.5+n*.6);white=lineGlow(r-rim,.015)*.5;\n }\n v*=fade*(1.0-smoothstep(.86,1.0,r));float al=clamp(v,0.0,.91);return half4(mix(color*.65,vec3(.95,1.0,.92),clamp(white,0.0,.65))*al,al);\n}\nhalf4 main(float2 coord) {\n  progress = fract(time / period);\n  return spell(coord) * half(fade);\n}\n",
+  "uniform vec2 size;uniform float time;\nuniform float period;\nuniform float fade;\nfloat progress;uniform float seed;\nfloat hash2(vec2 p){p=fract(p*vec2(.1031,.11369));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}\nfloat noise2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash2(i),hash2(i+vec2(1.0,0.0)),f.x),mix(hash2(i+vec2(0.0,1.0)),hash2(i+vec2(1.0)),f.x),f.y);}\nfloat cloud(vec2 p){return noise2(p)*.65+noise2(p*2.13+7.7)*.35;}\nfloat segment(vec2 p,vec2 a,vec2 b){vec2 d=b-a;return length(p-a-d*clamp(dot(p-a,d)/max(dot(d,d),.0001),0.0,1.0));}\nfloat lineGlow(float d,float w){return exp(-d*d/(w*w));}\nvec2 turn(vec2 p,float a){return vec2(p.x*cos(a)-p.y*sin(a),p.x*sin(a)+p.y*cos(a));}\nuniform vec3 color;half4 spell(float2 coord) {\n vec2 p=(coord/size-.5)*2.0;float t=progress*6.2831853,g=1.0,v=0.0,highlight=0.0;\n for(int i=0;i<3;i++){float k=float(i),angle=k*1.0472+.25;vec2 q=turn(p,-angle);\n  float x=mod(q.x+.065,.13)-.065,oval=length(vec2(x/.052,q.y/.035));float link=lineGlow(oval-1.0,.19)*(1.0-smoothstep(g*.8,g*.8+.02,abs(q.x)));\n  v=max(v,link);highlight=max(highlight,link*smoothstep(-.04,.03,q.y));\n }\n float n=cloud(p*9.0+vec2(cos(progress*6.2831853),sin(progress*6.2831853))*.3);float ring=lineGlow(length(p)-.6,.025)*(.3+.35*n);\n float fade=1.0;float al=clamp((v+ring)*fade,0.0,.93);\n return half4(mix(color*.55,vec3(.96,.9,.7),highlight*.75)*al,al);\n}\nhalf4 main(float2 coord) {\n  progress = fract(time / period);\n  return spell(coord) * half(fade);\n}\n",
+  "uniform vec2 size;uniform float time;\nuniform float period;\nuniform float fade;\nfloat progress;uniform float seed;\nfloat hash2(vec2 p){p=fract(p*vec2(.1031,.11369));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}\nfloat noise2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash2(i),hash2(i+vec2(1.0,0.0)),f.x),mix(hash2(i+vec2(0.0,1.0)),hash2(i+vec2(1.0)),f.x),f.y);}\nfloat cloud(vec2 p){return noise2(p)*.65+noise2(p*2.13+7.7)*.35;}\nfloat segment(vec2 p,vec2 a,vec2 b){vec2 d=b-a;return length(p-a-d*clamp(dot(p-a,d)/max(dot(d,d),.0001),0.0,1.0));}\nfloat lineGlow(float d,float w){return exp(-d*d/(w*w));}\nvec2 turn(vec2 p,float a){return vec2(p.x*cos(a)-p.y*sin(a),p.x*sin(a)+p.y*cos(a));}\nuniform vec3 color;half4 spell(float2 coord) {\n vec2 p=(coord/size-.5)*2.0;float r=length(p),a=atan(p.y,p.x),t=progress*6.2831853;\n float grow=1.0;float radius=.64*grow;\n float n=cloud(p*8.0-vec2(cos(progress*6.2831853),sin(progress*6.2831853))*.35),edge=radius+(n-.5)*.045;\n float rim=lineGlow(r-edge,.022)+lineGlow(r-edge,.09)*.35;\n float disc=1.0-smoothstep(radius*.82,radius+.01,r);\n float vortex=pow(max(0.0,sin(a*5.0+r*22.0-t)),9.0)*disc;\n float sparks=pow(max(0.0,cos(a*23.0-t*2.0)),40.0)*lineGlow(r-edge-.055,.018);\n float fade=1.0;\n float al=clamp((rim+disc*.88+sparks)*fade,0.0,.98);vec3 c=mix(vec3(.012,.004,.03),color,clamp(rim+vortex*.35+sparks,0.0,1.0));return half4(c*al,al);\n}\nhalf4 main(float2 coord) {\n  progress = fract(time / period);\n  return spell(coord) * half(fade);\n}\n",
+  "uniform vec2 size;\nuniform float edge;\nuniform float seconds;\nuniform float seed;\nuniform float time;\nuniform float period;\nuniform float fade;\nfloat progress;\n\nfloat hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat noise(vec2 p) {\n  vec2 i = floor(p), f = fract(p);\n  f = f * f * (3.0 - 2.0 * f);\n  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);\n}\nfloat fbm(vec2 p) {\n  float v = 0.0, a = 0.5;\n  for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.03 + vec2(17.0, 9.0); a *= 0.5; }\n  return v;\n}\n\nvec3 fireRamp(float h) {\n  vec3 c = mix(vec3(0.48, 0.04, 0.02), vec3(1.0, 0.30, 0.03), smoothstep(0.0, 0.38, h));\n  c = mix(c, vec3(1.0, 0.72, 0.16), smoothstep(0.38, 0.72, h));\n  return mix(c, vec3(1.0, 0.97, 0.84), smoothstep(0.72, 1.0, h));\n}\n\nhalf4 spell(float2 coord) {\n  vec2 p = (coord / size - 0.5) * 2.0;\n  float r = length(p);\n  vec2 dir = p / (r + 0.001);\n  float t = progress * seconds;\n  float life = 1.0;\n  float up = max(-dir.y, 0.0);\n  float reach = edge * (1.15 + 0.22 * up);\n  float flow = mix(fbm(dir * 1.7 + vec2(0.0, r * 5.0 + t * 2.8) + seed), fbm(dir * 1.7 + vec2(0.0, r * 5.0 + (t - seconds) * 2.8) + seed), progress);\n  flow = 0.5 + (flow - 0.5) * (1.0 + 0.41 * sin(progress * 3.14159265));\n  float fine = mix(fbm(dir * 3.4 + vec2(0.0, r * 9.0 + t * 4.2) + seed * 2.0), fbm(dir * 3.4 + vec2(0.0, r * 9.0 + (t - seconds) * 4.2) + seed * 2.0), progress);\n  float h = 1.0 - clamp((r - edge * 0.85) / (reach - edge * 0.85), 0.0, 1.0);\n  float heat = h * (0.3 + flow * 1.0 + fine * 0.3) * life;\n  heat = heat - 0.16;\n  float al = clamp(smoothstep(0.03, 0.26, heat) * 1.1, 0.0, 0.95);\n  return half4(fireRamp(heat * 1.35) * al, al);\n}\n\nhalf4 main(float2 coord) {\n  progress = fract(time / period);\n  return spell(coord) * half(fade);\n}\n",
+  "uniform vec2 size;uniform float time;\nuniform float period;\nuniform float fade;\nfloat progress;uniform float seed;\nfloat hash2(vec2 p){p=fract(p*vec2(.1031,.11369));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}\nfloat noise2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash2(i),hash2(i+vec2(1.0,0.0)),f.x),mix(hash2(i+vec2(0.0,1.0)),hash2(i+vec2(1.0)),f.x),f.y);}\nfloat cloud(vec2 p){return noise2(p)*.65+noise2(p*2.13+7.7)*.35;}\nfloat segment(vec2 p,vec2 a,vec2 b){vec2 d=b-a;return length(p-a-d*clamp(dot(p-a,d)/max(dot(d,d),.0001),0.0,1.0));}\nfloat lineGlow(float d,float w){return exp(-d*d/(w*w));}\nvec2 turn(vec2 p,float a){return vec2(p.x*cos(a)-p.y*sin(a),p.x*sin(a)+p.y*cos(a));}\nuniform vec3 color;half4 spell(float2 coord) {\n vec2 p=(coord/size-.5)*2.0;float r=length(p),a=atan(p.y,p.x),t=progress*6.2831853,n=cloud(p*7.0+vec2(cos(t),sin(t)));\n float ribbon=lineGlow(r-.57-.06*sin(a*5.0-t),.04)*(.35+n*.5);float v=ribbon+(1.0-smoothstep(.28,.8,r))*n*.17;\n for(int i=0;i<7;i++){float k=float(i),theta=k*.8976+t;vec2 q=vec2(cos(theta),sin(theta))*(.56+.06*sin(k+t));vec2 d=turn(p-q,-theta);\n  float head=exp(-dot(d,d)*1200.0);float body=exp(-pow((d.x+.06)/.09,2.0)-pow(d.y/.025,2.0));\n  float wing=lineGlow(abs(d.y)-.06,.025)*exp(-pow(d.x/.06,2.0));v+=head+body*.65+wing*.6;\n }\n float fade=1.0;float al=clamp(v*fade,0.0,.94);return half4(mix(color,vec3(.98,.98,1.0),clamp(v*.65,0.0,.85))*al,al);\n}\nhalf4 main(float2 coord) {\n  progress = fract(time / period);\n  return spell(coord) * half(fade);\n}\n",
+  "uniform vec2 size;uniform float time;\nuniform float period;\nuniform float fade;\nfloat progress;uniform float seed;\nfloat hash2(vec2 p){p=fract(p*vec2(.1031,.11369));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}\nfloat noise2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash2(i),hash2(i+vec2(1.0,0.0)),f.x),mix(hash2(i+vec2(0.0,1.0)),hash2(i+vec2(1.0)),f.x),f.y);}\nfloat cloud(vec2 p){return noise2(p)*.65+noise2(p*2.13+7.7)*.35;}\nfloat segment(vec2 p,vec2 a,vec2 b){vec2 d=b-a;return length(p-a-d*clamp(dot(p-a,d)/max(dot(d,d),.0001),0.0,1.0));}\nfloat lineGlow(float d,float w){return exp(-d*d/(w*w));}\nvec2 turn(vec2 p,float a){return vec2(p.x*cos(a)-p.y*sin(a),p.x*sin(a)+p.y*cos(a));}\nuniform float mode;half4 spell(float2 coord) {\n vec2 p=(coord/size-.5)*2.0;float r=length(p);float n=cloud(p*4.5+vec2(cos(progress*6.2831853),sin(progress*6.2831853))*.45);float fine=noise2(p*13.0+vec2(cos(progress*6.2831853),sin(progress*6.2831853))*.25);\n float fade=1.0;\n float body=1.0-smoothstep(.45,.96,r+(n-.5)*.32);\n vec3 c=mix(vec3(.26,.34,.4),vec3(.8,.85,.89),n*.8+fine*.2);float al=body*(.22+n*.3)*fade;float flash=pow(max(0.0,sin(progress*6.2831853*2.0+n*3.0)),24.0);c=mix(c,vec3(.85,.92,1.0),flash*.8);al=max(al,body*flash*.55);\n if(mode>.5&&mode<1.5){float corona=lineGlow(r-.65-(n-.5)*.1,.045);c=mix(vec3(.005,.003,.014),vec3(.13,.045,.24),corona*.8+n*.08);al=body*fade*.99;}\n if(mode>1.5){float oil=pow(max(0.0,sin(r*34.0+n*9.0)),12.0);c=mix(vec3(.025,.033,.013),vec3(.3,.37,.13),oil*.7+fine*.1);al=body*fade*.86;}\n return half4(c*al,al);\n}\nhalf4 main(float2 coord) {\n  progress = fract(time / period);\n  return spell(coord) * half(fade);\n}\n",
   "uniform vec2 size; uniform float time;\nuniform float period;\nuniform float fade;\nfloat progress; uniform float seed; uniform float mode;\nconst float TAU=6.28318530718;\nfloat hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1)),f.x),f.y);}\nfloat glow(float d,float w){return exp(-d*d/(w*w));}\nfloat sq(float x){return x*x;}\nfloat seg(vec2 p,vec2 a,vec2 b){vec2 v=b-a;return length(p-a-v*clamp(dot(p-a,v)/dot(v,v),0.0,1.0));}\nfloat smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.0,1.0);return mix(b,a,h)-k*h*(1.0-h);}\n// one finger as three jointed bones from base b, each turned c further; j1 and j2 are its knuckles\nfloat finger(vec2 p,vec2 b,float ang,vec3 L,vec2 c,float r,out vec2 j1,out vec2 j2){\n j1=b+vec2(cos(ang),sin(ang))*L.x;ang+=c.x;j2=j1+vec2(cos(ang),sin(ang))*L.y;ang+=c.y;\n vec2 tip=j2+vec2(cos(ang),sin(ang))*L.z;\n return min(min(seg(p,b,j1)-r,seg(p,j1,j2)-r*.9),seg(p,j2,tip)-r*.8);}\nhalf4 ink(vec3 c,float a){a=clamp(a,0.0,.96);return half4(c*a,a);}\nhalf4 spell(float2 coord) {\n vec2 p=(coord/size-.5)*2.0,drift=vec2(cos(progress*TAU),sin(progress*TAU));\n float t=progress*TAU,r=length(p),angle=atan(p.y,p.x);\n float n=noise(p*6.0+drift*.65)*.65+noise(p*15.0-drift)*.35;\n float circle=1.0-smoothstep(.975,1.0,r),square=1.0-smoothstep(.975,1.0,max(abs(p.x),abs(p.y)));\n float rim=glow(r-.977,.012),sqRim=glow(max(abs(p.x),abs(p.y))-.977,.012);\n vec3 c=vec3(.5,.7,1);float a=0.0;\n if(mode<.5){ // Moonbeam: illuminated cylinder footprint, drifting silver motes.\n  float shafts=pow(max(0.0,cos(angle*12.0+t+noise(vec2(r*9.0,0))*2.0)),8.0);\n  a=circle*(.12+.17*n+.17*shafts*pow(r,2.0))+rim*.7;\n  float mote=0.0;for(int i=0;i<15;i++){float k=float(i),v=k*2.39996;vec2 q=vec2(cos(v),sin(v))*(.15+.7*hash(vec2(k,4)))+drift*.025; mote+=glow(length(p-q),.012)*(.5+.5*sin(t+k));}\n  a+=mote*.75;c=mix(vec3(.32,.43,.76),vec3(.91,.96,1),clamp(.4+rim+mote,0.0,1.0));\n }else if(mode<1.5){ // Entangle: interwoven ground runners and paired leaves.\n  float vines=0.0,leaves=0.0;for(int i=0;i<7;i++){float k=float(i),y=-.86+k*.285+.09*sin(p.x*7.0+k+.06*sin(t));\n   vines+=glow(p.y-y,.014);vec2 q=vec2(fract((p.x+1.0)*4.0+k*.17)-.5,(p.y-y)*9.0);\n   leaves+=exp(-sq((q.x+.1)/.19)-sq((q.y-.22)/.32))+exp(-sq((q.x-.12)/.18)-sq((q.y+.23)/.3));}\n  a=square*(.08*n+vines*.8+leaves*.7)+sqRim*.22;c=mix(vec3(.055,.15,.025),vec3(.37,.64,.13),clamp(leaves*.8+vines*.2+n*.18,0.0,1.0));\n }else if(mode<2.5){ // Web: anchored threads with sagging cross-strands, subtle silver shimmer.\n  vec2 q=p+vec2(.11,.06);float ar=atan(q.y,q.x),rr=length(q);\n  float spokes=glow(sin(ar*9.0+.1*sin(rr*8.0)),.035)*smoothstep(.03,.2,rr);\n  float strands=glow(sin(rr*34.0+.8*cos(ar*18.0)),.1);\n  float corner=glow(abs(p.x+p.y)-.08*sin(p.x*9.0),.009)+glow(abs(p.x-p.y)-.06*sin(p.y*8.0),.009);\n  a=square*(.045+spokes*.55+strands*.42+corner*.25)*( .85+.15*sin(t+rr*6.0));c=vec3(.78,.86,.94);\n }else if(mode<4.5){ // Fog / Darkness have exact circles with softly textured interiors.\n  float edge=circle;float billow=noise(p*3.4+drift*.55);\n  if(mode<3.5){ // Dense fog: tiny periodic drift, restrained contrast, stable feathered perimeter.\n   float fogBody=noise(p*3.4+drift*.055),fogDetail=noise(p*10.0-drift*.035);\n   float softEdge=1.0-smoothstep(.73,.995,r+(noise(p*6.0)-.5)*.065);\n   a=softEdge*(.56+.18*fogBody+.07*fogDetail);\n   c=mix(vec3(.53,.59,.62),vec3(.75,.79,.8),fogBody*.7+fogDetail*.3);}\n  else{a=edge*(.83+.12*n)+rim*.2;c=mix(vec3(.008,.006,.018),vec3(.08,.035,.14),n);}\n }else if(mode<5.5){ // Grease: nonflammable wet sheen, not fire or acid.\n  float puddle=square*(.27+.12*n),sheen=glow(sin(p.x*3.0+p.y*5.0+n*2.0+.12*sin(t)),.12);\n  a=puddle+square*sheen*.22+sqRim*.18;c=mix(vec3(.1,.13,.11),vec3(.51,.57,.43),sheen*.65+n*.15);\n }else if(mode<7.5){ // Fire: a 20-foot edge-to-edge line, or 20-foot outer diameter ring.\n  float ring=step(6.5,mode),d=mix(abs(p.y),abs(r-.935),ring);\n  float band=mix(.12,.065,ring),edge=mix(1.0,circle,ring);\n  float flameNoise=noise(vec2(mix(p.x*16.0,angle*7.0,ring),d*20.0)+drift*1.4);\n  float flame=glow(d,band*(.65+flameNoise)),halo=glow(d,band*2.4);\n  a=(flame*.95+halo*.33)*edge;\n  c=mix(vec3(.9,.055,.006),vec3(1,.65,.055),clamp(flameNoise*.75+flame*.35,0.0,1.0));c=mix(c,vec3(1,.96,.65),pow(flame,4.0)*.6);\n  // A quiet ember wash marks the selected hot side: downwards / inside the ring.\n  float hot=mix(smoothstep(.02,.2,p.y)*(1.0-smoothstep(.75,.98,p.y)),(1.0-smoothstep(.73,.89,r)),ring);\n  a+=hot*.07*edge;\n }else if(mode<8.5){ // Silence: calm transparent field; broken wave arcs die at its boundary.\n  float wave=glow(r-(.73+.035*sin(t)),.009)*(.3+.7*sq(sin(angle*3.0)));\n  a=circle*.045+rim*.48+wave*.17;c=vec3(.43,.66,.78);\n }else if(mode<9.5){ // Sleet: periodic falling streaks and icy ground glimpses.\n  float stones=0.0;for(int i=0;i<45;i++){float k=float(i);vec2 q=vec2(hash(vec2(k,2))*2.0-1.0,fract(hash(vec2(k,8))+progress*2.0)*2.2-1.1);\n   stones+=exp(-sq((p.x-q.x)/.006)-sq((p.y-q.y)/.037));}\n  float frost=glow(sin(p.x*21.0+p.y*14.0+n*6.0),.08)*.16;\n  a=circle*(.16+.23*n+stones*.8+frost)+rim*.35;c=mix(vec3(.23,.37,.48),vec3(.83,.94,1),clamp(stones+frost+n*.25,0.0,1.0));\n }else if(mode<10.5){ // Mage Hand: a spectral hand seen from the back, reaching up and to the right; its fingers beckon in turn\n  vec2 q=p-vec2(.06,.02)-vec2(.025*cos(t),.04*sin(t));\n  float sway=.07*sin(t+.6),cs=cos(sway),sn=sin(sway);q=vec2(cs*q.x+sn*q.y,-sn*q.x+cs*q.y);\n  vec2 u=vec2(.77,-.64),v=vec2(.64,.77),c0=vec2(-.13,.13);float a0=atan(u.y,u.x);\n  vec2 pl=vec2(dot(q-c0,u),dot(q-c0,v)),bb=abs(pl)-vec2(.19,.15);\n  float palm=length(max(bb,vec2(0)))+min(max(bb.x,bb.y),0.0)-.1;\n  float d=smin(palm,seg(q,c0-u*.16,c0-u*.7)-.14,.09);\n  float lines=0.0,joints=0.0,tendons=0.0;vec2 j1,j2;\n  for(int i=0;i<4;i++){float k=float(i); // little finger to index finger\n   float len=k<.5?.78:(k<1.5?.94:(k<2.5?1.0:.93)),r=k<.5?.054:.064,wave=.5+.5*sin(t-k*.75);\n   vec2 b=c0+u*.23+v*(-.165+k*.112);\n   float f=finger(q,b,a0-.3+k*.16,vec3(.23,.15,.12)*len,vec2(.16+.3*wave,.22+.36*wave),r,j1,j2);\n   d=smin(d,f,.03);lines+=glow(f,.0075);\n   joints+=glow(length(q-b),.045)*.6+glow(length(q-j1),.032)+glow(length(q-j2),.026)*.7;\n   tendons+=glow(seg(q,c0-u*.05+v*(-.06+k*.04),b),.012);}\n  float th=finger(q,c0+v*.19-u*.03,a0+1.12,vec3(.17,.14,.09),vec2(.2+.1*sin(t+1.2),.24),.074,j1,j2);\n  d=smin(d,th,.05);lines+=glow(th,.0075);joints+=glow(length(q-j1),.035);\n  float along=dot(q-c0,-u),dissolve=1.0-smoothstep(.26,.66,along+.14*(noise(q*7.0+drift*.6)-.5));\n  float body=(1.0-smoothstep(-.012,.008,d))*dissolve,depth=clamp(-d/.09,0.0,1.0);\n  float edge=body*pow(1.0-depth,2.0),outline=glow(d,.016)*dissolve;\n  float inner=noise(q*5.0+drift*.8)*.6+noise(q*13.0-drift*.5)*.4;\n  float halo=glow(max(d,0.0),.12)*dissolve*(.75+.25*sin(t*2.0));\n  vec2 w=q-(c0-u*.5);float wa=dot(w,-u),wb=dot(w,v);\n  float wisp=smoothstep(-.12,.1,wa)*(1.0-smoothstep(.1,.5,wa))*glow(wb+.07*sin(wa*9.0-t),.07+wa*.25)*(.4+.9*noise(vec2(wa*5.0,wb*8.0)+drift*.9));\n  float mote=0.0;for(int i=0;i<8;i++){float k=float(i),ang=k*.785+t,rad=.6+.08*sin(t*2.0+k);\n   mote+=glow(length(q-c0-u*.12-vec2(cos(ang),sin(ang)*.8)*rad),.013)*(.55+.45*sin(t+k*1.7));}\n  a=body*(.27+.17*inner)+edge*.55+outline*.8+lines*body*.55+joints*body*.22+tendons*body*.16+halo*.3+wisp*.38+mote*.75;\n  c=mix(vec3(.1,.34,.85),vec3(.25,.65,1),clamp(inner*.6+depth*.35,0.0,1.0));\n  c=mix(c,vec3(.72,.9,1),clamp(edge*.9+outline*.85+lines*.6+joints*.3+mote,0.0,1.0));\n }else if(mode<11.5){ // Spiritual Weapon: idle force sword with hilt, pommel and a faceted blade.\n  vec2 q=p;q.y-=.035*sin(t);float blade=step(-.82,q.y)*step(q.y,.24)*(1.0-smoothstep(.005,.02,abs(q.x)-min(.15,(q.y+.83)*.27)));\n  float guard=1.0-smoothstep(.035,.055,seg(q,vec2(-.4,.27),vec2(.4,.27)));\n  float grip=1.0-smoothstep(.055,.07,seg(q,vec2(0,.31),vec2(0,.62)));\n  float pommel=1.0-smoothstep(.075,.095,length(q-vec2(0,.7)));\n  a=blade*.85+guard*.95+grip*.8+pommel*.9;float halo=glow(q.x,.24)*smoothstep(-.95,-.7,q.y)*(1.0-smoothstep(.65,.85,q.y));a+=halo*.12;\n  c=mix(vec3(.36,.18,.75),vec3(.83,.72,1),q.x<0.0?.8:.35);c=mix(c,vec3(1,.8,.3),clamp(guard+grip+pommel,0.0,1.0));\n }else if(mode<12.5){ // Arcane Shield: blue force dome, curved lattice and projected rim.\n  float dome=sqrt(max(0.0,1.0-r*r));vec2 q=p/(.75+.25*dome);\n  vec2 cell=vec2(q.x*9.0,q.y*10.4);cell.x+=mod(floor(cell.y),2.0)*.5;\n  vec2 f=fract(cell)-.5;float hex=glow(max(abs(f.x)*.866+abs(f.y)*.5,abs(f.y))-.43,.025);\n  float sweep=glow(dome-(.55+.18*sin(t)),.045);\n  a=circle*(.07+.13*hex+.12*sweep)+rim*.8+glow(r-.92,.018)*.2;\n  c=mix(vec3(.035,.18,.62),vec3(.3,.78,1),clamp(hex*.35+rim+sweep*.5,0.0,1.0));\n }else if(mode<13.5){ // Silence v2: soft blue hush, without concentric outlines or symbols.\n  float soft=1.0-smoothstep(.72,1.0,r);\n  float perimeter=glow(r-.89,.075)*(.22+.04*sin(t));\n  float haze=noise(p*3.0+drift*.18);\n  a=soft*(.035+.065*haze)+perimeter;\n  c=mix(vec3(.16,.33,.47),vec3(.48,.7,.81),clamp(perimeter*2.0+haze*.25,0.0,1.0));\n }else{ // Silence v3: fine lavender perimeter and slow, sparse dust flecks.\n  float edgeLine=glow(r-.958,.006);\n  float flecks=0.0;for(int i=0;i<12;i++){float k=float(i),v=k*2.39996;\n   vec2 q=vec2(cos(v),sin(v))*(.22+.56*hash(vec2(k,7)))+drift*.018;\n   flecks+=glow(length(p-q),.007)*(.22+.12*sin(t+k));}\n  a=circle*.018+edgeLine*(.28+.04*sin(t))+flecks*.5;\n  c=vec3(.67,.61,.81);\n }\n return ink(c,a);\n}\nhalf4 main(float2 coord) {\n  progress = fract(time / period);\n  return spell(coord) * half(fade);\n}\n",
   "uniform vec2 size;uniform float time;\nuniform float period;\nuniform float fade;\nfloat progress;uniform float seed;uniform float mode;\nconst float TAU=6.28318530718;\nfloat hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1)),f.x),f.y);}\nfloat glow(float d,float w){return exp(-d*d/(w*w));}\nfloat seg(vec2 p,vec2 a,vec2 b){vec2 v=b-a;return length(p-a-v*clamp(dot(p-a,v)/dot(v,v),0.0,1.0));}\nhalf4 ink(vec3 c,float a){a=clamp(a,0.0,.97);return half4(c*a,a);}\nhalf4 spell(float2 coord) {\n vec2 p=(coord/size-.5)*2.0;float t=TAU*progress,r=length(p),ang=atan(p.y,p.x);\n vec2 drift=vec2(cos(t),sin(t));float n=noise(p*7.0+drift*.6);\n float mask=1.0-smoothstep(.96,1.0,r),a=0.0;vec3 c=vec3(.3,.1,.6);\n if(mode<.5){ // Shield v1: translucent obsidian dome, flowing violet event horizon.\n  float edge=.86+.009*sin(ang*9.0+t)+.006*sin(ang*17.0-t);\n  float rim=glow(r-edge,.014),corona=glow(r-edge,.055)*(.3+.7*n);\n  float dome=sqrt(max(0.0,1.0-r*r));\n  float ribbons=glow(sin(ang*4.0+dome*14.0+t),.15)*smoothstep(.25,.6,r)*(1.0-smoothstep(.8,.9,r));\n  a=mask*(.16+.13*n)+rim*.8+corona*.34+ribbons*.11;\n  c=mix(vec3(.025,.012,.065),vec3(.52,.24,.9),clamp(rim*.9+corona*.45+ribbons*.4,0.0,1.0));\n }else if(mode<1.5){ // Shield v2: fractured black-glass shell with cool blue-violet seams.\n  float dome=sqrt(max(0.0,1.0-r*r));vec2 q=p/(.65+.35*dome);\n  float seams=0.0;for(int i=0;i<5;i++){float k=float(i),v=k*1.256637;\n   vec2 axis=vec2(cos(v),sin(v));float stripe=dot(q,axis)+.035*sin(dot(q,axis.yx)*16.0+k);\n   seams=max(seams,glow(stripe-(k-2.0)*.12,.008));}\n  float edge=glow(r-.88,.013),sweep=glow(dome-(.62+.14*sin(t)),.035);\n  float interior=1.0-smoothstep(.86,.89,r);\n  float facets=.08+.055*noise(floor(q*8.0));\n  a=interior*(facets+seams*.34+sweep*.09)+edge*.85;\n  c=mix(vec3(.018,.025,.06),vec3(.3,.48,.95),clamp(seams*.85+edge+sweep*.4,0.0,1.0));\n }else if(mode<2.5){ // Glyph v1: inscribed double seal, twelve angular sigils and a central void diamond.\n  float rings=glow(r-.86,.009)+glow(r-.76,.006)*.6;\n  float sigils=0.0;for(int i=0;i<12;i++){float k=float(i),v=k*TAU/12.0;\n   vec2 q=vec2(p.x*cos(v)+p.y*sin(v),-p.x*sin(v)+p.y*cos(v));\n   float d=min(seg(q,vec2(.785,-.027),vec2(.835,.027)),seg(q,vec2(.785,.027),vec2(.835,-.027)));\n   d=min(d,seg(q,vec2(.785,-.027),vec2(.785,.027)));sigils+=glow(d,.005);}\n  float diamond=glow(abs(p.x)+abs(p.y)-.36,.009);\n  float cross=glow(seg(p,vec2(0,-.59),vec2(0,.59)),.006)+glow(seg(p,vec2(-.59,0),vec2(.59,0)),.006);\n  float links=glow(r-.59,.006)*(.35+.25*cos(ang*4.0));\n  float pulse=.77+.16*sin(t);a=(rings+sigils*.6+diamond*.85+cross*.4+links)*pulse;\n  a+=glow(r-.86,.045)*.12+glow(r,.31)*.09;\n  c=mix(vec3(.24,.06,.45),vec3(.72,.35,1),clamp(rings+sigils*.7+diamond,0.0,1.0));\n }else if(mode<3.5){ // Glyph v2: counter-rotating broken rings, a six-point aperture and orbiting sparks.\n  float outer=glow(r-.85,.011)*smoothstep(.16,.28,abs(sin(ang*4.0-t)));\n  float inner=glow(r-.63,.008)*smoothstep(.1,.22,abs(sin(ang*3.0+t)));\n  vec2 q=p;\n  float triA=abs(max(dot(q,vec2(.866,.5)),max(dot(q,vec2(-.866,.5)),-q.y))-.3);\n  float triB=abs(max(dot(q,vec2(.866,-.5)),max(dot(q,vec2(-.866,-.5)),q.y))-.3);\n  float seal=glow(triA,.007)+glow(triB,.007);\n  float sparks=0.0;for(int i=0;i<6;i++){float v=float(i)*TAU/6.0+t;vec2 point=vec2(cos(v),sin(v))*.74;sparks+=glow(length(p-point),.015);}\n  float aperture=glow(r-.16,.012);a=outer*.8+inner*.65+seal*.65+sparks*.8+aperture*.65;\n  a+=glow(r,.16)*(.28+.04*sin(t))+glow(r-.85,.05)*.07;\n  c=mix(vec3(.055,.11,.23),vec3(.39,.65,.94),clamp(outer+inner+seal+sparks,0.0,1.0));\n }else{ // Glyph v3: larger, bolder v1 seal with a slow rotating outer band.\n  float rotation=t/12.0;\n  float rings=glow(r-.86,.012)*.92+glow(r-.76,.009)*.72;\n  float segments=glow(r-.91,.008)*smoothstep(.08,.23,abs(sin((ang-rotation)*6.0)));\n  float sigils=0.0;for(int i=0;i<12;i++){float v=float(i)*TAU/12.0+rotation;\n   vec2 q=vec2(p.x*cos(v)+p.y*sin(v),-p.x*sin(v)+p.y*cos(v));\n   float d=min(seg(q,vec2(.785,-.027),vec2(.835,.027)),seg(q,vec2(.785,.027),vec2(.835,-.027)));\n   d=min(d,seg(q,vec2(.785,-.027),vec2(.785,.027)));sigils+=glow(d,.007);}\n  float diamond=glow(abs(p.x)+abs(p.y)-.36,.013);\n  float cross=glow(seg(p,vec2(0,-.59),vec2(0,.59)),.008)+glow(seg(p,vec2(-.59,0),vec2(.59,0)),.008);\n  float links=glow(r-.59,.008)*(.4+.25*cos(ang*4.0));\n  float pulse=.8+.1*sin(t),faintGlow=.07+.035*sin(t);\n  a=(rings+segments*.7+sigils*.85+diamond*.95+cross*.55+links)*pulse;\n  a+=glow(r-.84,.09)*faintGlow+glow(r,.48)*faintGlow*.55;\n  c=mix(vec3(.26,.035,.48),vec3(.76,.38,1),clamp(rings+segments*.55+sigils*.7+diamond,0.0,1.0));\n }\n return ink(c,a*mask);\n}\nhalf4 main(float2 coord) {\n  progress = fract(time / period);\n  return spell(coord) * half(fade);\n}\n"
 ];
-var CREATURE_LOOPS = { "Aid": { "period": 2.4, "items": [{ "s": 0, "w": 1.75, "h": 1.75, "dx": 0, "dy": 0, "ground": true, "seed": 1.8, "u": { "color": { "x": 1, "y": 0.32, "z": 0.28 }, "mode": 0, "sustain": 1 } }] }, "Arcane Shield": { "period": 2.4, "items": [{ "s": 6, "w": 1.594, "h": 1.594, "dx": 0, "dy": 0, "ground": false, "seed": 1.8, "u": { "color": { "x": 0.3, "y": 0.48, "z": 1 }, "mode": 0, "sustain": 1 } }] }, "Aura of Life": { "period": 2.4, "items": [{ "s": 0, "w": 1.75, "h": 1.75, "dx": 0, "dy": 0, "ground": true, "seed": 1.8, "u": { "color": { "x": 0.35, "y": 0.9, "z": 0.4 }, "mode": 1, "sustain": 1 } }, { "s": 1, "w": 6.406, "h": 6.406, "dx": 0, "dy": 0, "ground": true, "seed": 1.8, "u": { "color": { "x": 0.35, "y": 0.9, "z": 0.4 }, "mode": 1, "sustain": 1 } }] }, "Bane": { "period": 2.8, "items": [{ "s": 15, "w": 1.55, "h": 1.55, "dx": 0, "dy": 0, "ground": false, "seed": 2.3, "u": { "sustain": 1, "mode": 1, "color": { "x": 0.75, "y": 0.13, "z": 0.2 } } }] }, "Barkskin": { "period": 2.4, "items": [{ "s": 2, "w": 1.5, "h": 1.5, "dx": 0, "dy": 0, "ground": false, "seed": 1.8, "u": { "color": { "x": 0.57, "y": 0.34, "z": 0.14 }, "mode": 0, "sustain": 1 } }] }, "Beacon of Hope": { "period": 2.4, "items": [{ "s": 0, "w": 1.75, "h": 1.75, "dx": 0, "dy": 0, "ground": true, "seed": 1.8, "u": { "color": { "x": 1, "y": 0.78, "z": 0.25 }, "mode": 1, "sustain": 1 } }] }, "Blindness/Deafness": { "period": 2.8, "items": [{ "s": 15, "w": 1.55, "h": 1.55, "dx": 0, "dy": 0, "ground": false, "seed": 2.3, "u": { "sustain": 1, "mode": 5, "color": { "x": 0.18, "y": 0.2, "z": 0.3 } } }] }, "Charm Person": { "period": 2.8, "items": [{ "s": 15, "w": 1.55, "h": 1.55, "dx": 0, "dy": 0, "ground": false, "seed": 2.3, "u": { "sustain": 1, "mode": 3, "color": { "x": 1, "y": 0.43, "z": 0.67 } } }] }, "Confusion": { "period": 2.8, "items": [{ "s": 15, "w": 1.55, "h": 1.55, "dx": 0, "dy": 0, "ground": false, "seed": 2.3, "u": { "sustain": 1, "mode": 4, "color": { "x": 0.8, "y": 0.36, "z": 0.85 } } }] }, "Death Ward": { "period": 2.4, "items": [{ "s": 1, "w": 1.594, "h": 1.594, "dx": 0, "dy": 0, "ground": false, "seed": 1.8, "u": { "color": { "x": 0.7, "y": 0.85, "z": 1 }, "mode": 1, "sustain": 1 } }] }, "Enhance Ability": { "period": 2.4, "items": [{ "s": 0, "w": 1.75, "h": 1.75, "dx": 0, "dy": 0, "ground": true, "seed": 1.8, "u": { "color": { "x": 0.25, "y": 0.9, "z": 0.78 }, "mode": 0, "sustain": 1 } }] }, "Ensnaring Strike": { "period": 2.8, "items": [{ "s": 16, "w": 1.55, "h": 1.55, "dx": 0, "dy": 0, "ground": false, "seed": 2.3, "u": { "sustain": 1 } }] }, "Flame Blade": { "period": 2.8, "items": [{ "s": 8, "w": 1.55, "h": 1.55, "dx": 0.438, "dy": 0, "ground": false, "seed": 2.3, "u": { "sustain": 1 } }] }, "Foresight": { "period": 2.4, "items": [{ "s": 1, "w": 1.594, "h": 1.594, "dx": 0, "dy": 0, "ground": false, "seed": 1.8, "u": { "color": { "x": 1, "y": 0.78, "z": 0.25 }, "mode": 1, "sustain": 1 } }] }, "Freedom of Movement": { "period": 2.4, "items": [{ "s": 3, "w": 1.625, "h": 1.625, "dx": 0, "dy": 0, "ground": true, "seed": 1.8, "u": { "color": { "x": 0.25, "y": 0.9, "z": 0.78 }, "mode": 0, "sustain": 1 } }] }, "Haste": { "period": 2.4, "items": [{ "s": 3, "w": 1.625, "h": 1.625, "dx": 0, "dy": 0, "ground": true, "seed": 1.8, "u": { "color": { "x": 1, "y": 0.78, "z": 0.25 }, "mode": 0, "sustain": 1 } }] }, "Heat Metal": { "period": 2.8, "items": [{ "s": 9, "w": 1.55, "h": 1.55, "dx": 0, "dy": 0, "ground": false, "seed": 2.3, "u": { "sustain": 1, "color": { "x": 1, "y": 0.3, "z": 0.035 }, "mode": 0 } }] }, "Heroes\u2019 Feast": { "period": 2.4, "items": [{ "s": 0, "w": 1.75, "h": 1.75, "dx": 0, "dy": 0, "ground": true, "seed": 1.8, "u": { "color": { "x": 1, "y": 0.78, "z": 0.25 }, "mode": 1, "sustain": 1 } }] }, "Heroism": { "period": 2.4, "items": [{ "s": 0, "w": 1.75, "h": 1.75, "dx": 0, "dy": 0, "ground": true, "seed": 1.8, "u": { "color": { "x": 1, "y": 0.78, "z": 0.25 }, "mode": 0, "sustain": 1 } }] }, "Hex": { "period": 2.8, "items": [{ "s": 15, "w": 1.55, "h": 1.55, "dx": 0, "dy": 0, "ground": false, "seed": 2.3, "u": { "sustain": 1, "mode": 2, "color": { "x": 0.5, "y": 0.14, "z": 0.7 } } }] }, "Holy Aura": { "period": 2.4, "items": [{ "s": 1, "w": 1.594, "h": 1.594, "dx": 0, "dy": 0, "ground": false, "seed": 1.8, "u": { "color": { "x": 1, "y": 0.78, "z": 0.25 }, "mode": 1, "sustain": 1 } }, { "s": 1, "w": 6.406, "h": 6.406, "dx": 0, "dy": 0, "ground": true, "seed": 1.8, "u": { "color": { "x": 1, "y": 0.78, "z": 0.25 }, "mode": 1, "sustain": 1 } }] }, "Hypnotic Pattern": { "period": 2.8, "items": [{ "s": 15, "w": 1.55, "h": 1.55, "dx": 0, "dy": 0, "ground": false, "seed": 2.3, "u": { "sustain": 1, "mode": 4, "color": { "x": 0.65, "y": 0.35, "z": 1 } } }] }, "Mage Armor": { "period": 2.4, "items": [{ "s": 1, "w": 1.594, "h": 1.594, "dx": 0, "dy": 0, "ground": false, "seed": 1.8, "u": { "color": { "x": 0.25, "y": 0.65, "z": 1 }, "mode": 0, "sustain": 1 } }] }, "Magic Weapon": { "period": 2.4, "items": [{ "s": 4, "w": 1.719, "h": 1.719, "dx": 0, "dy": 0, "ground": false, "seed": 1.8, "u": { "color": { "x": 0.65, "y": 0.35, "z": 1 }, "mode": 0, "sustain": 1 } }] }, "Mind Blank": { "period": 2.4, "items": [{ "s": 1, "w": 1.594, "h": 1.594, "dx": 0, "dy": 0, "ground": false, "seed": 1.8, "u": { "color": { "x": 0.7, "y": 0.85, "z": 1 }, "mode": 2, "sustain": 1 } }] }, "Nondetection": { "period": 2.4, "items": [{ "s": 5, "w": 1.813, "h": 1.813, "dx": 0, "dy": 0, "ground": false, "seed": 1.8, "u": { "color": { "x": 0.25, "y": 0.9, "z": 0.78 }, "mode": 0, "sustain": 1 } }] }, "Protection from Energy": { "period": 2.4, "items": [{ "s": 1, "w": 1.594, "h": 1.594, "dx": 0, "dy": 0, "ground": false, "seed": 1.8, "u": { "color": { "x": 1, "y": 0.32, "z": 0.28 }, "mode": 0, "sustain": 1 } }] }, "Protection from Evil and Good": { "period": 2.4, "items": [{ "s": 1, "w": 1.594, "h": 1.594, "dx": 0, "dy": 0, "ground": false, "seed": 1.8, "u": { "color": { "x": 1, "y": 0.78, "z": 0.25 }, "mode": 1, "sustain": 1 } }] }, "Protection from Poison": { "period": 2.4, "items": [{ "s": 1, "w": 1.594, "h": 1.594, "dx": 0, "dy": 0, "ground": false, "seed": 1.8, "u": { "color": { "x": 0.35, "y": 0.9, "z": 0.4 }, "mode": 2, "sustain": 1 } }] }, "Ray of Sickness": { "period": 2.8, "items": [{ "s": 9, "w": 1.55, "h": 1.55, "dx": 0, "dy": 0, "ground": false, "seed": 2.3, "u": { "sustain": 1, "color": { "x": 0.35, "y": 0.65, "z": 0.08 }, "mode": 2 } }] }, "Regenerate": { "period": 2.4, "items": [{ "s": 0, "w": 1.75, "h": 1.75, "dx": 0, "dy": 0, "ground": true, "seed": 1.8, "u": { "color": { "x": 0.35, "y": 0.9, "z": 0.4 }, "mode": 0, "sustain": 1 } }] }, "Resistance": { "period": 2.4, "items": [{ "s": 1, "w": 1.594, "h": 1.594, "dx": 0, "dy": 0, "ground": false, "seed": 1.8, "u": { "color": { "x": 0.25, "y": 0.9, "z": 0.78 }, "mode": 2, "sustain": 1 } }] }, "Sanctuary": { "period": 2.4, "items": [{ "s": 1, "w": 1.594, "h": 1.594, "dx": 0, "dy": 0, "ground": false, "seed": 1.8, "u": { "color": { "x": 0.7, "y": 0.85, "z": 1 }, "mode": 2, "sustain": 1 } }] }, "Slow": { "period": 2.8, "items": [{ "s": 15, "w": 1.55, "h": 1.55, "dx": 0, "dy": 0, "ground": false, "seed": 2.3, "u": { "sustain": 1, "mode": 0, "color": { "x": 0.46, "y": 0.66, "z": 0.82 } } }] }, "Spider Climb": { "period": 2.8, "items": [{ "s": 17, "w": 1.55, "h": 1.55, "dx": 0, "dy": 0, "ground": false, "seed": 2.3, "u": { "sustain": 1 } }] }, "Starry Wisp": { "period": 2.8, "items": [{ "s": 9, "w": 1.55, "h": 1.55, "dx": 0, "dy": 0, "ground": false, "seed": 2.3, "u": { "sustain": 1, "color": { "x": 0.65, "y": 0.85, "z": 1 }, "mode": 3 } }] }, "Stoneskin": { "period": 2.4, "items": [{ "s": 2, "w": 1.5, "h": 1.5, "dx": 0, "dy": 0, "ground": false, "seed": 1.8, "u": { "color": { "x": 0.58, "y": 0.57, "z": 0.52 }, "mode": 1, "sustain": 1 } }] }, "Sunbeam": { "period": 2.8, "items": [{ "s": 7, "w": 0.938, "h": 0.938, "dx": 0, "dy": -0.445, "ground": false, "seed": 2.3, "u": { "sustain": 1, "color": { "x": 1, "y": 0.8, "z": 0.3 }, "mode": 0 } }] }, "Sunburst": { "period": 2.8, "items": [{ "s": 9, "w": 1.55, "h": 1.55, "dx": 0, "dy": 0, "ground": false, "seed": 2.3, "u": { "sustain": 1, "color": { "x": 1, "y": 0.92, "z": 0.6 }, "mode": 5 } }] }, "Vicious Mockery": { "period": 2.8, "items": [{ "s": 9, "w": 1.55, "h": 1.55, "dx": 0, "dy": 0, "ground": false, "seed": 2.3, "u": { "sustain": 1, "color": { "x": 0.85, "y": 0.25, "z": 0.8 }, "mode": 4 } }] }, "Vitriolic Sphere": { "period": 2.8, "items": [{ "s": 9, "w": 1.55, "h": 1.55, "dx": 0, "dy": 0, "ground": false, "seed": 2.3, "u": { "sustain": 1, "color": { "x": 0.4, "y": 0.95, "z": 0.08 }, "mode": 1 } }] }, "Warding Bond": { "period": 2.4, "items": [{ "s": 1, "w": 1.594, "h": 1.594, "dx": 0, "dy": 0, "ground": false, "seed": 1.8, "u": { "color": { "x": 1, "y": 0.78, "z": 0.25 }, "mode": 1, "sustain": 1 } }] } };
-var ZONE_LOOPS = { "Arcane Shield": { "period": 3.2, "s": 19, "w": 4, "h": 4, "seed": 2.3, "u": { "mode": 12 }, "kind": "zone", "ground": false }, "Black Tentacles": { "period": 2.8, "s": 12, "w": 4, "h": 4, "seed": 2.3, "u": { "sustain": 1 }, "ground": true }, "Cloudkill": { "period": 2.8, "s": 11, "w": 8, "h": 8, "seed": 2.3, "u": { "sustain": 1, "color": { "x": 0.16, "y": 0.55, "z": 0.25 } } }, "Darkness": { "period": 3.2, "s": 19, "w": 6, "h": 6, "seed": 2.3, "u": { "mode": 4 }, "kind": "zone", "ground": false }, "Entangle": { "period": 3.2, "s": 19, "w": 4, "h": 4, "seed": 2.3, "u": { "mode": 1 }, "kind": "zone", "ground": true }, "Flaming Sphere": { "period": 2.8, "s": 7, "w": 2.25, "h": 2.25, "seed": 2.3, "u": { "sustain": 1, "color": { "x": 1, "y": 0.3, "z": 0.035 }, "mode": 1 } }, "Fog Cloud": { "period": 3.2, "s": 19, "w": 8, "h": 8, "seed": 2.3, "u": { "mode": 3 }, "kind": "zone", "ground": false }, "Grease": { "period": 3.2, "s": 19, "w": 2, "h": 2, "seed": 2.3, "u": { "mode": 5 }, "kind": "zone", "ground": true }, "Gust of Wind": { "period": 2.8, "s": 13, "w": 12, "h": 2, "seed": 2.3, "u": { "sustain": 1, "wall": 0 } }, "Mage Hand": { "period": 3.2, "s": 19, "w": 1, "h": 1, "seed": 2.3, "u": { "mode": 10 }, "kind": "object", "ground": false }, "Magic Circle": { "period": 2.8, "s": 18, "w": 4.75, "h": 4.75, "seed": 2.3, "u": { "sustain": 1 } }, "Moonbeam": { "period": 3.2, "s": 19, "w": 2, "h": 2, "seed": 2.3, "u": { "mode": 0 }, "kind": "zone", "ground": false }, "Silence": { "period": 3.2, "s": 19, "w": 8, "h": 8, "seed": 2.3, "u": { "mode": 8 }, "kind": "zone", "ground": false }, "Sleet Storm": { "period": 3.2, "s": 19, "w": 8, "h": 8, "seed": 2.3, "u": { "mode": 9 }, "kind": "zone", "ground": false }, "Spike Growth": { "period": 2.8, "s": 10, "w": 8, "h": 8, "seed": 2.3, "u": { "sustain": 1, "wall": 0 } }, "Spiritual Weapon": { "period": 3.2, "s": 19, "w": 1, "h": 1, "seed": 2.3, "u": { "mode": 11 }, "kind": "object", "ground": false }, "Stinking Cloud": { "period": 2.8, "s": 11, "w": 8, "h": 8, "seed": 2.3, "u": { "sustain": 1, "color": { "x": 0.56, "y": 0.61, "z": 0.13 } } }, "Void Glyph": { "period": 8, "s": 20, "w": 6, "h": 6, "seed": 2.3, "u": { "mode": 4 }, "kind": "zone", "ground": true }, "Void Shield": { "period": 3.2, "s": 20, "w": 4, "h": 4, "seed": 2.3, "u": { "mode": 0 }, "kind": "zone", "ground": false }, "Wall of Fire \u2014 20 ft Line": { "period": 3.2, "s": 19, "w": 4, "h": 1, "seed": 2.3, "u": { "mode": 6 }, "kind": "zone", "ground": false }, "Wall of Fire \u2014 20 ft Ring": { "period": 3.2, "s": 19, "w": 4, "h": 4, "seed": 2.3, "u": { "mode": 7 }, "kind": "zone", "ground": false }, "Wall of Ice": { "period": 2.8, "s": 14, "w": 8, "h": 2.266, "seed": 2.3, "u": { "sustain": 1 } }, "Wall of Thorns": { "period": 2.8, "s": 10, "w": 8, "h": 2, "seed": 2.3, "u": { "sustain": 1, "wall": 1 } }, "Web": { "period": 3.2, "s": 19, "w": 4, "h": 4, "seed": 2.3, "u": { "mode": 2 }, "kind": "zone", "ground": true }, "Wind Wall": { "period": 2.8, "s": 13, "w": 10, "h": 1.5, "seed": 2.3, "u": { "sustain": 1, "wall": 1 } } };
+var CREATURE_LOOPS = { "Aid": { "period": 2.4, "items": [{ "s": 0, "w": 1.75, "h": 1.75, "dx": 0, "dy": 0, "ground": true, "seed": 1.8, "u": { "color": { "x": 1, "y": 0.32, "z": 0.28 }, "mode": 0, "sustain": 1 } }] }, "Arcane Shield": { "period": 2.4, "items": [{ "s": 6, "w": 1.594, "h": 1.594, "dx": 0, "dy": 0, "ground": false, "seed": 1.8, "u": { "color": { "x": 0.3, "y": 0.48, "z": 1 }, "mode": 0, "sustain": 1 } }] }, "Aura of Life": { "period": 2.4, "items": [{ "s": 0, "w": 1.75, "h": 1.75, "dx": 0, "dy": 0, "ground": true, "seed": 1.8, "u": { "color": { "x": 0.35, "y": 0.9, "z": 0.4 }, "mode": 1, "sustain": 1 } }, { "s": 1, "w": 6.406, "h": 6.406, "dx": 0, "dy": 0, "ground": true, "seed": 1.8, "u": { "color": { "x": 0.35, "y": 0.9, "z": 0.4 }, "mode": 1, "sustain": 1 } }] }, "Bane": { "period": 2.8, "items": [{ "s": 15, "w": 1.55, "h": 1.55, "dx": 0, "dy": 0, "ground": false, "seed": 2.3, "u": { "sustain": 1, "mode": 1, "color": { "x": 0.75, "y": 0.13, "z": 0.2 } } }] }, "Banishment": { "period": 3, "items": [{ "s": 21, "w": 1.69, "h": 1.69, "dx": 0, "dy": 0, "ground": false, "seed": 2.7, "u": { "color": { "x": 0.55, "y": 0.2, "z": 1 } } }] }, "Barkskin": { "period": 2.4, "items": [{ "s": 2, "w": 1.5, "h": 1.5, "dx": 0, "dy": 0, "ground": false, "seed": 1.8, "u": { "color": { "x": 0.57, "y": 0.34, "z": 0.14 }, "mode": 0, "sustain": 1 } }] }, "Beacon of Hope": { "period": 2.4, "items": [{ "s": 0, "w": 1.75, "h": 1.75, "dx": 0, "dy": 0, "ground": true, "seed": 1.8, "u": { "color": { "x": 1, "y": 0.78, "z": 0.25 }, "mode": 1, "sustain": 1 } }] }, "Bless": { "period": 3, "items": [{ "s": 19, "w": 1.75, "h": 1.75, "dx": 0, "dy": 0, "ground": false, "seed": 1.7, "u": { "mode": 1, "color": { "x": 1, "y": 0.8, "z": 0.3 } } }, { "s": 19, "w": 1.6, "h": 1.6, "dx": 0, "dy": 0, "ground": false, "seed": 1.7, "u": { "mode": 6, "color": { "x": 1, "y": 0.8, "z": 0.3 } } }] }, "Blindness/Deafness": { "period": 2.8, "items": [{ "s": 15, "w": 1.55, "h": 1.55, "dx": 0, "dy": 0, "ground": false, "seed": 2.3, "u": { "sustain": 1, "mode": 5, "color": { "x": 0.18, "y": 0.2, "z": 0.3 } } }] }, "Charm Person": { "period": 2.8, "items": [{ "s": 15, "w": 1.55, "h": 1.55, "dx": 0, "dy": 0, "ground": false, "seed": 2.3, "u": { "sustain": 1, "mode": 3, "color": { "x": 1, "y": 0.43, "z": 0.67 } } }] }, "Confusion": { "period": 2.8, "items": [{ "s": 15, "w": 1.55, "h": 1.55, "dx": 0, "dy": 0, "ground": false, "seed": 2.3, "u": { "sustain": 1, "mode": 4, "color": { "x": 0.8, "y": 0.36, "z": 0.85 } } }] }, "Death Ward": { "period": 2.4, "items": [{ "s": 1, "w": 1.594, "h": 1.594, "dx": 0, "dy": 0, "ground": false, "seed": 1.8, "u": { "color": { "x": 0.7, "y": 0.85, "z": 1 }, "mode": 1, "sustain": 1 } }] }, "Enhance Ability": { "period": 2.4, "items": [{ "s": 0, "w": 1.75, "h": 1.75, "dx": 0, "dy": 0, "ground": true, "seed": 1.8, "u": { "color": { "x": 0.25, "y": 0.9, "z": 0.78 }, "mode": 0, "sustain": 1 } }] }, "Ensnaring Strike": { "period": 2.8, "items": [{ "s": 16, "w": 1.55, "h": 1.55, "dx": 0, "dy": 0, "ground": false, "seed": 2.3, "u": { "sustain": 1 } }] }, "Faerie Fire": { "period": 2.6, "items": [{ "s": 19, "w": 1.8, "h": 1.8, "dx": 0, "dy": 0, "ground": false, "seed": 1.7, "u": { "mode": 6, "color": { "x": 1, "y": 0.25, "z": 0.85 } } }] }, "Fire Shield": { "period": 2.2, "items": [{ "s": 22, "w": 1.55, "h": 1.55, "dx": 0, "dy": 0, "ground": true, "seed": 2.7, "u": { "edge": 0.625, "seconds": 2.2 } }, { "s": 23, "w": 1.55, "h": 1.55, "dx": 0, "dy": 0, "ground": false, "seed": 2.7, "u": { "color": { "x": 1, "y": 0.4, "z": 0.06 } } }] }, "Flame Blade": { "period": 2.8, "items": [{ "s": 8, "w": 1.55, "h": 1.55, "dx": 0.438, "dy": 0, "ground": false, "seed": 2.3, "u": { "sustain": 1 } }] }, "Foresight": { "period": 2.4, "items": [{ "s": 1, "w": 1.594, "h": 1.594, "dx": 0, "dy": 0, "ground": false, "seed": 1.8, "u": { "color": { "x": 1, "y": 0.78, "z": 0.25 }, "mode": 1, "sustain": 1 } }] }, "Freedom of Movement": { "period": 2.4, "items": [{ "s": 3, "w": 1.625, "h": 1.625, "dx": 0, "dy": 0, "ground": true, "seed": 1.8, "u": { "color": { "x": 0.25, "y": 0.9, "z": 0.78 }, "mode": 0, "sustain": 1 } }] }, "Guiding Bolt": { "period": 2.4, "items": [{ "s": 19, "w": 1.75, "h": 1.75, "dx": 0, "dy": 0, "ground": false, "seed": 1.7, "u": { "mode": 6, "color": { "x": 1, "y": 0.8, "z": 0.3 } } }] }, "Haste": { "period": 2.4, "items": [{ "s": 3, "w": 1.625, "h": 1.625, "dx": 0, "dy": 0, "ground": true, "seed": 1.8, "u": { "color": { "x": 1, "y": 0.78, "z": 0.25 }, "mode": 0, "sustain": 1 } }] }, "Heat Metal": { "period": 2.8, "items": [{ "s": 9, "w": 1.55, "h": 1.55, "dx": 0, "dy": 0, "ground": false, "seed": 2.3, "u": { "sustain": 1, "color": { "x": 1, "y": 0.3, "z": 0.035 }, "mode": 0 } }] }, "Heroes\u2019 Feast": { "period": 2.4, "items": [{ "s": 0, "w": 1.75, "h": 1.75, "dx": 0, "dy": 0, "ground": true, "seed": 1.8, "u": { "color": { "x": 1, "y": 0.78, "z": 0.25 }, "mode": 1, "sustain": 1 } }] }, "Heroism": { "period": 2.4, "items": [{ "s": 0, "w": 1.75, "h": 1.75, "dx": 0, "dy": 0, "ground": true, "seed": 1.8, "u": { "color": { "x": 1, "y": 0.78, "z": 0.25 }, "mode": 0, "sustain": 1 } }] }, "Hex": { "period": 2.8, "items": [{ "s": 15, "w": 1.55, "h": 1.55, "dx": 0, "dy": 0, "ground": false, "seed": 2.3, "u": { "sustain": 1, "mode": 2, "color": { "x": 0.5, "y": 0.14, "z": 0.7 } } }] }, "Hold Monster": { "period": 3, "items": [{ "s": 20, "w": 1.69, "h": 1.69, "dx": 0, "dy": 0, "ground": false, "seed": 2.7, "u": { "color": { "x": 0.55, "y": 0.2, "z": 1 } } }] }, "Hold Person": { "period": 3, "items": [{ "s": 20, "w": 1.69, "h": 1.69, "dx": 0, "dy": 0, "ground": false, "seed": 2.7, "u": { "color": { "x": 1, "y": 0.78, "z": 0.25 } } }] }, "Holy Aura": { "period": 2.4, "items": [{ "s": 1, "w": 1.594, "h": 1.594, "dx": 0, "dy": 0, "ground": false, "seed": 1.8, "u": { "color": { "x": 1, "y": 0.78, "z": 0.25 }, "mode": 1, "sustain": 1 } }, { "s": 1, "w": 6.406, "h": 6.406, "dx": 0, "dy": 0, "ground": true, "seed": 1.8, "u": { "color": { "x": 1, "y": 0.78, "z": 0.25 }, "mode": 1, "sustain": 1 } }] }, "Hypnotic Pattern": { "period": 2.8, "items": [{ "s": 15, "w": 1.55, "h": 1.55, "dx": 0, "dy": 0, "ground": false, "seed": 2.3, "u": { "sustain": 1, "mode": 4, "color": { "x": 0.65, "y": 0.35, "z": 1 } } }] }, "Mage Armor": { "period": 2.4, "items": [{ "s": 1, "w": 1.594, "h": 1.594, "dx": 0, "dy": 0, "ground": false, "seed": 1.8, "u": { "color": { "x": 0.25, "y": 0.65, "z": 1 }, "mode": 0, "sustain": 1 } }] }, "Magic Weapon": { "period": 2.4, "items": [{ "s": 4, "w": 1.719, "h": 1.719, "dx": 0, "dy": 0, "ground": false, "seed": 1.8, "u": { "color": { "x": 0.65, "y": 0.35, "z": 1 }, "mode": 0, "sustain": 1 } }] }, "Mind Blank": { "period": 2.4, "items": [{ "s": 1, "w": 1.594, "h": 1.594, "dx": 0, "dy": 0, "ground": false, "seed": 1.8, "u": { "color": { "x": 0.7, "y": 0.85, "z": 1 }, "mode": 2, "sustain": 1 } }] }, "Nondetection": { "period": 2.4, "items": [{ "s": 5, "w": 1.813, "h": 1.813, "dx": 0, "dy": 0, "ground": false, "seed": 1.8, "u": { "color": { "x": 0.25, "y": 0.9, "z": 0.78 }, "mode": 0, "sustain": 1 } }] }, "Protection from Energy": { "period": 2.4, "items": [{ "s": 1, "w": 1.594, "h": 1.594, "dx": 0, "dy": 0, "ground": false, "seed": 1.8, "u": { "color": { "x": 1, "y": 0.32, "z": 0.28 }, "mode": 0, "sustain": 1 } }] }, "Protection from Evil and Good": { "period": 2.4, "items": [{ "s": 1, "w": 1.594, "h": 1.594, "dx": 0, "dy": 0, "ground": false, "seed": 1.8, "u": { "color": { "x": 1, "y": 0.78, "z": 0.25 }, "mode": 1, "sustain": 1 } }] }, "Protection from Poison": { "period": 2.4, "items": [{ "s": 1, "w": 1.594, "h": 1.594, "dx": 0, "dy": 0, "ground": false, "seed": 1.8, "u": { "color": { "x": 0.35, "y": 0.9, "z": 0.4 }, "mode": 2, "sustain": 1 } }] }, "Ray of Sickness": { "period": 2.8, "items": [{ "s": 9, "w": 1.55, "h": 1.55, "dx": 0, "dy": 0, "ground": false, "seed": 2.3, "u": { "sustain": 1, "color": { "x": 0.35, "y": 0.65, "z": 0.08 }, "mode": 2 } }] }, "Regenerate": { "period": 2.4, "items": [{ "s": 0, "w": 1.75, "h": 1.75, "dx": 0, "dy": 0, "ground": true, "seed": 1.8, "u": { "color": { "x": 0.35, "y": 0.9, "z": 0.4 }, "mode": 0, "sustain": 1 } }] }, "Resistance": { "period": 2.4, "items": [{ "s": 1, "w": 1.594, "h": 1.594, "dx": 0, "dy": 0, "ground": false, "seed": 1.8, "u": { "color": { "x": 0.25, "y": 0.9, "z": 0.78 }, "mode": 2, "sustain": 1 } }] }, "Sanctuary": { "period": 2.4, "items": [{ "s": 1, "w": 1.594, "h": 1.594, "dx": 0, "dy": 0, "ground": false, "seed": 1.8, "u": { "color": { "x": 0.7, "y": 0.85, "z": 1 }, "mode": 2, "sustain": 1 } }] }, "Shield": { "period": 2.4, "items": [{ "s": 19, "w": 1.66, "h": 1.66, "dx": 0, "dy": 0, "ground": false, "seed": 1.7, "u": { "mode": 2, "color": { "x": 0.35, "y": 0.75, "z": 1 } } }] }, "Shield of Faith": { "period": 3, "items": [{ "s": 19, "w": 1.66, "h": 1.66, "dx": 0, "dy": 0, "ground": false, "seed": 1.7, "u": { "mode": 2, "color": { "x": 1, "y": 0.8, "z": 0.3 } } }] }, "Sleep": { "period": 3.2, "items": [{ "s": 19, "w": 2.1, "h": 2.1, "dx": 0, "dy": 0, "ground": false, "seed": 1.7, "u": { "mode": 5, "color": { "x": 0.65, "y": 0.35, "z": 1 } } }] }, "Slow": { "period": 2.8, "items": [{ "s": 15, "w": 1.55, "h": 1.55, "dx": 0, "dy": 0, "ground": false, "seed": 2.3, "u": { "sustain": 1, "mode": 0, "color": { "x": 0.46, "y": 0.66, "z": 0.82 } } }] }, "Spider Climb": { "period": 2.8, "items": [{ "s": 17, "w": 1.55, "h": 1.55, "dx": 0, "dy": 0, "ground": false, "seed": 2.3, "u": { "sustain": 1 } }] }, "Spirit Guardians": { "period": 4, "items": [{ "s": 23, "w": 6.88, "h": 6.88, "dx": 0, "dy": 0, "ground": false, "seed": 2.7, "u": { "color": { "x": 1, "y": 0.78, "z": 0.25 } } }] }, "Starry Wisp": { "period": 2.8, "items": [{ "s": 9, "w": 1.55, "h": 1.55, "dx": 0, "dy": 0, "ground": false, "seed": 2.3, "u": { "sustain": 1, "color": { "x": 0.65, "y": 0.85, "z": 1 }, "mode": 3 } }] }, "Stoneskin": { "period": 2.4, "items": [{ "s": 2, "w": 1.5, "h": 1.5, "dx": 0, "dy": 0, "ground": false, "seed": 1.8, "u": { "color": { "x": 0.58, "y": 0.57, "z": 0.52 }, "mode": 1, "sustain": 1 } }] }, "Sunbeam": { "period": 2.8, "items": [{ "s": 7, "w": 0.938, "h": 0.938, "dx": 0, "dy": -0.445, "ground": false, "seed": 2.3, "u": { "sustain": 1, "color": { "x": 1, "y": 0.8, "z": 0.3 }, "mode": 0 } }] }, "Sunburst": { "period": 2.8, "items": [{ "s": 9, "w": 1.55, "h": 1.55, "dx": 0, "dy": 0, "ground": false, "seed": 2.3, "u": { "sustain": 1, "color": { "x": 1, "y": 0.92, "z": 0.6 }, "mode": 5 } }] }, "Vicious Mockery": { "period": 2.8, "items": [{ "s": 9, "w": 1.55, "h": 1.55, "dx": 0, "dy": 0, "ground": false, "seed": 2.3, "u": { "sustain": 1, "color": { "x": 0.85, "y": 0.25, "z": 0.8 }, "mode": 4 } }] }, "Vitriolic Sphere": { "period": 2.8, "items": [{ "s": 9, "w": 1.55, "h": 1.55, "dx": 0, "dy": 0, "ground": false, "seed": 2.3, "u": { "sustain": 1, "color": { "x": 0.4, "y": 0.95, "z": 0.08 }, "mode": 1 } }] }, "Warding Bond": { "period": 2.4, "items": [{ "s": 1, "w": 1.594, "h": 1.594, "dx": 0, "dy": 0, "ground": false, "seed": 1.8, "u": { "color": { "x": 1, "y": 0.78, "z": 0.25 }, "mode": 1, "sustain": 1 } }] } };
+var ZONE_LOOPS = { "Arcane Shield": { "period": 3.2, "s": 25, "w": 4, "h": 4, "seed": 2.3, "u": { "mode": 12 }, "kind": "zone", "ground": false }, "Black Tentacles": { "period": 2.8, "s": 12, "w": 4, "h": 4, "seed": 2.3, "u": { "sustain": 1 }, "ground": true }, "Call Lightning": { "period": 3.2, "s": 24, "w": 6, "h": 6, "seed": 2.7, "u": { "mode": 0 } }, "Cloudkill": { "period": 2.8, "s": 11, "w": 8, "h": 8, "seed": 2.3, "u": { "sustain": 1, "color": { "x": 0.16, "y": 0.55, "z": 0.25 } } }, "Darkness": { "period": 3.2, "s": 25, "w": 6, "h": 6, "seed": 2.3, "u": { "mode": 4 }, "kind": "zone", "ground": false }, "Entangle": { "period": 3.2, "s": 25, "w": 4, "h": 4, "seed": 2.3, "u": { "mode": 1 }, "kind": "zone", "ground": true }, "Flaming Sphere": { "period": 2.8, "s": 7, "w": 2.25, "h": 2.25, "seed": 2.3, "u": { "sustain": 1, "color": { "x": 1, "y": 0.3, "z": 0.035 }, "mode": 1 } }, "Fog Cloud": { "period": 3.2, "s": 25, "w": 8, "h": 8, "seed": 2.3, "u": { "mode": 3 }, "kind": "zone", "ground": false }, "Grease": { "period": 3.2, "s": 25, "w": 2, "h": 2, "seed": 2.3, "u": { "mode": 5 }, "kind": "zone", "ground": true }, "Gust of Wind": { "period": 2.8, "s": 13, "w": 12, "h": 2, "seed": 2.3, "u": { "sustain": 1, "wall": 0 } }, "Mage Hand": { "period": 3.2, "s": 25, "w": 1, "h": 1, "seed": 2.3, "u": { "mode": 10 }, "kind": "object", "ground": false }, "Magic Circle": { "period": 2.8, "s": 18, "w": 4.75, "h": 4.75, "seed": 2.3, "u": { "sustain": 1 } }, "Moonbeam": { "period": 3.2, "s": 25, "w": 2, "h": 2, "seed": 2.3, "u": { "mode": 0 }, "kind": "zone", "ground": false }, "Silence": { "period": 3.2, "s": 25, "w": 8, "h": 8, "seed": 2.3, "u": { "mode": 8 }, "kind": "zone", "ground": false }, "Sleet Storm": { "period": 3.2, "s": 25, "w": 8, "h": 8, "seed": 2.3, "u": { "mode": 9 }, "kind": "zone", "ground": false }, "Spike Growth": { "period": 2.8, "s": 10, "w": 8, "h": 8, "seed": 2.3, "u": { "sustain": 1, "wall": 0 } }, "Spiritual Weapon": { "period": 3.2, "s": 25, "w": 1, "h": 1, "seed": 2.3, "u": { "mode": 11 }, "kind": "object", "ground": false }, "Stinking Cloud": { "period": 2.8, "s": 11, "w": 8, "h": 8, "seed": 2.3, "u": { "sustain": 1, "color": { "x": 0.56, "y": 0.61, "z": 0.13 } } }, "Void Glyph": { "period": 8, "s": 26, "w": 6, "h": 6, "seed": 2.3, "u": { "mode": 4 }, "kind": "zone", "ground": true }, "Void Shield": { "period": 3.2, "s": 26, "w": 4, "h": 4, "seed": 2.3, "u": { "mode": 0 }, "kind": "zone", "ground": false }, "Wall of Fire \u2014 20 ft Line": { "period": 3.2, "s": 25, "w": 4, "h": 1, "seed": 2.3, "u": { "mode": 6 }, "kind": "zone", "ground": false }, "Wall of Fire \u2014 20 ft Ring": { "period": 3.2, "s": 25, "w": 4, "h": 4, "seed": 2.3, "u": { "mode": 7 }, "kind": "zone", "ground": false }, "Wall of Ice": { "period": 2.8, "s": 14, "w": 8, "h": 2.266, "seed": 2.3, "u": { "sustain": 1 } }, "Wall of Thorns": { "period": 2.8, "s": 10, "w": 8, "h": 2, "seed": 2.3, "u": { "sustain": 1, "wall": 1 } }, "Web": { "period": 3.2, "s": 25, "w": 4, "h": 4, "seed": 2.3, "u": { "mode": 2 }, "kind": "zone", "ground": true }, "Wind Wall": { "period": 2.8, "s": 13, "w": 10, "h": 1.5, "seed": 2.3, "u": { "sustain": 1, "wall": 1 } } };
 
 // src/obr/spell-fx.js
 var KEY4 = `${EXT}/spell-fx`;
@@ -4985,13 +4996,13 @@ async function draw3() {
   const have = await lib_default.scene.local.getItems((i) => i.metadata?.[KEY4] !== void 0);
   const old = have.filter((i) => !want.has(i.metadata[KEY4])).map((i) => i.id);
   const drawn2 = new Set(have.map((i) => i.metadata[KEY4])), shown = new Set(have.map((i) => i.attachedTo));
-  const add = [...want].filter(([sig]) => !drawn2.has(sig)).map(([, { parent, build }]) => {
-    const it = build(settled && !shown.has(parent) ? 0 : 1);
+  const add2 = [...want].filter(([sig]) => !drawn2.has(sig)).map(([, { parent, build: build2 }]) => {
+    const it = build2(settled && !shown.has(parent) ? 0 : 1);
     if (it.uniforms.find((u) => u.name === "fade").value === 0) fading.set(it.id, performance.now());
     return it;
   });
   if (old.length) await lib_default.scene.local.deleteItems(old);
-  if (add.length) await lib_default.scene.local.addItems(add);
+  if (add2.length) await lib_default.scene.local.addItems(add2);
   settled = true;
 }
 async function sync3() {
@@ -5137,23 +5148,451 @@ async function startZones() {
   }
 }
 
+// src/obr/cast-place.js
+var PX = 64;
+function clicksNeeded(cast) {
+  if (cast.self) return 1;
+  return (cast.caster ? 1 : 0) + cast.aims.length;
+}
+function clickRole(cast, i) {
+  if (cast.self) return { role: "self" };
+  if (cast.caster && i === 0) return { role: "origin" };
+  return { role: "target", n: i - (cast.caster ? 1 : 0) + 1, of: cast.aims.length };
+}
+var add = (a, b) => ({ x: a.x + b.x, y: a.y + b.y });
+var sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y });
+var mul = (a, k) => ({ x: a.x * k, y: a.y * k });
+var len = (a) => Math.hypot(a.x, a.y);
+var DEG = 180 / Math.PI;
+function placeCast(cast, clicks, dpi, tokens = []) {
+  const k = dpi;
+  const origin = cast.self || cast.caster ? clicks[0] : null;
+  const targets = cast.self ? [] : clicks.slice(cast.caster ? 1 : 0);
+  if (!cast.self && !targets.length) throw new Error("a cast needs a target");
+  const aimAt = (i) => targets[Math.min(i, targets.length - 1)];
+  let turn = 0;
+  if (cast.caster && cast.aims.length && len(sub(aimAt(0), origin)) > k * 0.05) {
+    const drawn2 = sub(cast.aims[0], cast.caster), now = sub(aimAt(0), origin);
+    turn = Math.atan2(now.y, now.x) - Math.atan2(drawn2.y, drawn2.x);
+  }
+  const cos = Math.cos(turn), sin = Math.sin(turn), rot = (v) => ({ x: v.x * cos - v.y * sin, y: v.x * sin + v.y * cos });
+  const drawnAt = [cast.caster, ...cast.aims];
+  const mapAt = [origin, ...cast.aims.map((_, i) => aimAt(i))];
+  const place2 = (a, dx, dy) => add(mapAt[a] || mapAt[1] || origin, mul(rot({ x: dx, y: dy }), k));
+  const placeDrawn = (a, p) => {
+    const from = drawnAt[a] || drawnAt[1] || cast.caster;
+    return place2(a, p.x - from.x, p.y - from.y);
+  };
+  const turned = (deg) => deg + turn * DEG;
+  const caught = catches(cast, origin, targets, aimAt, k, tokens);
+  const items = [];
+  const box = (it, centre, w, h, deg, extra = {}) => items.push({
+    s: it.s,
+    layer: it.layer,
+    start: it.start,
+    seconds: it.seconds,
+    seed: it.seed,
+    u: it.u,
+    cx: centre.x,
+    cy: centre.y,
+    w: w * PX,
+    h: h * PX,
+    deg,
+    scale: k / PX,
+    ...extra
+  });
+  for (const it of cast.items) {
+    const move = it.move ? { ...place2(it.move.anchor, it.move.dx, it.move.dy), at: it.move.at, seconds: it.move.seconds } : null;
+    const extra = move ? { move: { cx: move.x, cy: move.y, at: move.at, seconds: move.seconds } } : {};
+    if (it.kind === "at") box(it, place2(it.anchor, it.dx, it.dy), it.w, it.h, turned(it.deg), extra);
+    else if (it.kind === "seg") {
+      const a = placeDrawn(it.anchorA, it.a), b = placeDrawn(it.anchorB, it.b), d = sub(b, a), L = len(d) / k;
+      const dir = L > 0 ? mul(d, 1 / (L * k)) : { x: Math.cos(turn), y: Math.sin(turn) };
+      const w = it.padA + L + it.padB, centre = add(a, mul(dir, (w / 2 - it.padA) * k));
+      const u = it.uniforms === "startEnd" ? { ...it.u, end: (it.padA + L) / it.h } : it.u;
+      items.push({ s: it.s, layer: it.layer, start: it.start, seconds: it.seconds, seed: it.seed, u, cx: centre.x, cy: centre.y, w: w * PX, h: it.h * PX, deg: Math.atan2(dir.y, dir.x) * DEG, scale: k / PX, ...extra });
+    } else if (it.kind === "pts") {
+      const a = placeDrawn(it.anchorA, it.a), b = placeDrawn(it.anchorB, it.b), ab = sub(it.b, it.a), ac = sub(it.c, it.a), l2 = ab.x * ab.x + ab.y * ab.y || 1;
+      const t = (ac.x * ab.x + ac.y * ab.y) / l2, s = (ab.x * ac.y - ab.y * ac.x) / l2, nb = sub(b, a);
+      const c = add(add(a, mul(nb, t)), mul({ x: -nb.y, y: nb.x }, s));
+      const m = it.margin * k, x0 = Math.min(a.x, b.x, c.x) - m, y0 = Math.min(a.y, b.y, c.y) - m, x1 = Math.max(a.x, b.x, c.x) + m, y1 = Math.max(a.y, b.y, c.y) + m;
+      const px = (p) => ({ x: (p.x - x0) / k * PX, y: (p.y - y0) / k * PX });
+      items.push({
+        s: it.s,
+        layer: it.layer,
+        start: it.start,
+        seconds: it.seconds,
+        seed: it.seed,
+        u: { ...it.u, a: px(a), b: px(b), c: px(c) },
+        cx: (x0 + x1) / 2,
+        cy: (y0 + y1) / 2,
+        w: (x1 - x0) / k * PX,
+        h: (y1 - y0) / k * PX,
+        deg: 0,
+        scale: k / PX,
+        ...extra
+      });
+    } else if (it.kind === "hit") {
+      for (const tok of caught) {
+        const size = Math.max(1, tok.size), shift = cast.pattern != null ? tok.at - cast.pattern : 0;
+        const centre = add(tok, mul(rot({ x: it.dx, y: it.dy }), k * size));
+        box({ ...it, start: Math.max(0, it.start + shift) }, centre, it.w * size, it.h * size, turned(it.deg), { token: tok.id });
+      }
+    }
+  }
+  const hits = cast.hits ? caught.map((t) => ({ id: t.id, at: t.at })) : [];
+  const seconds = Math.max(cast.seconds, ...items.map((i) => i.start + i.seconds));
+  return { items, affected: caught.map((t) => t.id), hits, seconds };
+}
+function catches(cast, origin, targets, aimAt, k, tokens) {
+  const area = cast.area, h = cast.hits, out = /* @__PURE__ */ new Map();
+  const reach = (t) => t.size * k / 2;
+  const spread = (frac) => h ? h.first + (h.last - h.first) * Math.min(1, Math.max(0, frac)) : 0;
+  const take = (t, at) => {
+    if (!out.has(t.id) || out.get(t.id).at > at) out.set(t.id, { ...t, at });
+  };
+  const notCaster = (t) => !origin || len(sub(t, origin)) > reach(t) * 0.9;
+  if (!area) {
+    targets.forEach((p, i) => {
+      const at = h ? h.aims?.[Math.min(i, h.aims.length - 1)] ?? h.first : 0;
+      for (const t of tokens) if (len(sub(t, p)) <= k * 0.5 + reach(t) * 0.8) take(t, at);
+    });
+  } else if (area.shape === "circle" || area.shape === "self") {
+    const centres = area.shape === "self" ? [origin] : cast.aims.map((_, i) => aimAt(i));
+    for (const c of centres) {
+      for (const t of tokens) {
+        if (area.shape === "self" && !notCaster(t)) continue;
+        const d = len(sub(t, c));
+        if (d <= area.r * k + reach(t) * 0.5) take(t, spread(d / (area.r * k)));
+      }
+    }
+  } else {
+    const dir0 = sub(aimAt(0), origin), l0 = len(dir0) || 1, dir = mul(dir0, 1 / l0);
+    for (const t of tokens) {
+      if (!notCaster(t)) continue;
+      const v = sub(t, origin), along = v.x * dir.x + v.y * dir.y, across = Math.abs(v.x * dir.y - v.y * dir.x);
+      if (along <= 0 || along > area.len * k + reach(t) * 0.5) continue;
+      const inside = area.shape === "cone" ? across <= along * Math.tan(area.half) + reach(t) * 0.5 : across <= area.w * k / 2 + reach(t) * 0.5;
+      if (inside) take(t, spread(along / (area.len * k)));
+    }
+  }
+  return [...out.values()];
+}
+
+// src/obr/cast-fx.js
+var KEY5 = `${EXT}/cast-fx`;
+var FRAME_MS4 = 40;
+var LAYER = { ground: "MOUNT", normal: "ATTACHMENT", over: "ATTACHMENT" };
+var Z = { ground: 0, normal: 10, over: 20 };
+var role6 = "PLAYER";
+var settings4 = {};
+var library = null;
+function castLibrary() {
+  if (!library) library = fetch(new URL("spell-casts.json", location.href)).then((r) => {
+    if (!r.ok) throw new Error(`spell-casts.json: ${r.status}`);
+    return r.json();
+  });
+  library.catch(() => {
+    library = null;
+  });
+  return library;
+}
+var running2 = [];
+var vector = (v) => Array.isArray(v) ? v.length === 2 ? { x: v[0], y: v[1] } : { x: v[0], y: v[1], z: v[2] } : v;
+function centreAt(it, t) {
+  if (!it.move) return { x: it.cx, y: it.cy };
+  const k = Math.min(Math.max((t - it.move.at) / it.move.seconds, 0), 1), e = k * k * (3 - 2 * k);
+  return { x: it.cx + (it.move.cx - it.cx) * e, y: it.cy + (it.move.cy - it.cy) * e };
+}
+function cornerAt(it, t) {
+  const c = centreAt(it, t), r = it.deg * Math.PI / 180, hw = it.w * it.scale / 2, hh = it.h * it.scale / 2;
+  return { x: c.x - (hw * Math.cos(r) - hh * Math.sin(r)), y: c.y - (hw * Math.sin(r) + hh * Math.cos(r)) };
+}
+function build(it, sksl, progress, t) {
+  return buildEffect().effectType("STANDALONE").width(it.w).height(it.h).scale({ x: it.scale, y: it.scale }).rotation(it.deg).position(cornerAt(it, t)).sksl(sksl).uniforms([{ name: "progress", value: progress }, { name: "seed", value: it.seed }, ...Object.entries(it.u || {}).map(([name, value]) => ({ name, value: vector(value) }))]).layer(LAYER[it.layer]).zIndex(Z[it.layer]).disableAutoZIndex(true).locked(true).disableHit(true).name("Spell cast").metadata({ [KEY5]: true }).build();
+}
+async function play2({ key, clicks, tokens = [], hits = [] }) {
+  if (!await lib_default.scene.isReady()) return;
+  for (const h of hits) setTimeout(() => shakeTokens([h.id]), h.at * 1e3);
+  if (!switchOn(settings4, "spellAnimations") || !effectsOn("spells")) return;
+  const { shaders, casts } = await castLibrary();
+  const cast = casts[key];
+  if (!cast) return;
+  const placed = placeCast(cast, clicks, await lib_default.scene.grid.getDpi(), tokens);
+  const hidden = new Set(role6 === "GM" ? [] : tokens.filter((t) => t.visible === false).map((t) => t.id));
+  running2.push({ start: performance.now(), shaders, items: placed.items.filter((it) => !hidden.has(it.token)).map((it) => ({ it, id: null })) });
+}
+var drawing2 = false;
+setInterval(async () => {
+  if (drawing2 || !running2.length) return;
+  drawing2 = true;
+  const now = performance.now(), add2 = [], remove = [], update2 = /* @__PURE__ */ new Map();
+  for (const cast of running2) {
+    const t = (now - cast.start) / 1e3;
+    for (const one of cast.items) {
+      const { it } = one, p = (t - it.start) / it.seconds;
+      if (p >= 1 || one.done) {
+        if (one.id) remove.push(one.id);
+        one.id = null;
+        one.done = true;
+        continue;
+      }
+      if (p < 0) continue;
+      if (!one.id) {
+        const item = build(it, cast.shaders[it.s], p, t);
+        one.id = item.id;
+        add2.push(item);
+      } else update2.set(one.id, { p, at: it.move ? cornerAt(it, t) : null });
+    }
+  }
+  for (let i = running2.length - 1; i >= 0; i--) if (running2[i].items.every((o) => o.done)) running2.splice(i, 1);
+  try {
+    if (remove.length) await lib_default.scene.local.deleteItems(remove);
+    if (add2.length) await lib_default.scene.local.addItems(add2);
+    if (update2.size) {
+      await lib_default.scene.local.updateItems([...update2.keys()], (items) => {
+        for (const item of items) {
+          const u = update2.get(item.id);
+          item.uniforms.find((x) => x.name === "progress").value = u.p;
+          if (u.at) item.position = u.at;
+        }
+      }, true);
+    }
+  } catch {
+  }
+  drawing2 = false;
+}, FRAME_MS4);
+async function clearAll2() {
+  running2.length = 0;
+  try {
+    const left = await lib_default.scene.local.getItems((i) => i.metadata?.[KEY5]);
+    if (left.length) await lib_default.scene.local.deleteItems(left.map((i) => i.id));
+  } catch {
+  }
+}
+async function startCastFx() {
+  role6 = await lib_default.player.getRole();
+  lib_default.player.onChange((p) => {
+    role6 = p.role;
+  });
+  settings4 = (await lib_default.room.getMetadata())[SETTINGS_KEY] || {};
+  lib_default.room.onMetadataChange((m) => {
+    settings4 = m[SETTINGS_KEY] || {};
+  });
+  lib_default.broadcast.onMessage(CAST, ({ data }) => {
+    play2(data || {}).catch((err) => console.error("Encounter Builder: could not play a cast", err));
+  });
+  lib_default.scene.onReadyChange(() => clearAll2());
+  if (await lib_default.scene.isReady()) clearAll2();
+}
+
+// src/spell-bar-slots.js
+var STORE = "kem-spell-bar";
+var SLOT_KEYS = ["\u21E71", "\u21E72", "\u21E73", "\u21E74", "\u21E75", "\u21E76", "\u21E77", "\u21E78", "\u21E79", "\u21E70"];
+function loadSlots() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE) || "[]");
+    return SLOT_KEYS.map((_, i) => typeof saved[i] === "string" ? saved[i] : null);
+  } catch {
+    return SLOT_KEYS.map(() => null);
+  }
+}
+
+// src/obr/spell-bar.js
+var TOOL2 = `${EXT}/spell-bar`;
+var MODE2 = `${EXT}/spell-bar-aim`;
+var PAGE = `${EXT}/spell-bar-page`;
+var TOP = 70;
+var role7 = "PLAYER";
+var open = false;
+var armed = null;
+var hint = "";
+var send = (msg) => lib_default.broadcast.sendMessage(BAR, msg, { destination: "LOCAL" }).catch(() => {
+});
+function state5() {
+  send({ type: "state", armed: armed ? armed.slot : null, hint });
+}
+function nextStep() {
+  if (!armed) return "Shift+1 to Shift+0 (or click a slot) arms a spell. Right-click a slot to choose its spell.";
+  const { cast, clicks } = armed, r = clickRole(cast, clicks.length);
+  const name = cast.name;
+  if (r.role === "self") return `${name}: click its caster. Esc puts it away.`;
+  if (r.role === "origin") return `${name}: click where it comes from. Esc puts it away.`;
+  return `${name}: click ${r.of > 1 ? `target ${r.n} of ${r.of}` : "the target"}${r.n > 1 ? " (Enter fires now)" : ""}.`;
+}
+async function arm(slot) {
+  if (armed?.slot === slot) {
+    disarm();
+    return;
+  }
+  const key = loadSlots()[slot];
+  if (!key) {
+    armed = null;
+    hint = `Slot ${SLOT_KEYS[slot]} is empty: right-click it to choose a spell.`;
+    state5();
+    return;
+  }
+  const { casts } = await castLibrary().catch(() => ({ casts: {} }));
+  const cast = casts[key];
+  if (!cast) {
+    armed = null;
+    hint = "That spell animation is missing. Right-click the slot to choose another.";
+    state5();
+    return;
+  }
+  armed = { slot, key, cast, clicks: [] };
+  if (!open) await lib_default.tool.activateTool(TOOL2).catch(() => {
+  });
+  hint = nextStep();
+  state5();
+}
+function disarm() {
+  armed = null;
+  hint = nextStep();
+  state5();
+}
+async function pointOf(ev) {
+  const t = ev.target;
+  if (t && (t.layer === "CHARACTER" || t.layer === "MOUNT")) {
+    try {
+      return (await lib_default.scene.items.getItemBounds([t.id])).center;
+    } catch {
+    }
+  }
+  return ev.pointerPosition;
+}
+async function click(ev) {
+  if (!armed) {
+    hint = nextStep();
+    state5();
+    return;
+  }
+  armed.clicks.push(await pointOf(ev));
+  if (armed.clicks.length >= clicksNeeded(armed.cast)) await fire();
+  else {
+    hint = nextStep();
+    state5();
+  }
+}
+async function creatures() {
+  const dpi = await lib_default.scene.grid.getDpi();
+  const items = await lib_default.scene.items.getItems((i) => (i.layer === "CHARACTER" || i.layer === "MOUNT") && i.type === "IMAGE");
+  return items.map((i) => ({
+    id: i.id,
+    x: i.position.x,
+    y: i.position.y,
+    visible: i.visible,
+    size: Math.max(0.5, (i.image?.width || dpi) / (i.grid?.dpi || dpi) * Math.abs(i.scale?.x || 1))
+  }));
+}
+async function fire() {
+  const { key, cast, clicks } = armed;
+  armed.clicks = [];
+  try {
+    const dpi = await lib_default.scene.grid.getDpi(), all = await creatures();
+    const placed = placeCast(cast, clicks, dpi, all);
+    const caught = new Set(placed.affected);
+    const tokens = all.filter((t) => caught.has(t.id));
+    await lib_default.broadcast.sendMessage(CAST, { key, clicks, tokens, hits: placed.hits }, { destination: "ALL" });
+    hint = `${cast.name} cast. ${nextStep()}`;
+  } catch (err) {
+    console.error("Encounter Builder: could not cast", err);
+    hint = "That cast failed. Try again.";
+  }
+  state5();
+}
+async function showBar() {
+  open = true;
+  const width = Math.max(300, Math.min(640, await lib_default.viewport.getWidth() - 160));
+  await lib_default.popover.open({
+    id: PAGE,
+    url: new URL("spell-bar.html", location.href).href,
+    width,
+    height: 96,
+    anchorReference: "POSITION",
+    anchorPosition: { left: Math.round(await lib_default.viewport.getWidth() / 2), top: TOP },
+    anchorOrigin: { horizontal: "CENTER", vertical: "TOP" },
+    transformOrigin: { horizontal: "CENTER", vertical: "TOP" },
+    hidePaper: true,
+    disableClickAway: true
+  }).catch((err) => console.error("Encounter Builder: could not open the Spell bar", err));
+  hint = nextStep();
+}
+async function hideBar() {
+  open = false;
+  armed = null;
+  await lib_default.popover.close(PAGE).catch(() => {
+  });
+}
+function onKey(ev) {
+  if (ev.key === "Escape") {
+    if (armed) disarm();
+    return;
+  }
+  if (ev.key === "Enter" && armed) {
+    const need = clicksNeeded(armed.cast), have = armed.clicks.length, min = armed.cast.self ? 1 : armed.cast.caster ? 2 : 1;
+    if (have >= min && have < need) fire();
+    return;
+  }
+  const m = /^Digit(\d)$/.exec(ev.code || "");
+  if (m && ev.shiftKey && !ev.ctrlKey && !ev.metaKey && !ev.altKey) arm((Number(m[1]) + 9) % 10);
+}
+async function startSpellBar() {
+  role7 = await lib_default.player.getRole();
+  lib_default.player.onChange((p) => {
+    role7 = p.role;
+  });
+  const icon2 = new URL("spell-bar-icon.svg", location.href).href;
+  lib_default.broadcast.onMessage(BAR, ({ data }) => {
+    if (role7 !== "GM" || !data) return;
+    if (data.type === "arm") arm(data.slot);
+    else if (data.type === "key") onKey(data);
+    else if (data.type === "cancel") disarm();
+    else if (data.type === "slots") {
+      if (armed && loadSlots()[armed.slot] !== armed.key) disarm();
+      else state5();
+    } else if (data.type === "ask") state5();
+  });
+  try {
+    await lib_default.tool.create({ id: TOOL2, icons: [{ icon: icon2, label: "Spell bar (Shift+1 to Shift+0)", filter: { roles: ["GM"] } }], defaultMode: MODE2 });
+    await lib_default.tool.createMode({
+      id: MODE2,
+      icons: [{ icon: icon2, label: "Aim a spell: click where it comes from, then its target", filter: { activeTools: [TOOL2] } }],
+      cursors: [{ cursor: "crosshair" }],
+      onToolClick: (ctx, ev) => {
+        click(ev).catch((err) => console.error("Encounter Builder: Spell bar click", err));
+        return false;
+      },
+      onKeyDown: (ctx, ev) => onKey(ev),
+      onActivate: () => {
+        showBar();
+      },
+      onDeactivate: () => {
+        hideBar();
+      }
+    });
+  } catch (err) {
+    console.error("Encounter Builder: could not add the Spell bar", err);
+  }
+}
+
 // src/obr/writer.js
 var WRITER = `${EXT}/writer`;
 var EVERY = 3e3;
 var QUIET = 8e3;
-var role6 = "PLAYER";
+var role8 = "PLAYER";
 var me2 = "";
 var lowest = true;
 var otherLinked = 0;
 var was = null;
 var linkedHere = () => false;
 var listeners = /* @__PURE__ */ new Set();
-var isWriter = () => role6 === "GM" && (linkedHere() || Date.now() - otherLinked > QUIET && lowest);
+var isWriter = () => role8 === "GM" && (linkedHere() || Date.now() - otherLinked > QUIET && lowest);
 var onWriterChange = (fn) => {
   listeners.add(fn);
 };
 async function check() {
-  if (role6 === "GM" && linkedHere()) lib_default.broadcast.sendMessage(WRITER, {}, { destination: "REMOTE" }).catch(() => {
+  if (role8 === "GM" && linkedHere()) lib_default.broadcast.sendMessage(WRITER, {}, { destination: "REMOTE" }).catch(() => {
   });
   try {
     const others = (await lib_default.party.getPlayers()).filter((p) => p.role === "GM").map((p) => p.connectionId);
@@ -5166,9 +5605,9 @@ async function check() {
 }
 async function startWriter(isLinked) {
   linkedHere = isLinked;
-  role6 = await lib_default.player.getRole();
+  role8 = await lib_default.player.getRole();
   lib_default.player.onChange((p) => {
-    role6 = p.role;
+    role8 = p.role;
   });
   me2 = await lib_default.player.getConnectionId();
   lib_default.broadcast.onMessage(WRITER, () => {
@@ -5257,7 +5696,7 @@ async function ownedOf(ids) {
   const myId = await lib_default.player.getId();
   return new Set((await lib_default.scene.items.getItems(ids)).filter((i) => i.createdUserId === myId).map((i) => i.id));
 }
-async function startPlayerAsks({ role: role8, linked: linked2, toWindow }) {
+async function startPlayerAsks({ role: role10, linked: linked2, toWindow }) {
   [me3.id, me3.conn, me3.name] = await Promise.all([lib_default.player.getId(), lib_default.player.getConnectionId(), lib_default.player.getName()]);
   lib_default.player.onChange((p) => {
     me3.name = p.name;
@@ -5265,7 +5704,7 @@ async function startPlayerAsks({ role: role8, linked: linked2, toWindow }) {
   lib_default.broadcast.onMessage(LOCAL_PLAYER_ASK, ({ data }) => {
     if (!data?.what || !data.token) return;
     const ask = { id: `ask-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`, what: data.what, token: data.token, name: data.name ?? null, value: data.value ?? null };
-    if (role8() === "GM" && linked2()) return relay(ask, { conn: me3.conn, local: true, from: me3.name, gm: true });
+    if (role10() === "GM" && linked2()) return relay(ask, { conn: me3.conn, local: true, from: me3.name, gm: true });
     waiting.set(ask.id, setTimeout(() => {
       waiting.delete(ask.id);
       lib_default.notification.show("The GM window isn\u2019t open, so nothing changed. Ask your GM.", "WARNING");
@@ -5280,7 +5719,7 @@ async function startPlayerAsks({ role: role8, linked: linked2, toWindow }) {
     if (data.text) lib_default.notification.show(data.text, data.pending ? "INFO" : data.ok ? "SUCCESS" : "WARNING");
   });
   lib_default.broadcast.onMessage(PLAYER_ASK, async ({ data, connectionId }) => {
-    if (role8() !== "GM" || !linked2() || !data?.id) return;
+    if (role10() !== "GM" || !linked2() || !data?.id) return;
     const who = (await lib_default.party.getPlayers()).find((p) => p.connectionId === connectionId);
     if (!who) return;
     const reply = (text) => answerTo({ conn: connectionId, local: false }, { id: data.id, ok: false, text });
@@ -5310,14 +5749,14 @@ async function startPlayerAsks({ role: role8, linked: linked2, toWindow }) {
     answerTo(r, m);
   }
   const md = await lib_default.room.getMetadata();
-  let state5 = md[TRACKER_KEY] || null, settings5 = md[SETTINGS_KEY] || {};
+  let state6 = md[TRACKER_KEY] || null, settings6 = md[SETTINGS_KEY] || {};
   const follow = () => {
-    setMenus(role8(), state5, settings5);
-    askInitiative(role8(), state5, settings5);
+    setMenus(role10(), state6, settings6);
+    askInitiative(role10(), state6, settings6);
   };
   lib_default.room.onMetadataChange((m) => {
-    state5 = m[TRACKER_KEY] || null;
-    settings5 = m[SETTINGS_KEY] || {};
+    state6 = m[TRACKER_KEY] || null;
+    settings6 = m[SETTINGS_KEY] || {};
     follow();
   });
   lib_default.player.onChange(() => follow());
@@ -5328,9 +5767,9 @@ async function startPlayerAsks({ role: role8, linked: linked2, toWindow }) {
   return { answer };
 }
 var menuSig = "";
-async function setMenus(role8, state5, settings5) {
-  const gm2 = role8 === "GM", ids = gm2 ? [] : linkedTokens(state5).sort();
-  const off = !gm2 && (playerConditions(settings5) === "off" || !ids.length);
+async function setMenus(role10, state6, settings6) {
+  const gm2 = role10 === "GM", ids = gm2 ? [] : linkedTokens(state6).sort();
+  const off = !gm2 && (playerConditions(settings6) === "off" || !ids.length);
   const sig = JSON.stringify([gm2, off, ids]);
   if (sig === menuSig) return;
   menuSig = sig;
@@ -5348,10 +5787,10 @@ async function setMenus(role8, state5, settings5) {
 }
 var askedFor = null;
 var initOpen = false;
-async function askInitiative(role8, state5, settings5) {
-  const rolling = role8 !== "GM" && state5?.phase === "setup" && switchOn(settings5, "playerInitiative");
+async function askInitiative(role10, state6, settings6) {
+  const rolling = role10 !== "GM" && state6?.phase === "setup" && switchOn(settings6, "playerInitiative");
   if (!rolling) {
-    if (state5?.phase !== "setup") askedFor = null;
+    if (state6?.phase !== "setup") askedFor = null;
     if (initOpen) {
       initOpen = false;
       lib_default.modal.close(INIT_MODAL).catch(() => {
@@ -5359,9 +5798,9 @@ async function askInitiative(role8, state5, settings5) {
     }
     return;
   }
-  const fight = state5.encounter || state5.name;
+  const fight = state6.encounter || state6.name;
   if (askedFor === fight) return;
-  const rows = initiativeRows(state5, await ownedOf(linkedTokens(state5)));
+  const rows = initiativeRows(state6, await ownedOf(linkedTokens(state6)));
   if (!rows.length) return;
   askedFor = fight;
   initOpen = true;
@@ -5422,7 +5861,7 @@ function latestWriter(write, { onStatus = () => {
 }
 
 // src/spell-loop-names.js
-var CREATURE_SPELLS = ["Aid", "Arcane Shield", "Aura of Life", "Bane", "Barkskin", "Beacon of Hope", "Blindness/Deafness", "Charm Person", "Confusion", "Death Ward", "Enhance Ability", "Ensnaring Strike", "Flame Blade", "Foresight", "Freedom of Movement", "Haste", "Heat Metal", "Heroes\u2019 Feast", "Heroism", "Hex", "Holy Aura", "Hypnotic Pattern", "Mage Armor", "Magic Weapon", "Mind Blank", "Nondetection", "Protection from Energy", "Protection from Evil and Good", "Protection from Poison", "Ray of Sickness", "Regenerate", "Resistance", "Sanctuary", "Slow", "Spider Climb", "Starry Wisp", "Stoneskin", "Sunbeam", "Sunburst", "Vicious Mockery", "Vitriolic Sphere", "Warding Bond"];
+var CREATURE_SPELLS = ["Aid", "Arcane Shield", "Aura of Life", "Bane", "Banishment", "Barkskin", "Beacon of Hope", "Bless", "Blindness/Deafness", "Charm Person", "Confusion", "Death Ward", "Enhance Ability", "Ensnaring Strike", "Faerie Fire", "Fire Shield", "Flame Blade", "Foresight", "Freedom of Movement", "Guiding Bolt", "Haste", "Heat Metal", "Heroes\u2019 Feast", "Heroism", "Hex", "Hold Monster", "Hold Person", "Holy Aura", "Hypnotic Pattern", "Mage Armor", "Magic Weapon", "Mind Blank", "Nondetection", "Protection from Energy", "Protection from Evil and Good", "Protection from Poison", "Ray of Sickness", "Regenerate", "Resistance", "Sanctuary", "Shield", "Shield of Faith", "Sleep", "Slow", "Spider Climb", "Spirit Guardians", "Starry Wisp", "Stoneskin", "Sunbeam", "Sunburst", "Vicious Mockery", "Vitriolic Sphere", "Warding Bond"];
 
 // src/condition-icon.js
 var slug = (name) => String(name).split("/")[0].toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
@@ -5431,8 +5870,8 @@ var markIcon = (m) => m.t ? null : m.i || slug(m.n);
 // src/obr/background.js
 var whispers = null;
 var asks = null;
-var role7 = "PLAYER";
-var settings4 = {};
+var role9 = "PLAYER";
+var settings5 = {};
 var gm = null;
 var gmSeen = 0;
 var resolveReady;
@@ -5446,7 +5885,7 @@ var post = (target, msg) => {
   }
 };
 var linked = () => !!gm && Date.now() - gmSeen < 8e3;
-var writeTracker = latestWriter((state5) => lib_default.room.setMetadata({ [TRACKER_KEY]: state5 }), {
+var writeTracker = latestWriter((state6) => lib_default.room.setMetadata({ [TRACKER_KEY]: state6 }), {
   onStatus: (s) => {
     if (s.error) console.error("Encounter Builder: Owlbear refused a tracker update", s.error);
     if (gm) post(gm, { type: "trackerStatus", ...s });
@@ -5463,12 +5902,12 @@ function status(force = false) {
 window.addEventListener("message", async (e) => {
   if (e.origin !== location.origin || !e.data?.eb || !e.source) return;
   await ready;
-  if (role7 !== "GM") return;
+  if (role9 !== "GM") return;
   const m = e.data;
   if (m.type === "hello") {
     gm = e.source;
     gmSeen = Date.now();
-    post(gm, { type: "welcome", settings: settings4 });
+    post(gm, { type: "welcome", settings: settings5 });
     status();
     whispers?.flush();
     sendTokens(true);
@@ -5483,7 +5922,7 @@ window.addEventListener("message", async (e) => {
     gmSeen = Date.now();
     writeTracker(m.state ?? null);
     syncMarkers(m.state ?? null);
-  } else if (m.type === "setSettings") await lib_default.room.setMetadata({ [SETTINGS_KEY]: { ...settings4, ...m.settings || {} } });
+  } else if (m.type === "setSettings") await lib_default.room.setMetadata({ [SETTINGS_KEY]: { ...settings5, ...m.settings || {} } });
   else if (m.type === "pick") startPick(e.source, m);
   else if (m.type === "unlink") await unlink(m.ids || []);
   else if (m.type === "rename") await rename(m.items || []);
@@ -5494,8 +5933,8 @@ window.addEventListener("message", async (e) => {
   else if (m.type === "whisper") post(e.source, { type: "whisperResult", id: m.id, ...await sendWhisper(m).catch((err) => ({ error: String(err?.message || err) })) });
   else if (m.type === "playerAnswer") asks?.answer(m);
 });
-var TOOL2 = `${EXT}/link-tool`;
-var MODE2 = `${EXT}/pick`;
+var TOOL3 = `${EXT}/link-tool`;
+var MODE3 = `${EXT}/pick`;
 var LINK_KEY = `${EXT}/link`;
 var MOVE2 = "rodeo.owlbear.tool/move";
 var pick = null;
@@ -5503,9 +5942,9 @@ async function startPick(source, { id, names }) {
   if (pick) await finishPick("replaced");
   if (!names?.length) return;
   pick = { id, names, at: 0, picked: /* @__PURE__ */ new Set(), source, back: await lib_default.tool.getActiveTool().catch(() => MOVE2) };
-  if (pick.back === TOOL2) pick.back = MOVE2;
+  if (pick.back === TOOL3) pick.back = MOVE2;
   await addLinkTool();
-  await lib_default.tool.activateTool(TOOL2);
+  await lib_default.tool.activateTool(TOOL3);
 }
 async function finishPick(reason) {
   if (!pick) return;
@@ -5519,10 +5958,10 @@ async function finishPick(reason) {
 async function addLinkTool() {
   const icon2 = new URL("../logo/logo-64.png", location.href).href;
   try {
-    await lib_default.tool.create({ id: TOOL2, icons: [{ icon: icon2, label: "Linking a token (Esc stops)", filter: { roles: ["GM"] } }], defaultMode: MODE2 });
+    await lib_default.tool.create({ id: TOOL3, icons: [{ icon: icon2, label: "Linking a token (Esc stops)", filter: { roles: ["GM"] } }], defaultMode: MODE3 });
     await lib_default.tool.createMode({
-      id: MODE2,
-      icons: [{ icon: icon2, label: "Click a token to link it", filter: { activeTools: [TOOL2] } }],
+      id: MODE3,
+      icons: [{ icon: icon2, label: "Click a token to link it", filter: { activeTools: [TOOL3] } }],
       cursors: [{ cursor: "crosshair" }],
       onToolClick: (ctx, ev) => {
         onTokenClick(ev.target);
@@ -5539,9 +5978,9 @@ async function addLinkTool() {
   }
 }
 async function removeLinkTool() {
-  await lib_default.tool.removeMode(MODE2).catch(() => {
+  await lib_default.tool.removeMode(MODE3).catch(() => {
   });
-  await lib_default.tool.remove(TOOL2).catch(() => {
+  await lib_default.tool.remove(TOOL3).catch(() => {
   });
 }
 async function onTokenClick(target) {
@@ -5615,7 +6054,7 @@ async function addTokens(list) {
 }
 var lastTokens = "";
 async function sendTokens(force = false) {
-  if (role7 !== "GM" || !linked() || !await lib_default.scene.isReady()) return;
+  if (role9 !== "GM" || !linked() || !await lib_default.scene.isReady()) return;
   const tokens = (await lib_default.scene.items.getItems((i) => i.layer === "CHARACTER" || i.layer === "MOUNT")).map((i) => ({ id: i.id, name: i.name || "", label: i.text?.plainText || "", visible: i.visible, look: lookOf(i) }));
   const sig = JSON.stringify(tokens);
   if (!force && sig === lastTokens) return;
@@ -5627,9 +6066,9 @@ var iconUrl = (id) => new URL(`../conditions%20symbols/png-128/${id}.png`, locat
 var syncRunning = false;
 var syncNext;
 var lastState = null;
-async function syncMarkers(state5) {
-  lastState = state5;
-  syncNext = state5;
+async function syncMarkers(state6) {
+  lastState = state6;
+  syncNext = state6;
   if (syncRunning) return;
   syncRunning = true;
   try {
@@ -5645,9 +6084,9 @@ async function syncMarkers(state5) {
   }
 }
 var SPELLS = new Set(CREATURE_SPELLS);
-async function drawMarkers(state5) {
-  if (role7 !== "GM" || !await lib_default.scene.isReady()) return;
-  const want = tokenBadges(state5, SPELLS);
+async function drawMarkers(state6) {
+  if (role9 !== "GM" || !await lib_default.scene.isReady()) return;
+  const want = tokenBadges(state6, SPELLS);
   const tokens = new Map((want.size ? await lib_default.scene.items.getItems([...want.keys()]) : []).map((t) => [t.id, t]));
   const have = /* @__PURE__ */ new Map();
   const remove = [];
@@ -5662,17 +6101,17 @@ async function drawMarkers(state5) {
     have.set(m.attachedTo, h);
   }
   const dpi = await lib_default.scene.grid.getDpi();
-  const add = [];
+  const add2 = [];
   for (const [id, token] of tokens) {
     const marks = want.get(id);
     const sig = JSON.stringify([marks.map((x) => markIcon(x) || `~${x.t}`), token.scale.x, token.scale.y, token.visible]);
     const h = have.get(id);
     if (h && !h.mixed && h.sig === sig) continue;
     if (h) remove.push(...h.ids);
-    add.push(...await markersFor(token, marks, sig, dpi));
+    add2.push(...await markersFor(token, marks, sig, dpi));
   }
   if (remove.length) await lib_default.scene.items.deleteItems(remove);
-  if (add.length) await lib_default.scene.items.addItems(add);
+  if (add2.length) await lib_default.scene.items.addItems(add2);
 }
 async function markersFor(token, marks, sig, dpi) {
   const b = await lib_default.scene.items.getItemBounds([token.id]);
@@ -5693,42 +6132,42 @@ async function markersFor(token, marks, sig, dpi) {
 }
 var lastSelection = "";
 function sendSelection(ids = []) {
-  if (role7 !== "GM" || !linked() || pick) return;
+  if (role9 !== "GM" || !linked() || pick) return;
   const sig = ids.join(",");
   if (sig === lastSelection) return;
   lastSelection = sig;
   post(gm, { type: "selection", ids });
 }
 async function sendUsage(md) {
-  if (role7 !== "GM" || !gm) return;
+  if (role9 !== "GM" || !gm) return;
   try {
     post(gm, { type: "roomUsage", ...roomUsage(md || await lib_default.room.getMetadata(), EXT) });
   } catch {
   }
 }
 lib_default.onReady(async () => {
-  role7 = await lib_default.player.getRole();
+  role9 = await lib_default.player.getRole();
   lib_default.player.onChange((p) => {
-    role7 = p.role;
+    role9 = p.role;
     sendSelection(p.selection);
   });
-  settings4 = (await lib_default.room.getMetadata())[SETTINGS_KEY] || {};
+  settings5 = (await lib_default.room.getMetadata())[SETTINGS_KEY] || {};
   lib_default.room.onMetadataChange((md) => {
     sendUsage(md);
     const next = md[SETTINGS_KEY] || {};
-    if (JSON.stringify(next) === JSON.stringify(settings4)) return;
-    settings4 = next;
-    if (linked()) post(gm, { type: "settings", settings: settings4 });
+    if (JSON.stringify(next) === JSON.stringify(settings5)) return;
+    settings5 = next;
+    if (linked()) post(gm, { type: "settings", settings: settings5 });
   });
   lib_default.broadcast.onMessage(LOCAL_COMMAND, ({ data }) => {
-    if (role7 === "GM" && linked()) post(gm, { type: "command", cmd: data?.cmd });
+    if (role9 === "GM" && linked()) post(gm, { type: "command", cmd: data?.cmd });
   });
   lib_default.broadcast.onMessage(LOCAL_ASK, () => status(true));
   removeLinkTool();
   setInterval(() => status(), 2e3);
   await startWriter(linked);
   const redraw = async () => {
-    if (role7 === "GM" && isWriter()) syncMarkers((await lib_default.room.getMetadata())[TRACKER_KEY] ?? null);
+    if (role9 === "GM" && isWriter()) syncMarkers((await lib_default.room.getMetadata())[TRACKER_KEY] ?? null);
   };
   lib_default.scene.onReadyChange((ready2) => {
     if (ready2) {
@@ -5738,11 +6177,11 @@ lib_default.onReady(async () => {
   });
   let resizeTimer = null, tokensTimer = null;
   lib_default.scene.items.onChange(() => {
-    if (role7 === "GM") {
+    if (role9 === "GM") {
       clearTimeout(tokensTimer);
       tokensTimer = setTimeout(() => sendTokens(), 400);
     }
-    if (role7 !== "GM" || !lastState || !isWriter()) return;
+    if (role9 !== "GM" || !lastState || !isWriter()) return;
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => syncMarkers(lastState), 250);
   });
@@ -5757,13 +6196,15 @@ lib_default.onReady(async () => {
   startTokenFx();
   startSpellFx();
   startZones();
+  startCastFx();
+  startSpellBar();
   const toWindow = (msg) => {
     if (!linked()) return false;
     post(gm, msg);
     return true;
   };
-  whispers = startWhispers({ isGM: () => role7 === "GM", toWindow });
-  asks = await startPlayerAsks({ role: () => role7, linked, toWindow }).catch((err) => {
+  whispers = startWhispers({ isGM: () => role9 === "GM", toWindow });
+  asks = await startPlayerAsks({ role: () => role9, linked, toWindow }).catch((err) => {
     console.error("Encounter Builder: could not start the players' own changes", err);
     return null;
   });

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Spell bar</title>
+  <link rel="stylesheet" href="popover.css">
+  <style>
+    body { padding: 0 4px 4px; overflow: hidden; }
+    #bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 6px; border-radius: 12px; background: rgba(30, 32, 38, 0.92); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45); width: fit-content; margin: 0 auto; }
+    .slot { position: relative; width: 54px; height: 54px; padding: 14px 3px 3px; border-radius: 9px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.05);
+      font-size: 10px; line-height: 1.15; color: var(--text); display: flex; align-items: center; justify-content: center; text-align: center; overflow: hidden; }
+    .slot .key { position: absolute; top: 2px; left: 4px; font-size: 9px; color: var(--muted); font-weight: 600; }
+    .slot .name { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+    .slot.empty .name { color: var(--muted); font-size: 16px; }
+    .slot:hover { background: rgba(255, 255, 255, 0.12); }
+    .slot.picking { outline: 2px solid var(--accent); }
+    /* armed: a soft gold glow */
+    .slot.armed { border-color: #f2c14e; background: rgba(242, 193, 78, 0.18); box-shadow: 0 0 10px 2px rgba(242, 193, 78, 0.55), inset 0 0 8px rgba(242, 193, 78, 0.35); }
+    .slot.armed .key { color: #f2c14e; }
+    #hint { margin: 5px auto 0; width: fit-content; max-width: 100%; padding: 3px 10px; border-radius: 8px; background: rgba(30, 32, 38, 0.88); font-size: 12px; color: var(--muted); text-align: center; }
+    #hint:empty { display: none; }
+    #search { margin: 6px auto 0; width: 300px; max-width: 100%; padding: 8px; border-radius: 10px; background: rgba(30, 32, 38, 0.96); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45); }
+    #search[hidden] { display: none; }
+    #find { width: 100%; font: inherit; color: var(--text); background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; outline: none; }
+    #find:focus { border-color: var(--accent); }
+    #list { margin-top: 6px; height: 200px; overflow-y: auto; color: var(--muted); }
+    #list button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 4px 8px; border-radius: 6px; }
+    #list button.on { background: rgba(187, 153, 255, 0.18); color: var(--text); }
+    .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div id="bar"></div>
+  <div id="hint"></div>
+  <div id="search" hidden>
+    <input id="find" type="text" placeholder="Search spell animations" autocomplete="off" spellcheck="false">
+    <div id="list"></div>
+    <div class="foot"><span class="muted" id="for"></span><button id="clear" class="link">Empty this slot</button></div>
+  </div>
+  <script type="module" src="spell-bar-page.js"></script>
+</body>
+</html>

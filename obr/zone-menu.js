@@ -3541,6 +3541,8 @@ var EFFECTS = `${EXT}/effects`;
 var ZONE_KEY = `${EXT}/zone`;
 var LOCAL_FX = `${EXT}/spell-fx-pref`;
 var ZONE_PICK = `${EXT}/zone-pick`;
+var CAST = `${EXT}/cast`;
+var BAR = `${EXT}/spell-bar`;
 var LOCAL_COMMAND = `${EXT}/command`;
 var LOCAL_STATUS = `${EXT}/status`;
 var LOCAL_ASK = `${EXT}/status?`;
@@ -3555,7 +3557,7 @@ var CHAT_UPDATED = `${EXT}/chat-updated`;
 var MESSAGE_MODAL = `${EXT}/message`;
 
 // src/spell-loop-names.js
-var ZONE_SPELLS = ["Arcane Shield", "Black Tentacles", "Cloudkill", "Darkness", "Entangle", "Flaming Sphere", "Fog Cloud", "Grease", "Gust of Wind", "Mage Hand", "Magic Circle", "Moonbeam", "Silence", "Sleet Storm", "Spike Growth", "Spiritual Weapon", "Stinking Cloud", "Void Glyph", "Void Shield", "Wall of Fire \u2014 20 ft Line", "Wall of Fire \u2014 20 ft Ring", "Wall of Ice", "Wall of Thorns", "Web", "Wind Wall"];
+var ZONE_SPELLS = ["Arcane Shield", "Black Tentacles", "Call Lightning", "Cloudkill", "Darkness", "Entangle", "Flaming Sphere", "Fog Cloud", "Grease", "Gust of Wind", "Mage Hand", "Magic Circle", "Moonbeam", "Silence", "Sleet Storm", "Spike Growth", "Spiritual Weapon", "Stinking Cloud", "Void Glyph", "Void Shield", "Wall of Fire \u2014 20 ft Line", "Wall of Fire \u2014 20 ft Ring", "Wall of Ice", "Wall of Thorns", "Web", "Wind Wall"];
 
 // src/spell-search.js
 var plain = (s) => s.toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9']+/g, " ").trim();
