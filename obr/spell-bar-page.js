@@ -3826,6 +3826,7 @@ lib_default.onReady(async () => {
   const theme = await lib_default.theme.getTheme();
   document.documentElement.style.setProperty("--text", theme.text.primary);
   document.documentElement.style.setProperty("--muted", theme.text.secondary);
+  document.documentElement.style.setProperty("--paper", theme.background.paper);
   lib_default.broadcast.onMessage(BAR, ({ data }) => {
     if (data?.type !== "state") return;
     armed = data.armed;

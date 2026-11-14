@@ -5209,7 +5209,7 @@ function placeCast(cast, clicks, dpi, tokens = []) {
       const a = placeDrawn(it.anchorA, it.a), b = placeDrawn(it.anchorB, it.b), d = sub(b, a), L = len(d) / k;
       const dir = L > 0 ? mul(d, 1 / (L * k)) : { x: Math.cos(turn), y: Math.sin(turn) };
       const w = it.padA + L + it.padB, centre = add(a, mul(dir, (w / 2 - it.padA) * k));
-      const u = it.uniforms === "startEnd" ? { ...it.u, end: (it.padA + L) / it.h } : it.u;
+      const u = it.uniforms === "startEnd" ? { ...it.u, start: it.padA / it.h, end: (it.padA + L) / it.h } : it.u;
       items.push({ s: it.s, layer: it.layer, start: it.start, seconds: it.seconds, seed: it.seed, u, cx: centre.x, cy: centre.y, w: w * PX, h: it.h * PX, deg: Math.atan2(dir.y, dir.x) * DEG, scale: k / PX, ...extra });
     } else if (it.kind === "pts") {
       const a = placeDrawn(it.anchorA, it.a), b = placeDrawn(it.anchorB, it.b), ab = sub(it.b, it.a), ac = sub(it.c, it.a), l2 = ab.x * ab.x + ab.y * ab.y || 1;
@@ -5402,7 +5402,8 @@ function loadSlots() {
 var TOOL2 = `${EXT}/spell-bar`;
 var MODE2 = `${EXT}/spell-bar-aim`;
 var PAGE = `${EXT}/spell-bar-page`;
-var TOP = 70;
+var BAR_WIDTH = 600;
+var TOP = 12;
 var role7 = "PLAYER";
 var open = false;
 var armed = null;
@@ -5451,23 +5452,14 @@ function disarm() {
   hint = nextStep();
   state5();
 }
-async function pointOf(ev) {
-  const t = ev.target;
-  if (t && (t.layer === "CHARACTER" || t.layer === "MOUNT")) {
-    try {
-      return (await lib_default.scene.items.getItemBounds([t.id])).center;
-    } catch {
-    }
-  }
-  return ev.pointerPosition;
-}
+var pointOf = (ev) => ev.pointerPosition;
 async function click(ev) {
   if (!armed) {
     hint = nextStep();
     state5();
     return;
   }
-  armed.clicks.push(await pointOf(ev));
+  armed.clicks.push(pointOf(ev));
   if (armed.clicks.length >= clicksNeeded(armed.cast)) await fire();
   else {
     hint = nextStep();
@@ -5503,18 +5495,20 @@ async function fire() {
 }
 async function showBar() {
   open = true;
-  const width = Math.max(300, Math.min(640, await lib_default.viewport.getWidth() - 160));
+  const across = await lib_default.viewport.getWidth();
+  const width = Math.max(300, Math.min(BAR_WIDTH, across - 120));
   await lib_default.popover.open({
     id: PAGE,
     url: new URL("spell-bar.html", location.href).href,
     width,
-    height: 96,
+    height: 64,
     anchorReference: "POSITION",
-    anchorPosition: { left: Math.round(await lib_default.viewport.getWidth() / 2), top: TOP },
+    anchorPosition: { left: Math.round(across / 2), top: TOP },
     anchorOrigin: { horizontal: "CENTER", vertical: "TOP" },
     transformOrigin: { horizontal: "CENTER", vertical: "TOP" },
     hidePaper: true,
-    disableClickAway: true
+    disableClickAway: true,
+    marginThreshold: 0
   }).catch((err) => console.error("Encounter Builder: could not open the Spell bar", err));
   hint = nextStep();
 }
@@ -5542,7 +5536,7 @@ async function startSpellBar() {
   lib_default.player.onChange((p) => {
     role7 = p.role;
   });
-  const icon2 = new URL("spell-bar-icon.svg", location.href).href;
+  const icon2 = new URL("../logo/logo-64.png", location.href).href;
   lib_default.broadcast.onMessage(BAR, ({ data }) => {
     if (role7 !== "GM" || !data) return;
     if (data.type === "arm") arm(data.slot);
@@ -5557,7 +5551,8 @@ async function startSpellBar() {
     await lib_default.tool.create({ id: TOOL2, icons: [{ icon: icon2, label: "Spell bar (Shift+1 to Shift+0)", filter: { roles: ["GM"] } }], defaultMode: MODE2 });
     await lib_default.tool.createMode({
       id: MODE2,
-      icons: [{ icon: icon2, label: "Aim a spell: click where it comes from, then its target", filter: { activeTools: [TOOL2] } }],
+      // never shown: the Spell bar itself takes the place of Owlbear's bar of modes
+      icons: [{ icon: icon2, label: "Aim a spell", filter: { activeTools: [`${EXT}/never`] } }],
       cursors: [{ cursor: "crosshair" }],
       onToolClick: (ctx, ev) => {
         click(ev).catch((err) => console.error("Encounter Builder: Spell bar click", err));
