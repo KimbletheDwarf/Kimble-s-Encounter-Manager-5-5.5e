@@ -5580,6 +5580,41 @@ function newZ(others, targetZ, behind) {
   const next = behind ? Math.max(...near) : Math.min(...near);
   return (next + targetZ) / 2;
 }
+function keepOrder(items) {
+  const byId = new Map(items.map((i) => [i.id, i]));
+  const z = new Map(items.map((i) => [i.id, i.zIndex]));
+  const out = /* @__PURE__ */ new Map();
+  const pinned = items.filter((i) => i.pin);
+  const others = (i) => items.filter((o) => o.id !== i.id && o.layer === i.layer).map((o) => z.get(o.id)).filter(Number.isFinite);
+  for (let pass = 0; pass < 6; pass++) {
+    let moved = false;
+    for (const i of pinned) {
+      if (out.get(i.id)?.drop) continue;
+      const { below, above, edge } = i.pin;
+      const now = z.get(i.id);
+      let want = null;
+      if (below || above) {
+        const t = byId.get(below || above);
+        if (!t || t.layer !== i.layer) {
+          out.set(i.id, { drop: true });
+          continue;
+        }
+        const tz = z.get(t.id);
+        if (below ? now >= tz : now <= tz) want = newZ(others(i), tz, !!below);
+      } else if (edge === "back" || edge === "front") {
+        const zs = others(i);
+        if (zs.length && (edge === "back" ? now >= Math.min(...zs) : now <= Math.max(...zs))) want = newZ(zs, null, edge === "back");
+      }
+      if (want != null && want !== now) {
+        z.set(i.id, want);
+        out.set(i.id, { z: want });
+        moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+  return out;
+}
 
 // src/obr/filters.js
 function anyOf(key, values, also = []) {
@@ -5589,21 +5624,26 @@ function anyOf(key, values, also = []) {
 // src/obr/layering.js
 var BEHIND = `${EXT}/layer-behind`;
 var FRONT = `${EXT}/layer-front`;
+var RELEASE = `${EXT}/layer-release`;
 var TOOL3 = `${EXT}/layer-tool`;
 var MODE3 = `${EXT}/layer-pick`;
+var PIN = `${EXT}/stack`;
 var MOVE2 = "rodeo.owlbear.tool/move";
 var LAYERS = ["MAP", "DRAWING", "PROP", "MOUNT", "CHARACTER"];
 var LAYER_NAMES = { MAP: "Map", DRAWING: "Drawing", PROP: "Prop", MOUNT: "Mount", CHARACTER: "Character" };
 var nameOf = (i) => i?.text?.plainText || i?.name || "that item";
 var job = null;
+var keeperNudge = () => {
+};
 var menuOn = false;
 async function setLayering(on2) {
   on2 = !!on2;
   if (on2 === menuOn) return;
   menuOn = on2;
+  if (on2) keeperNudge();
   if (!on2) {
     if (job) await finish3();
-    await Promise.all([BEHIND, FRONT].map((id) => lib_default.contextMenu.remove(id).catch(() => {
+    await Promise.all([BEHIND, FRONT, RELEASE].map((id) => lib_default.contextMenu.remove(id).catch(() => {
     })));
     return;
   }
@@ -5612,6 +5652,7 @@ async function setLayering(on2) {
   try {
     await lib_default.contextMenu.create({ id: BEHIND, icons: [{ icon: icon2, label: "Send behind\u2026", filter }], onClick: (ctx) => begin(ctx.items[0], true) });
     await lib_default.contextMenu.create({ id: FRONT, icons: [{ icon: icon2, label: "Bring in front of\u2026", filter }], onClick: (ctx) => begin(ctx.items[0], false) });
+    await lib_default.contextMenu.create({ id: RELEASE, icons: [{ icon: icon2, label: "Release stacking", filter: { roles: ["GM"], max: 1, every: [{ key: ["metadata", PIN], value: void 0, operator: "!=" }] } }], onClick: (ctx) => release(ctx.items[0]) });
   } catch (err) {
     console.error("Encounter Builder: could not add the layering menu", err);
   }
@@ -5687,16 +5728,70 @@ async function restack(src, target, behind) {
   const layer = target ? target.layer : src.layer;
   const others = (await lib_default.scene.items.getItems((i) => i.layer === layer && i.id !== src.id)).map((i) => i.zIndex).filter(Number.isFinite);
   const z = newZ(others, target?.zIndex, behind);
+  const pin = target ? behind ? { below: target.id } : { above: target.id } : { edge: behind ? "back" : "front" };
+  const clash = (await lib_default.scene.items.getItems((i) => i.id !== src.id && !!i.metadata?.[PIN])).filter((i) => target && i.id === target.id && (i.metadata[PIN].below === src.id || i.metadata[PIN].above === src.id) || !target && i.layer === layer && i.metadata[PIN].edge === pin.edge).map((i) => i.id);
+  if (clash.length) await lib_default.scene.items.updateItems(clash, (items) => {
+    for (const i of items) delete i.metadata[PIN];
+  });
   await lib_default.scene.items.updateItems([src.id], (items) => {
     for (const i of items) {
       i.layer = layer;
       i.zIndex = z;
+      i.metadata[PIN] = pin;
     }
   });
   const name = nameOf(src);
-  if (!target) return `${name} is at the very ${behind ? "back" : "front"} of the ${LAYER_NAMES[layer]} layer.`;
+  const keeps = " It stays that way when things are moved (right-click > Release stacking lets it go).";
+  if (!target) return `${name} is at the very ${behind ? "back" : "front"} of the ${LAYER_NAMES[layer]} layer.${keeps}`;
   const moved = src.layer !== layer ? ` To do that it moved from the ${LAYER_NAMES[src.layer] || src.layer} layer to the ${LAYER_NAMES[layer]} layer.` : "";
-  return `${name} is now ${behind ? "behind" : "in front of"} ${nameOf(target)}.${moved}`;
+  return `${name} is now ${behind ? "behind" : "in front of"} ${nameOf(target)}.${moved}${keeps}`;
+}
+async function release(item) {
+  if (!item) return;
+  await lib_default.scene.items.updateItems([item.id], (items) => {
+    for (const i of items) delete i.metadata[PIN];
+  });
+  lib_default.notification.show(`${nameOf(item)} no longer keeps its place: Owlbear stacks it as usual again.`, "INFO");
+}
+function startStackKeeper(isWriter2) {
+  let timer = null, busy5 = false, runs = [], pausedUntil = 0;
+  const run = async () => {
+    if (busy5 || !menuOn || !isWriter2() || Date.now() < pausedUntil || !await lib_default.scene.isReady()) return;
+    busy5 = true;
+    try {
+      const items = (await lib_default.scene.items.getItems((i) => LAYERS.includes(i.layer))).map((i) => ({ id: i.id, layer: i.layer, zIndex: i.zIndex, pin: i.metadata?.[PIN] || null }));
+      if (!items.some((i) => i.pin)) return;
+      const fix = keepOrder(items);
+      if (!fix.size) return;
+      runs = [...runs.filter((t) => Date.now() - t < 4e3), Date.now()];
+      if (runs.length > 12) {
+        pausedUntil = Date.now() + 1e4;
+        runs = [];
+        console.warn("Encounter Builder: stacking choices contradict each other; paused for 10 seconds");
+        return;
+      }
+      await lib_default.scene.items.updateItems([...fix.keys()], (list) => {
+        for (const i of list) {
+          const f = fix.get(i.id);
+          if (f.drop) delete i.metadata[PIN];
+          else i.zIndex = f.z;
+        }
+      });
+    } catch (err) {
+      console.error("Encounter Builder: could not keep the stacking order", err);
+    } finally {
+      busy5 = false;
+    }
+  };
+  lib_default.scene.items.onChange(() => {
+    clearTimeout(timer);
+    timer = setTimeout(run, 150);
+  });
+  keeperNudge = run;
+  lib_default.scene.onReadyChange((ready2) => {
+    if (ready2) run();
+  });
+  run();
 }
 
 // src/obr/writer.js
@@ -6342,6 +6437,7 @@ lib_default.onReady(async () => {
   startSpellBar();
   setLayering(switchOn((await lib_default.room.getMetadata())[SETTINGS_KEY] || {}, "layering"));
   lib_default.room.onMetadataChange((md) => setLayering(switchOn(md[SETTINGS_KEY] || {}, "layering")));
+  startStackKeeper(isWriter);
   const toWindow = (msg) => {
     if (!linked()) return false;
     post(gm, msg);
