@@ -3600,6 +3600,7 @@ var OWLBEAR_SWITCHES = [
   ["trackMovement", "Track movement on the active token", true, 'A green trail with a dot every 5 ft and "15 / 30 ft" on the linked token whose turn it is. Right-click the token > Reset movement to start its turn again.'],
   ["stopAtSpeed", "Stop movement at its speed", false, "A token can\u2019t be moved past its speed this turn."],
   ["spellAnimations", "Show spell and zone animations", true, "The looping animations of spells on creatures and of zone spells, for everyone. Each player can also turn them off for their own screen, in the tracker panel."],
+  ["layering", "Send behind / Bring in front of on the map", true, "Right-click a map, prop, mount or token (GM only) > Send behind\u2026 or Bring in front of\u2026, then click the item it goes behind; empty map sends it right to the back or front. An item on another layer than the one clicked moves to that layer (Owlbear draws maps under props, mounts and tokens whatever their order)."],
   ["playerInitiative", "Players enter their own initiative", true, "While you roll initiative, a player with a linked token gets a box on their screen for it. What they type fills in here; you can still change it."]
 ];
 var switchOn = (settings2, key) => {

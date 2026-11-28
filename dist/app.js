@@ -65885,6 +65885,7 @@ var init_owlbear_settings = __esm({
       ["trackMovement", "Track movement on the active token", true, 'A green trail with a dot every 5 ft and "15 / 30 ft" on the linked token whose turn it is. Right-click the token > Reset movement to start its turn again.'],
       ["stopAtSpeed", "Stop movement at its speed", false, "A token can\u2019t be moved past its speed this turn."],
       ["spellAnimations", "Show spell and zone animations", true, "The looping animations of spells on creatures and of zone spells, for everyone. Each player can also turn them off for their own screen, in the tracker panel."],
+      ["layering", "Send behind / Bring in front of on the map", true, "Right-click a map, prop, mount or token (GM only) > Send behind\u2026 or Bring in front of\u2026, then click the item it goes behind; empty map sends it right to the back or front. An item on another layer than the one clicked moves to that layer (Owlbear draws maps under props, mounts and tokens whatever their order)."],
       ["playerInitiative", "Players enter their own initiative", true, "While you roll initiative, a player with a linked token gets a box on their screen for it. What they type fills in here; you can still change it."]
     ];
     switchOn = (settings3, key3) => {
@@ -72868,7 +72869,7 @@ init_fight_settings();
 init_owlbear_settings();
 
 // src/obr/manifest.json
-var version2 = "1.16.4";
+var version2 = "1.16.5";
 
 // src/app.js
 var TABS = [
@@ -73481,7 +73482,7 @@ function addonSteps() {
   };
   return h(
     "ol.addon-steps",
-    WEB ? h("li", "Get the add-on\u2019s folder: addonsdndbeyond, in the Encounter Builder\u2019s project folder (the desktop version). It is built by its usual start-up.") : h("li", "The add-on is the folder addonsdndbeyond, built each time the app starts. ", h("button.link", { onclick: () => window.desktop.openAddonFolder() }, "Open it"), " or ", h("button.link", { onclick: copyPath }, "copy its path"), "."),
+    WEB ? h("li", "Get the add-on\u2019s folder: addons\\dndbeyond, in the Encounter Builder\u2019s project folder (the desktop version). It is built by its usual start-up.") : h("li", "The add-on is the folder addons\\dndbeyond, built each time the app starts. ", h("button.link", { onclick: () => window.desktop.openAddonFolder() }, "Open it"), " or ", h("button.link", { onclick: copyPath }, "copy its path"), "."),
     h("li", "In Brave, Chrome or Edge, type brave://extensions, chrome://extensions or edge://extensions in the address bar."),
     h("li", "Turn on Developer mode (top right; in Edge it is on the left)."),
     h("li", "Click Load unpacked and choose the add-on\u2019s folder (paste the copied path into the folder picker\u2019s address bar)."),

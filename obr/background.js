@@ -4410,21 +4410,21 @@ async function drawTrail(id, m, { visible = true } = {}) {
   const [dpi, scale] = await Promise.all([lib_default.scene.grid.getDpi(), lib_default.scene.grid.getScale()]);
   const speed = m.sp ?? null, unit = scale.parsed.unit || "ft";
   const { dots, used, over } = trailDots(m.points, m.segments, { step: scale.parsed.multiplier || 5, speed });
-  const finish3 = (b, name) => b.layer("DRAWING").locked(true).disableHit(true).visible(visible).name(name).metadata({ [key]: { token: id } }).build();
+  const finish4 = (b, name) => b.layer("DRAWING").locked(true).disableHit(true).visible(visible).name(name).metadata({ [key]: { token: id } }).build();
   const add2 = [];
   if (m.points.length > 1) {
-    add2.push(finish3(buildCurve().points(m.points).tension(0).closed(false).strokeColor(over ? RED : GREEN).strokeOpacity(0.85).strokeWidth(dpi * 0.05).fillOpacity(0).position({ x: 0, y: 0 }).zIndex(0), "Movement trail"));
+    add2.push(finish4(buildCurve().points(m.points).tension(0).closed(false).strokeColor(over ? RED : GREEN).strokeOpacity(0.85).strokeWidth(dpi * 0.05).fillOpacity(0).position({ x: 0, y: 0 }).zIndex(0), "Movement trail"));
   }
   for (const d of dots) {
     const size = d.start ? dpi * 0.22 : dpi * 0.13;
-    add2.push(finish3(buildShape().shapeType("CIRCLE").width(size).height(size).position({ x: d.x, y: d.y }).fillColor(d.over ? RED : GREEN).fillOpacity(0.95).strokeColor(d.start ? "#ffffff" : "#103018").strokeWidth(d.start ? dpi * 0.03 : dpi * 0.015).strokeOpacity(0.9).zIndex(1), d.start ? "Movement start" : "Movement: 5 ft"));
+    add2.push(finish4(buildShape().shapeType("CIRCLE").width(size).height(size).position({ x: d.x, y: d.y }).fillColor(d.over ? RED : GREEN).fillOpacity(0.95).strokeColor(d.start ? "#ffffff" : "#103018").strokeWidth(d.start ? dpi * 0.03 : dpi * 0.015).strokeOpacity(0.9).zIndex(1), d.start ? "Movement start" : "Movement: 5 ft"));
   }
   const [token] = await lib_default.scene.items.getItems([id]);
   if (token) {
     const b = await lib_default.scene.items.getItemBounds([id]);
     const at = b.center;
     const style = token.text?.style || {};
-    const label = finish3(buildLabel().plainText(usedText(used, speed, unit)).position({ x: at.x, y: at.y - b.height / 2 - dpi * 0.02 }).fontFamily(style.fontFamily || "Roboto").fontWeight(style.fontWeight || 400).fontSize(dpi * 0.075).padding(dpi * 0.02).cornerRadius(dpi * 0.03).pointerWidth(0).pointerHeight(0).backgroundColor("#000000").backgroundOpacity(0.6).fillColor(over ? "#ff8a80" : "#ffffff").attachedTo(id).disableAttachmentBehavior(["COPY", "ROTATION", "SCALE"]).zIndex(2), "Movement used");
+    const label = finish4(buildLabel().plainText(usedText(used, speed, unit)).position({ x: at.x, y: at.y - b.height / 2 - dpi * 0.02 }).fontFamily(style.fontFamily || "Roboto").fontWeight(style.fontWeight || 400).fontSize(dpi * 0.075).padding(dpi * 0.02).cornerRadius(dpi * 0.03).pointerWidth(0).pointerHeight(0).backgroundColor("#000000").backgroundOpacity(0.6).fillColor(over ? "#ff8a80" : "#ffffff").attachedTo(id).disableAttachmentBehavior(["COPY", "ROTATION", "SCALE"]).zIndex(2), "Movement used");
     label.layer = "TEXT";
     add2.push(label);
   }
@@ -4903,6 +4903,7 @@ var OWLBEAR_SWITCHES = [
   ["trackMovement", "Track movement on the active token", true, 'A green trail with a dot every 5 ft and "15 / 30 ft" on the linked token whose turn it is. Right-click the token > Reset movement to start its turn again.'],
   ["stopAtSpeed", "Stop movement at its speed", false, "A token can\u2019t be moved past its speed this turn."],
   ["spellAnimations", "Show spell and zone animations", true, "The looping animations of spells on creatures and of zone spells, for everyone. Each player can also turn them off for their own screen, in the tracker panel."],
+  ["layering", "Send behind / Bring in front of on the map", true, "Right-click a map, prop, mount or token (GM only) > Send behind\u2026 or Bring in front of\u2026, then click the item it goes behind; empty map sends it right to the back or front. An item on another layer than the one clicked moves to that layer (Owlbear draws maps under props, mounts and tokens whatever their order)."],
   ["playerInitiative", "Players enter their own initiative", true, "While you roll initiative, a player with a linked token gets a box on their screen for it. What they type fills in here; you can still change it."]
 ];
 var switchOn = (settings6, key) => {
@@ -5579,6 +5580,128 @@ async function startSpellBar() {
   }
 }
 
+// src/obr/stacking.js
+function newZ(others, targetZ, behind) {
+  if (targetZ == null) return others.length ? behind ? Math.min(...others) - 1 : Math.max(...others) + 1 : 0;
+  const near = behind ? others.filter((z) => z < targetZ) : others.filter((z) => z > targetZ);
+  if (!near.length) return behind ? targetZ - 1 : targetZ + 1;
+  const next = behind ? Math.max(...near) : Math.min(...near);
+  return (next + targetZ) / 2;
+}
+
+// src/obr/layering.js
+var BEHIND = `${EXT}/layer-behind`;
+var FRONT = `${EXT}/layer-front`;
+var TOOL3 = `${EXT}/layer-tool`;
+var MODE3 = `${EXT}/layer-pick`;
+var MOVE2 = "rodeo.owlbear.tool/move";
+var LAYERS = ["MAP", "DRAWING", "PROP", "MOUNT", "CHARACTER"];
+var LAYER_NAMES = { MAP: "Map", DRAWING: "Drawing", PROP: "Prop", MOUNT: "Mount", CHARACTER: "Character" };
+var nameOf = (i) => i?.text?.plainText || i?.name || "that item";
+var job = null;
+var menuOn = false;
+async function setLayering(on2) {
+  on2 = !!on2;
+  if (on2 === menuOn) return;
+  menuOn = on2;
+  if (!on2) {
+    if (job) await finish3();
+    await Promise.all([BEHIND, FRONT].map((id) => lib_default.contextMenu.remove(id).catch(() => {
+    })));
+    return;
+  }
+  const icon2 = new URL("../logo/logo-64.png", location.href).href;
+  const filter = { roles: ["GM"], max: 1, some: LAYERS.map((value) => ({ key: "layer", value })) };
+  try {
+    await lib_default.contextMenu.create({ id: BEHIND, icons: [{ icon: icon2, label: "Send behind\u2026", filter }], onClick: (ctx) => begin(ctx.items[0], true) });
+    await lib_default.contextMenu.create({ id: FRONT, icons: [{ icon: icon2, label: "Bring in front of\u2026", filter }], onClick: (ctx) => begin(ctx.items[0], false) });
+  } catch (err) {
+    console.error("Encounter Builder: could not add the layering menu", err);
+  }
+}
+async function begin(item, behind) {
+  if (!item) return;
+  if (job) await finish3();
+  job = { id: item.id, name: nameOf(item), behind, back: await lib_default.tool.getActiveTool().catch(() => MOVE2) };
+  if (job.back === TOOL3) job.back = MOVE2;
+  const icon2 = new URL("../logo/logo-64.png", location.href).href;
+  try {
+    await lib_default.tool.create({ id: TOOL3, icons: [{ icon: icon2, label: "Stacking (Esc stops)", filter: { roles: ["GM"] } }], defaultMode: MODE3 });
+    await lib_default.tool.createMode({
+      id: MODE3,
+      icons: [{ icon: icon2, label: behind ? "Click what it goes behind" : "Click what it goes in front of", filter: { activeTools: [TOOL3] } }],
+      cursors: [{ cursor: "crosshair" }],
+      onToolClick: (ctx, ev) => {
+        picked(ev);
+        return false;
+      },
+      onKeyDown: (ctx, ev) => {
+        if (ev.key === "Escape") finish3();
+      },
+      onDeactivate: () => finish3()
+      // another tool was picked
+    });
+    await lib_default.tool.activateTool(TOOL3);
+  } catch (err) {
+    console.error("Encounter Builder: could not start stacking", err);
+    job = null;
+    return;
+  }
+  lib_default.notification.show(`Click what ${job.name} goes ${behind ? "behind" : "in front of"}. Empty map: right to the ${behind ? "back" : "front"}. Esc stops.`, "INFO");
+}
+async function finish3() {
+  if (!job) return;
+  const { back } = job;
+  job = null;
+  await lib_default.tool.activateTool(back).catch(() => lib_default.tool.activateTool(MOVE2)).catch(() => {
+  });
+  await lib_default.tool.removeMode(MODE3).catch(() => {
+  });
+  await lib_default.tool.remove(TOOL3).catch(() => {
+  });
+}
+async function itemAt(ev, skip) {
+  if (ev.target && ev.target.id !== skip && LAYERS.includes(ev.target.layer)) return ev.target;
+  const p = ev.pointerPosition;
+  if (!p) return null;
+  const items = await lib_default.scene.items.getItems((i) => i.id !== skip && LAYERS.includes(i.layer) && i.visible !== false);
+  const hits = [];
+  for (const i of items) {
+    const b = await lib_default.scene.items.getItemBounds([i.id]).catch(() => null);
+    if (b && p.x >= b.min.x && p.x <= b.max.x && p.y >= b.min.y && p.y <= b.max.y) hits.push(i);
+  }
+  hits.sort((a, b) => LAYERS.indexOf(b.layer) - LAYERS.indexOf(a.layer) || b.zIndex - a.zIndex);
+  return hits[0] || null;
+}
+async function picked(ev) {
+  if (!job) return;
+  const { id, behind } = job;
+  const target = await itemAt(ev, id);
+  const [src] = await lib_default.scene.items.getItems([id]);
+  if (!src) {
+    lib_default.notification.show("That item isn\u2019t on this map any more.", "WARNING");
+    return finish3();
+  }
+  const result = await restack(src, target, behind);
+  await finish3();
+  lib_default.notification.show(result, "SUCCESS");
+}
+async function restack(src, target, behind) {
+  const layer = target ? target.layer : src.layer;
+  const others = (await lib_default.scene.items.getItems((i) => i.layer === layer && i.id !== src.id)).map((i) => i.zIndex).filter(Number.isFinite);
+  const z = newZ(others, target?.zIndex, behind);
+  await lib_default.scene.items.updateItems([src.id], (items) => {
+    for (const i of items) {
+      i.layer = layer;
+      i.zIndex = z;
+    }
+  });
+  const name = nameOf(src);
+  if (!target) return `${name} is at the very ${behind ? "back" : "front"} of the ${LAYER_NAMES[layer]} layer.`;
+  const moved = src.layer !== layer ? ` To do that it moved from the ${LAYER_NAMES[src.layer] || src.layer} layer to the ${LAYER_NAMES[layer]} layer.` : "";
+  return `${name} is now ${behind ? "behind" : "in front of"} ${nameOf(target)}.${moved}`;
+}
+
 // src/obr/writer.js
 var WRITER = `${EXT}/writer`;
 var EVERY = 3e3;
@@ -5946,35 +6069,35 @@ window.addEventListener("message", async (e) => {
   else if (m.type === "whisper") post(e.source, { type: "whisperResult", id: m.id, ...await sendWhisper(m).catch((err) => ({ error: String(err?.message || err) })) });
   else if (m.type === "playerAnswer") asks?.answer(m);
 });
-var TOOL3 = `${EXT}/link-tool`;
-var MODE3 = `${EXT}/pick`;
+var TOOL4 = `${EXT}/link-tool`;
+var MODE4 = `${EXT}/pick`;
 var LINK_KEY = `${EXT}/link`;
-var MOVE2 = "rodeo.owlbear.tool/move";
+var MOVE3 = "rodeo.owlbear.tool/move";
 var pick = null;
 async function startPick(source, { id, names }) {
   if (pick) await finishPick("replaced");
   if (!names?.length) return;
-  pick = { id, names, at: 0, picked: /* @__PURE__ */ new Set(), source, back: await lib_default.tool.getActiveTool().catch(() => MOVE2) };
-  if (pick.back === TOOL3) pick.back = MOVE2;
+  pick = { id, names, at: 0, picked: /* @__PURE__ */ new Set(), source, back: await lib_default.tool.getActiveTool().catch(() => MOVE3) };
+  if (pick.back === TOOL4) pick.back = MOVE3;
   await addLinkTool();
-  await lib_default.tool.activateTool(TOOL3);
+  await lib_default.tool.activateTool(TOOL4);
 }
 async function finishPick(reason) {
   if (!pick) return;
   const { id, source, back } = pick;
   pick = null;
   post(source, { type: "pickDone", id, reason });
-  await lib_default.tool.activateTool(back).catch(() => lib_default.tool.activateTool(MOVE2)).catch(() => {
+  await lib_default.tool.activateTool(back).catch(() => lib_default.tool.activateTool(MOVE3)).catch(() => {
   });
   await removeLinkTool();
 }
 async function addLinkTool() {
   const icon2 = new URL("../logo/logo-64.png", location.href).href;
   try {
-    await lib_default.tool.create({ id: TOOL3, icons: [{ icon: icon2, label: "Linking a token (Esc stops)", filter: { roles: ["GM"] } }], defaultMode: MODE3 });
+    await lib_default.tool.create({ id: TOOL4, icons: [{ icon: icon2, label: "Linking a token (Esc stops)", filter: { roles: ["GM"] } }], defaultMode: MODE4 });
     await lib_default.tool.createMode({
-      id: MODE3,
-      icons: [{ icon: icon2, label: "Click a token to link it", filter: { activeTools: [TOOL3] } }],
+      id: MODE4,
+      icons: [{ icon: icon2, label: "Click a token to link it", filter: { activeTools: [TOOL4] } }],
       cursors: [{ cursor: "crosshair" }],
       onToolClick: (ctx, ev) => {
         onTokenClick(ev.target);
@@ -5991,9 +6114,9 @@ async function addLinkTool() {
   }
 }
 async function removeLinkTool() {
-  await lib_default.tool.removeMode(MODE3).catch(() => {
+  await lib_default.tool.removeMode(MODE4).catch(() => {
   });
-  await lib_default.tool.remove(TOOL3).catch(() => {
+  await lib_default.tool.remove(TOOL4).catch(() => {
   });
 }
 async function onTokenClick(target) {
@@ -6138,17 +6261,17 @@ async function markersFor(token, marks, sig, dpi, height = 0) {
   const extra = row.length - shown.length;
   const count = shown.length + (extra ? 1 : 0);
   const at = (k) => ({ x: b.center.x - step * (count - 1) / 2 + k * step, y: b.min.y + size * 0.3 });
-  const finish3 = (builder, name) => builder.attachedTo(token.id).layer("ATTACHMENT").locked(true).disableHit(true).visible(token.visible).disableAttachmentBehavior(["COPY", "ROTATION", "SCALE"]).name(name).metadata({ [MARK_KEY]: { sig } }).build();
+  const finish4 = (builder, name) => builder.attachedTo(token.id).layer("ATTACHMENT").locked(true).disableHit(true).visible(token.visible).disableAttachmentBehavior(["COPY", "ROTATION", "SCALE"]).name(name).metadata({ [MARK_KEY]: { sig } }).build();
   const badge = (text, k) => buildLabel().plainText(text).fontSize(size * 0.42).fontWeight(700).padding(size * 0.12).cornerRadius(size / 2).backgroundColor("#3a3d45").backgroundOpacity(0.95).fillColor("#ffffff").pointerWidth(0).pointerHeight(0).position({ ...at(k), y: at(k).y + size * 0.35 });
-  const items = shown.map((m, k) => markIcon(m) ? finish3(buildImage({ url: iconUrl(markIcon(m)), width: 128, height: 128, mime: "image/png" }, { dpi: 128, offset: { x: 64, y: 64 } }).scale({ x: size / dpi, y: size / dpi }).position(at(k)), `Condition: ${m.n}`) : finish3(badge(m.t, k), `Condition: ${m.n}`));
-  if (extra) items.push(finish3(badge(`+${extra}`, shown.length), `Conditions: ${extra} more`));
+  const items = shown.map((m, k) => markIcon(m) ? finish4(buildImage({ url: iconUrl(markIcon(m)), width: 128, height: 128, mime: "image/png" }, { dpi: 128, offset: { x: 64, y: 64 } }).scale({ x: size / dpi, y: size / dpi }).position(at(k)), `Condition: ${m.n}`) : finish4(badge(m.t, k), `Condition: ${m.n}`));
+  if (extra) items.push(finish4(badge(`+${extra}`, shown.length), `Conditions: ${extra} more`));
   if (row.length < marks.length) {
-    items.push(finish3(buildImage({ url: new URL("bloodied-mark.png", location.href).href, width: 128, height: 128, mime: "image/png" }, { dpi: 128, offset: { x: 64, y: 64 } }).scale({ x: size * 0.6 / dpi, y: size * 0.6 / dpi }).position({ x: b.center.x, y: b.max.y - size * 0.22 }), `Condition: ${BLOODIED}`));
+    items.push(finish4(buildImage({ url: new URL("bloodied-mark.png", location.href).href, width: 128, height: 128, mime: "image/png" }, { dpi: 128, offset: { x: 64, y: 64 } }).scale({ x: size * 0.6 / dpi, y: size * 0.6 / dpi }).position({ x: b.center.x, y: b.max.y - size * 0.22 }), `Condition: ${BLOODIED}`));
   }
   if (height) {
     const text = heightText(height, true), font = size * 0.42, pad = size * 0.12;
     const half = (text.length * font * 0.6 + pad * 2) / 2;
-    items.push(finish3(buildLabel().plainText(text).fontSize(font).fontWeight(700).padding(pad).cornerRadius(size / 2).backgroundColor(height < 0 ? "#5a3d1a" : "#1d4f7a").backgroundOpacity(0.95).fillColor("#ffffff").pointerWidth(0).pointerHeight(0).position({ x: b.min.x + half + size * 0.08, y: b.max.y - size * 0.08 }), `Height: ${heightText(height)}`));
+    items.push(finish4(buildLabel().plainText(text).fontSize(font).fontWeight(700).padding(pad).cornerRadius(size / 2).backgroundColor(height < 0 ? "#5a3d1a" : "#1d4f7a").backgroundOpacity(0.95).fillColor("#ffffff").pointerWidth(0).pointerHeight(0).position({ x: b.min.x + half + size * 0.08, y: b.max.y - size * 0.08 }), `Height: ${heightText(height)}`));
   }
   return items;
 }
@@ -6220,6 +6343,8 @@ lib_default.onReady(async () => {
   startZones();
   startCastFx();
   startSpellBar();
+  setLayering(switchOn((await lib_default.room.getMetadata())[SETTINGS_KEY] || {}, "layering"));
+  lib_default.room.onMetadataChange((md) => setLayering(switchOn(md[SETTINGS_KEY] || {}, "layering")));
   const toWindow = (msg) => {
     if (!linked()) return false;
     post(gm, msg);
