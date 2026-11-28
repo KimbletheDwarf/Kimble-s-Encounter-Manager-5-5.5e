@@ -5142,19 +5142,11 @@ async function addTool() {
   }
 }
 async function startZones() {
-  const icon2 = new URL("../logo/logo-64.png", location.href).href;
   lib_default.broadcast.onMessage(ZONE_PICK, ({ data }) => {
     startPlacing(data?.spell).catch((err) => console.error("Encounter Builder: could not place a zone", err));
   });
-  try {
-    await lib_default.contextMenu.create({
-      id: MENU2,
-      icons: [{ icon: icon2, label: "Zone spell", filter: { roles: ["GM"], max: 1, every: [{ key: "layer", value: "MAP" }] } }],
-      embed: { url: new URL("zone-menu.html", location.href).href, height: 262 }
-    });
-  } catch (err) {
-    console.error("Encounter Builder: could not add zone spells to Owlbear", err);
-  }
+  await lib_default.contextMenu.remove(MENU2).catch(() => {
+  });
 }
 
 // src/obr/cast-place.js
@@ -5589,6 +5581,11 @@ function newZ(others, targetZ, behind) {
   return (next + targetZ) / 2;
 }
 
+// src/obr/filters.js
+function anyOf(key, values, also = []) {
+  return [...values.map((value, i) => ({ key, value, coordinator: i < values.length - 1 ? "||" : "&&" })), ...also];
+}
+
 // src/obr/layering.js
 var BEHIND = `${EXT}/layer-behind`;
 var FRONT = `${EXT}/layer-front`;
@@ -5611,7 +5608,7 @@ async function setLayering(on2) {
     return;
   }
   const icon2 = new URL("../logo/logo-64.png", location.href).href;
-  const filter = { roles: ["GM"], max: 1, some: LAYERS.map((value) => ({ key: "layer", value })) };
+  const filter = { roles: ["GM"], max: 1, every: anyOf("layer", LAYERS) };
   try {
     await lib_default.contextMenu.create({ id: BEHIND, icons: [{ icon: icon2, label: "Send behind\u2026", filter }], onClick: (ctx) => begin(ctx.items[0], true) });
     await lib_default.contextMenu.create({ id: FRONT, icons: [{ icon: icon2, label: "Bring in front of\u2026", filter }], onClick: (ctx) => begin(ctx.items[0], false) });
@@ -5904,15 +5901,15 @@ async function setMenus(role10, state6, settings6) {
   await Promise.all([COND_MENU, SPELL_MENU, HEIGHT_MENU].map((id) => lib_default.contextMenu.remove(id).catch(() => {
   })));
   if (turnedOff) return;
-  const characters = [{ key: "layer", value: "CHARACTER" }, { key: "layer", value: "MOUNT" }];
-  const heightFilter = gm2 ? { roles: ["GM"], max: 1, every: [{ key: ["metadata", ZONE_KEY], value: void 0 }], some: characters } : { roles: ["PLAYER"], max: 1, every: [{ key: "createdUserId", value: me3.id }], some: characters };
+  const notZone = { key: ["metadata", ZONE_KEY], value: void 0 };
+  const heightFilter = gm2 ? { roles: ["GM"], max: 1, every: anyOf("layer", ["CHARACTER", "MOUNT"], [notZone]) } : { roles: ["PLAYER"], max: 1, every: anyOf("layer", ["CHARACTER", "MOUNT"], [{ key: "createdUserId", value: me3.id }]) };
   try {
     await lib_default.contextMenu.create({ id: HEIGHT_MENU, icons: [{ icon: icon(), label: "Set height", filter: heightFilter }], embed: { url: new URL("height-menu.html", location.href).href, height: 128 } });
   } catch (err) {
     console.error("Encounter Builder: could not add the height menu to Owlbear", err);
   }
   if (off) return;
-  const filter = gm2 ? { roles: ["GM"], max: 1, every: [{ key: ["metadata", ZONE_KEY], value: void 0 }], some: [{ key: "layer", value: "CHARACTER" }, { key: "layer", value: "MOUNT" }] } : { roles: ["PLAYER"], max: 1, every: [{ key: "createdUserId", value: me3.id }], some: ids.map((id) => ({ key: "id", value: id })) };
+  const filter = gm2 ? { roles: ["GM"], max: 1, every: anyOf("layer", ["CHARACTER", "MOUNT"], [notZone]) } : { roles: ["PLAYER"], max: 1, every: anyOf("id", ids, [{ key: "createdUserId", value: me3.id }]) };
   const url = (kind) => `${new URL("cond-menu.html", location.href).href}?kind=${kind}`;
   try {
     await lib_default.contextMenu.create({ id: COND_MENU, icons: [{ icon: icon(), label: "Add condition", filter }], embed: { url: url("condition"), height: 250 } });
