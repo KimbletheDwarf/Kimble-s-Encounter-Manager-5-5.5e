@@ -43316,6 +43316,7 @@ function partyCombatant(ch) {
   }
   if (live2.timers) c2.timers = structuredClone(live2.timers);
   if (live2.hidden) c2.hidden = true;
+  if (live2.height) c2.height = live2.height;
   return c2;
 }
 function liveOf(c2) {
@@ -43325,6 +43326,7 @@ function liveOf(c2) {
   if (c2.tokens?.length) live2.tokens = [...c2.tokens];
   if (c2.form) live2.form = { ...c2.form };
   if (c2.hidden) live2.hidden = true;
+  if (c2.height) live2.height = c2.height;
   return live2;
 }
 function setupCombat(e2, { character, monster, asGroup }) {
@@ -43465,6 +43467,7 @@ function companionCombatant(ch, comp, m, rules = "2014") {
   }
   if (live2.tempHp) c2.tempHp = live2.tempHp;
   if (live2.hidden) c2.hidden = true;
+  if (live2.height) c2.height = live2.height;
   return c2;
 }
 function companionLiveOf(c2) {
@@ -43473,6 +43476,7 @@ function companionLiveOf(c2) {
   if (c2.tempHp) live2.tempHp = c2.tempHp;
   if (c2.timers) live2.timers = structuredClone(c2.timers);
   if (c2.hidden) live2.hidden = true;
+  if (c2.height) live2.height = c2.height;
   return live2;
 }
 function summon(s, ownerKey, m, n = 1, rules = "2014") {
@@ -43599,7 +43603,11 @@ function settleDown(c2) {
   if (c2.kind === "monster" && isGroup(c2)) {
     for (const m of c2.members) if (m.hp <= 0 && m.conditions.length) m.conditions = [];
     if (groupOut(c2) && c2.conditions?.length) c2.conditions = [];
-  } else if (c2.kind === "monster" && down2(c2.hp) && c2.conditions?.length) c2.conditions = [];
+    if (groupOut(c2)) delete c2.height;
+  } else if (c2.kind === "monster" && down2(c2.hp)) {
+    if (c2.conditions?.length) c2.conditions = [];
+    delete c2.height;
+  }
   pruneTimers(c2);
 }
 function rowMarks(c2, pct = 50) {
@@ -43722,20 +43730,25 @@ function conSave(c2, m, pc) {
   }
   return pc?.sheet?.saves?.find((s) => s.ability === "CON")?.bonus ?? null;
 }
-var LEGENDARY_KEY, sameLive, LETTERS, isOut, ownTurn, ownerInit, formsOf, statRef, DEAD, UNCONSCIOUS, BLOODIED, down2, isBloodied, withBloodied, hiddenFromOrder, tokensOf, tokenName, tokenRenames, normName, tokensNamed, concentrationDc;
+var LEGENDARY_KEY, sameLive, LETTERS, isOut, ownTurn, ownerInit, formsOf, statRef, cleanHeight, heightText, DEAD, UNCONSCIOUS, BLOODIED, down2, isBloodied, withBloodied, hiddenFromOrder, tokensOf, tokenName, tokenRenames, normName, tokensNamed, concentrationDc;
 var init_combat = __esm({
   "src/combat.js"() {
     init_format();
     init_rules();
     init_groups();
     LEGENDARY_KEY = "legendaryActions:uses";
-    sameLive = (a2 = {}, b2 = {}) => (a2.hp ?? null) === (b2.hp ?? null) && (a2.tempHp || 0) === (b2.tempHp || 0) && !!a2.hidden === !!b2.hidden && JSON.stringify(a2.conditions || []) === JSON.stringify(b2.conditions || []) && JSON.stringify(a2.tokens || []) === JSON.stringify(b2.tokens || []) && JSON.stringify(a2.form || null) === JSON.stringify(b2.form || null) && JSON.stringify(a2.timers || null) === JSON.stringify(b2.timers || null);
+    sameLive = (a2 = {}, b2 = {}) => (a2.hp ?? null) === (b2.hp ?? null) && (a2.tempHp || 0) === (b2.tempHp || 0) && !!a2.hidden === !!b2.hidden && (a2.height || 0) === (b2.height || 0) && JSON.stringify(a2.conditions || []) === JSON.stringify(b2.conditions || []) && JSON.stringify(a2.tokens || []) === JSON.stringify(b2.tokens || []) && JSON.stringify(a2.form || null) === JSON.stringify(b2.form || null) && JSON.stringify(a2.timers || null) === JSON.stringify(b2.timers || null);
     LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     isOut = (c2) => c2.kind === "monster" && (isGroup(c2) ? groupOut(c2) : c2.hp != null && c2.hp <= 0);
     ownTurn = (s, c2) => !(c2.during && s.combatants.some((o) => o.key === c2.owner));
     ownerInit = (s, c2) => s.combatants.find((o) => o.key === c2.owner)?.init ?? null;
     formsOf = (x) => x?.shifter ? (x.forms || []).filter((f) => f.monsterId) : [];
     statRef = (c2) => c2?.form?.monsterId || c2?.refId;
+    cleanHeight = (n) => {
+      const v = Math.round(Number(n));
+      return Number.isFinite(v) ? Math.max(-9999, Math.min(9999, v)) : 0;
+    };
+    heightText = (ft, short = false) => `${ft < 0 ? "\u2193" : "\u2191"}${Math.abs(ft)}${short ? "" : " ft"}`;
     DEAD = "Dead";
     UNCONSCIOUS = "Unconscious";
     BLOODIED = "Bloodied";
@@ -65991,9 +66004,9 @@ function renderPicker() {
     )
   );
 }
-function numberPop(anchor, { title: title2, hint, value = "", min = 0, onEnter }) {
+function numberPop(anchor, { title: title2, hint, value = "", min = 0, placeholder = "Amount", onEnter }) {
   closePop();
-  const input = h("input.hp-input", { type: "number", min, value, placeholder: value === "" ? "Amount" : "" });
+  const input = h("input.hp-input", { type: "number", min: min ?? void 0, value, placeholder: value === "" ? placeholder : "" });
   const box = h("div.pop-menu.num-pop", h("div.num-pop-title", title2), input, hint ? h("div.hint", hint) : null);
   const r = anchor.getBoundingClientRect();
   document.body.append(box);
@@ -66075,7 +66088,7 @@ function findPop(anchor, names, onPick, { placeholder = "Search", none = "Nothin
   });
   input.focus();
 }
-function condChips(c2, { add: add2, remove: remove2, timed = false, setRounds }) {
+function condChips(c2, { add: add2, remove: remove2, timed = false, setRounds, setHeight }) {
   const left = (q) => c2.timers?.[q]?.left;
   return h(
     "div.conds",
@@ -66103,7 +66116,15 @@ function condChips(c2, { add: add2, remove: remove2, timed = false, setRounds })
     isOut(c2) ? null : h("button.cond.add", { title: "Add a spell that stays in effect. It plays on their linked token until you remove it.", onclick: (e2) => {
       e2.stopPropagation();
       spellPop(e2.currentTarget, c2.conditions, (q) => add2(q, 0));
-    } }, "+ Spell")
+    } }, "+ Spell"),
+    // the height: a chip once set (click to change it, 0 removes it), else + Height
+    !setHeight || isOut(c2) ? null : c2.height ? h("button.cond.height", { title: `${c2.height < 0 ? "Below" : "Above"} the ground; shown on their linked tokens. Click to change it (0 removes it).`, onclick: (e2) => {
+      e2.stopPropagation();
+      heightPop(e2.currentTarget, c2.height, setHeight);
+    } }, heightText(c2.height)) : h("button.cond.add", { title: "Set how high it is (flying), or how deep. It shows on their linked tokens.", onclick: (e2) => {
+      e2.stopPropagation();
+      heightPop(e2.currentTarget, 0, setHeight);
+    } }, "+ Height")
   );
 }
 function act(fn, { redraw = true } = {}) {
@@ -66477,6 +66498,11 @@ function combatantRow(c2, current3) {
           }),
           setRounds: (q, n) => act((x) => {
             setTimer(x, find(x, c2.key), q, n);
+          }),
+          setHeight: (n) => act((x) => {
+            const y = find(x, c2.key);
+            if (n) y.height = n;
+            else delete y.height;
           })
         })
       )
@@ -67215,6 +67241,10 @@ function companionCard(ch, comp) {
         }),
         remove: (q) => change((y) => {
           y.conditions = y.conditions.filter((z) => z !== q);
+        }),
+        setHeight: (n) => change((y) => {
+          if (n) y.height = n;
+          else delete y.height;
         })
       }) : null
     ),
@@ -67276,6 +67306,10 @@ function partyCard(ch) {
         }),
         remove: (q) => partyAct(ch.id, (p) => {
           p.conditions = p.conditions.filter((z) => z !== q);
+        }),
+        setHeight: (n) => partyAct(ch.id, (p) => {
+          if (n) p.height = n;
+          else delete p.height;
         })
       })
     ),
@@ -67525,14 +67559,30 @@ function askTarget(token) {
       conditions: (member2 >= 0 ? c2.members[member2].conditions : c2.conditions) || [],
       change: (on, q) => fightChange(e2, (s) => {
         setCondition(find(s, c2.key), member2, q, on);
+      }),
+      // a group's height is the group's (+ Height on its row)
+      height: c2.height || 0,
+      setHeight: (n) => fightChange(e2, (s) => {
+        const y = find(s, c2.key);
+        if (n) y.height = n;
+        else delete y.height;
       })
     };
   }
   for (const ch of activeParty()) {
     const pc = partyCombatant(ch);
-    if (tokensOf(pc).includes(token)) return { name: ch.name, conditions: pc.conditions, change: (on, q) => partyAct(ch.id, (p) => {
-      setCondition(p, -1, q, on);
-    }) };
+    if (tokensOf(pc).includes(token)) return {
+      name: ch.name,
+      conditions: pc.conditions,
+      change: (on, q) => partyAct(ch.id, (p) => {
+        setCondition(p, -1, q, on);
+      }),
+      height: pc.height || 0,
+      setHeight: (n) => partyAct(ch.id, (p) => {
+        if (n) p.height = n;
+        else delete p.height;
+      })
+    };
     for (const cc of companionCombatants(ch)) {
       const m = linkedTo([cc], token);
       if (m) return {
@@ -67540,15 +67590,42 @@ function askTarget(token) {
         conditions: (m.member >= 0 ? cc.members[m.member].conditions : cc.conditions) || [],
         change: (on, q) => companionAct(ch.id, cc.companion.id, (y) => {
           setCondition(y, m.member, q, on);
+        }),
+        height: cc.height || 0,
+        setHeight: (n) => companionAct(ch.id, cc.companion.id, (y) => {
+          if (n) y.height = n;
+          else delete y.height;
         })
       };
     }
   }
   return null;
 }
+function heightAsk(ask, reply) {
+  const ft = cleanHeight(ask.value);
+  const mode3 = ask.gm ? "allow" : playerConditions(owlbearSettings());
+  if (mode3 === "off") return reply({ ok: false, text: "The GM has turned this off." });
+  const said = (name) => ft ? `${name} is ${heightText(ft)}` : `${name} is back on the ground`;
+  const apply = () => {
+    const t = askTarget(ask.token);
+    if (!t) return reply({ ok: false, text: "That token isn\u2019t linked any more." });
+    if ((t.height || 0) === ft) return reply({ ok: false, text: `${said(t.name)} already.` });
+    t.setHeight(ft);
+    if (!ask.gm) notice(`${ask.from} in Owlbear: ${said(t.name)}.`);
+    reply({ ok: true, text: `${said(t.name)}.` });
+  };
+  if (mode3 !== "ask") return apply();
+  const who = askTarget(ask.token).name;
+  reply({ ok: true, pending: true, text: "Sent to the GM." });
+  modal(`${ask.from} asks`, h("p", ft ? `Set ${who}\u2019s height to ${heightText(ft)}?` : `Put ${who} back on the ground?`), [
+    ["No", () => reply({ ok: false, text: `The GM said no to ${who}\u2019s height.` })],
+    ["Yes", apply, "primary"]
+  ]);
+}
 function playerAsk(ask, reply) {
   if (!askTarget(ask.token)) return reply({ ok: false, text: "That token isn\u2019t linked to anyone in the GM window." });
   if (ask.what === "init") return initiativeAsk(ask, reply);
+  if (ask.what === "height") return heightAsk(ask, reply);
   if (ask.what !== "add" && ask.what !== "remove") return reply({ ok: false, text: "The GM window didn\u2019t understand that." });
   const name = String(ask.name || ""), adding = ask.what === "add";
   if (!(/* @__PURE__ */ new Set([...conditionNames(), BLOODIED, "Concentrating", "Dodging", ...CREATURE_SPELLS])).has(name)) return reply({ ok: false, text: `The GM window doesn\u2019t know ${name || "that"}.` });
@@ -67665,7 +67742,7 @@ function renderLog() {
     h("div.log-total", r.total)
   ))) : h("div.empty", "Rolls show here. Click dice in a stat block; Shift-click rolls with advantage, Ctrl-click with disadvantage."));
 }
-var el10, go7, enc, sameInit, UNDO_LIMIT, undoStacks, undoStack, live, liveEncounter, undoneAt, justUndone, tokenVitalsNow, tokenArt, artOf, condIcon, closePop, spellPop, roundsPop, setupCombat2, C, ordered2, PICKS, pick4, SHORTCUTS, conSave2, find, numberInput, groupPending, lastGroupAc, toHitLabel, damageLabel, linker, messenger, messageItem, hiddenTag, NOT_LINKED, linkTag, shapeTag, activeParty, partyUndo, companionKey, warnedTwice, linking, unlinkedByHand, sceneTokens, companionTokens, single, HP_MARKS;
+var el10, go7, enc, sameInit, UNDO_LIMIT, undoStacks, undoStack, live, liveEncounter, undoneAt, justUndone, tokenVitalsNow, tokenArt, artOf, condIcon, closePop, spellPop, heightPop, roundsPop, setupCombat2, C, ordered2, PICKS, pick4, SHORTCUTS, conSave2, find, numberInput, groupPending, lastGroupAc, toHitLabel, damageLabel, linker, messenger, messageItem, hiddenTag, NOT_LINKED, linkTag, shapeTag, activeParty, partyUndo, companionKey, warnedTwice, linking, unlinkedByHand, sceneTokens, companionTokens, single, HP_MARKS;
 var init_runner = __esm({
   "src/tabs/runner.js"() {
     init_ui();
@@ -67713,6 +67790,7 @@ var init_runner = __esm({
     closePop = () => {
     };
     spellPop = (anchor, has2, onPick) => findPop(anchor, CREATURE_SPELLS.filter((s) => !has2.includes(s)), onPick, { placeholder: "Search spells", none: "No spell by that name." });
+    heightPop = (anchor, now, onEnter) => numberPop(anchor, { title: "Height (feet)", hint: "Feet above the ground, e.g. 30 for flying. Below it (burrowing, under water): a minus number. 0 removes it.", value: now || "", min: null, placeholder: "Feet", onEnter: (n) => onEnter(cleanHeight(n)) });
     roundsPop = (anchor, cond, now, onEnter) => numberPop(anchor, { title: `${cond}: rounds`, hint: "0 = until removed. Otherwise it counts down at the end of each of their turns.", value: now, onEnter });
     setupCombat2 = (e2) => setupCombat(e2, { character: findCharacter, monster: findMonster, asGroup: runsAsGroup });
     C = () => enc.combat;
@@ -69244,13 +69322,16 @@ init_ui();
 // src/ddb-handoff.js
 var HANDOFF_FORMAT = 1;
 var FIELDS = ["name", "category", "magic", "rarity", "base", "attunement", "consumable", "weapon", "armor", "damage", "properties", "mastery", "ac", "strength", "stealth", "weight", "text"];
-function ddbHandoff(it) {
+function ddbHandoff(it, isSpell) {
   const item = {};
   for (const k of FIELDS) if (it[k] != null && it[k] !== "") item[k] = structuredClone(it[k]);
-  return { source: "encounter-builder", format: HANDOFF_FORMAT, kind: "item", item };
+  const h2 = { source: "encounter-builder", format: HANDOFF_FORMAT, kind: "item", item };
+  if (isSpell) h2.spellNames = [...new Set([...String(it.text || "").matchAll(/\*([^*\n]{2,40})\*/g)].map((m) => m[1].trim()).filter((n) => isSpell(n)).map((n) => n.toLowerCase()))];
+  return h2;
 }
 
 // src/addons.js
+init_spells();
 var ADDON_DEFAULTS = { on: false, ddb: false };
 var KEY2 = "addonFeatures";
 var listeners2 = /* @__PURE__ */ new Set();
@@ -69287,7 +69368,7 @@ window.addEventListener("message", (e2) => {
   else if (m?.type === "kem-ddb:hello") listeners2.forEach((fn) => fn());
 });
 async function sendToDdb(it) {
-  const handoff = ddbHandoff(it);
+  const handoff = ddbHandoff(it, (name) => !!findSpell(name));
   if (!ddbAddonVersion()) return copyForDdb(handoff);
   const id = nextId++;
   const reply = await new Promise((resolve) => {
@@ -72787,7 +72868,7 @@ init_fight_settings();
 init_owlbear_settings();
 
 // src/obr/manifest.json
-var version2 = "1.16.3";
+var version2 = "1.16.4";
 
 // src/app.js
 var TABS = [
@@ -73346,8 +73427,8 @@ function owlbearSection() {
       // what players may change on their own characters from Owlbear's right-click menu (src/obr/player-asks.js)
       h("div.form-grid", h(
         "label",
-        { title: "Players right-click their own linked token for Add condition and Add spell. Allow: it goes on straight away, with a note here. Ask me first: you say yes or no to each." },
-        "Players add their own conditions and spells",
+        { title: "Players right-click their own linked token for Add condition, Add spell and Set height. Allow: it goes on straight away, with a note here. Ask me first: you say yes or no to each. Off also takes Set height off their unlinked tokens." },
+        "Players add their own conditions, spells and height",
         h(
           "select",
           { onchange: (e2) => {
@@ -73578,6 +73659,8 @@ function publicState(enc2, { showPartyHp = false, mark: mark2 = (n) => ({ n }), 
   const inFight = new Set(s.combatants.map((c2) => c2.key));
   const extra = party.flatMap((ch) => [partyCombatant(ch), ...companions(ch)]).filter((c2) => !inFight.has(c2.key)).flatMap((c2) => tokenMarks(c2, bloodied)).filter((x) => x.marks.length);
   if (extra.length) state2.tmExtra = Object.fromEntries(extra.map((x) => [x.token, x.marks.map(mark2)]));
+  const lifted = party.flatMap((ch) => [partyCombatant(ch), ...companions(ch)]).filter((c2) => !inFight.has(c2.key) && c2.height).flatMap((c2) => tokensOf(c2).map((t) => [t, c2.height]));
+  if (lifted.length) state2.htExtra = Object.fromEntries(lifted);
   return fit(state2);
 }
 function publicTurn(s, order) {
@@ -73610,6 +73693,7 @@ function rowOf(c2, showPartyHp, mark2, speed2 = () => null, bloodied = 50) {
   }
   const tokens = tokensOf(c2);
   if (tokens.length) row2.tokens = tokens;
+  if (tokens.length && c2.height) row2.ht = c2.height;
   const sp = Number(speed2(c2));
   if (tokens.length && sp > 0) row2.sp = sp;
   const marks = rowMarks(c2, bloodied);

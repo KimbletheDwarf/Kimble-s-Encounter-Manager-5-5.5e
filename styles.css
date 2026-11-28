@@ -447,6 +447,8 @@ kbd { font: 700 12px var(--head); background: #2a2c31; border: 1px solid var(--l
 .cond-left { background: #ffd28a; color: #2a1c05; border-radius: 8px; padding: 0 5px; font-weight: 700; }
 .cond { display: inline-flex; align-items: center; gap: 4px; }
 .cond.auto { cursor: default; background: #3a1e1e; border: 1px solid #6b2b2b; color: #ffc9c2; }
+/* + Height once set (src/tabs/runner.js): blue like its label on the token */
+.cond.height { background: #1d3550; border-color: #2f6a9e; color: #bfe0ff; font-weight: 700; }
 .cond-icon { width: 15px; height: 15px; flex: none; }
 .cond-badge { width: 15px; height: 15px; flex: none; border-radius: 50%; background: #3a3d45; border: 1px solid #111; color: #fff; font: 700 8px/13px system-ui, sans-serif; text-align: center; }
 .sym-row { display: flex; align-items: center; gap: 8px; margin: 4px 0; }

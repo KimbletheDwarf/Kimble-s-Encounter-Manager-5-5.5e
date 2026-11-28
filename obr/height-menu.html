@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Height</title>
+  <link rel="stylesheet" href="popover.css">
+  <style>
+    body { padding: 6px 8px 8px; }
+    #who { font-size: 12px; color: var(--muted); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #now { font-size: 13px; margin-bottom: 6px; }
+    #now b { color: var(--text); }
+    .row { display: flex; gap: 6px; }
+    #feet { flex: 1; min-width: 0; font: inherit; color: var(--text); background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; outline: none; }
+    #feet:focus { border-color: var(--accent); }
+    .row button { padding: 4px 10px; border-radius: 8px; }
+    #hint { margin-top: 6px; font-size: 11px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div id="who"></div>
+  <div id="now"></div>
+  <div class="row">
+    <input id="feet" type="number" placeholder="Feet" autocomplete="off" autofocus>
+    <button id="set">Set</button>
+    <button id="ground" title="Back on the ground">Ground</button>
+  </div>
+  <div id="hint">Feet above the ground (flying). A minus number for below it (burrowing, under water). Enter sets it.</div>
+  <script type="module" src="height-menu.js"></script>
+</body>
+</html>

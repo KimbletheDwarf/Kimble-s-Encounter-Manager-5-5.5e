@@ -4078,6 +4078,7 @@ var EXT = "com.encounter-builder";
 var TRACKER_KEY = `${EXT}/tracker`;
 var SETTINGS_KEY = `${EXT}/settings`;
 var EFFECTS = `${EXT}/effects`;
+var HEIGHT_KEY = `${EXT}/height`;
 var ZONE_KEY = `${EXT}/zone`;
 var LOCAL_FX = `${EXT}/spell-fx-pref`;
 var ZONE_PICK = `${EXT}/zone-pick`;
@@ -4474,6 +4475,7 @@ var CR_ORDER = Object.keys(CR_XP);
 var CRS = ["0", "1/8", "1/4", "1/2", ...Array.from({ length: 30 }, (_, i) => String(i + 1))];
 
 // src/combat.js
+var heightText = (ft, short = false) => `${ft < 0 ? "\u2193" : "\u2191"}${Math.abs(ft)}${short ? "" : " ft"}`;
 var BLOODIED = "Bloodied";
 
 // src/obr/tracker-state.js
@@ -4503,6 +4505,12 @@ function tokenBadges(state6, spells) {
   const out = /* @__PURE__ */ new Map();
   for (const [token, marks] of tokenEntries(state6)) out.set(token, marks.filter((m) => !spells.has(m.n)));
   for (const r of state6?.order || []) for (const t of r.tokens || []) if (!out.has(t)) out.set(t, []);
+  return out;
+}
+function tokenHeights(state6) {
+  const out = /* @__PURE__ */ new Map();
+  for (const r of state6?.order || []) if (r.ht) for (const t of [...r.tokens || [], ...Object.keys(r.tm || {})]) out.set(t, r.ht);
+  for (const [t, ft] of Object.entries(state6?.htExtra || {})) out.set(t, ft);
   return out;
 }
 function linkedTokens(state6) {
@@ -5681,6 +5689,7 @@ function startWhispers(gm2) {
 // src/obr/player-asks.js
 var COND_MENU = `${EXT}/add-condition`;
 var SPELL_MENU = `${EXT}/add-spell`;
+var HEIGHT_MENU = `${EXT}/set-height`;
 var WAIT = 5e3;
 var icon = () => new URL("../logo/logo-64.png", location.href).href;
 var me3 = { id: "", conn: "", name: "" };
@@ -5764,12 +5773,21 @@ async function startPlayerAsks({ role: role10, linked: linked2, toWindow }) {
 var menuSig = "";
 async function setMenus(role10, state6, settings6) {
   const gm2 = role10 === "GM", ids = gm2 ? [] : linkedTokens(state6).sort();
-  const off = !gm2 && (playerConditions(settings6) === "off" || !ids.length);
-  const sig = JSON.stringify([gm2, off, ids]);
+  const turnedOff = !gm2 && playerConditions(settings6) === "off";
+  const off = turnedOff || !gm2 && !ids.length;
+  const sig = JSON.stringify([gm2, off, turnedOff, ids]);
   if (sig === menuSig) return;
   menuSig = sig;
-  await Promise.all([COND_MENU, SPELL_MENU].map((id) => lib_default.contextMenu.remove(id).catch(() => {
+  await Promise.all([COND_MENU, SPELL_MENU, HEIGHT_MENU].map((id) => lib_default.contextMenu.remove(id).catch(() => {
   })));
+  if (turnedOff) return;
+  const characters = [{ key: "layer", value: "CHARACTER" }, { key: "layer", value: "MOUNT" }];
+  const heightFilter = gm2 ? { roles: ["GM"], max: 1, every: [{ key: ["metadata", ZONE_KEY], value: void 0 }], some: characters } : { roles: ["PLAYER"], max: 1, every: [{ key: "createdUserId", value: me3.id }], some: characters };
+  try {
+    await lib_default.contextMenu.create({ id: HEIGHT_MENU, icons: [{ icon: icon(), label: "Set height", filter: heightFilter }], embed: { url: new URL("height-menu.html", location.href).href, height: 128 } });
+  } catch (err) {
+    console.error("Encounter Builder: could not add the height menu to Owlbear", err);
+  }
   if (off) return;
   const filter = gm2 ? { roles: ["GM"], max: 1, every: [{ key: ["metadata", ZONE_KEY], value: void 0 }], some: [{ key: "layer", value: "CHARACTER" }, { key: "layer", value: "MOUNT" }] } : { roles: ["PLAYER"], max: 1, every: [{ key: "createdUserId", value: me3.id }], some: ids.map((id) => ({ key: "id", value: id })) };
   const url = (kind) => `${new URL("cond-menu.html", location.href).href}?kind=${kind}`;
@@ -6082,6 +6100,10 @@ var SPELLS = new Set(CREATURE_SPELLS);
 async function drawMarkers(state6) {
   if (role9 !== "GM" || !await lib_default.scene.isReady()) return;
   const want = tokenBadges(state6, SPELLS);
+  const heights = tokenHeights(state6);
+  const linked2 = new Set(linkedTokens(state6));
+  for (const t of await lib_default.scene.items.getItems((i) => i.metadata?.[HEIGHT_KEY] != null)) if (!linked2.has(t.id) && Number(t.metadata[HEIGHT_KEY])) heights.set(t.id, Number(t.metadata[HEIGHT_KEY]));
+  for (const t of heights.keys()) if (!want.has(t)) want.set(t, []);
   const tokens = new Map((want.size ? await lib_default.scene.items.getItems([...want.keys()]) : []).map((t) => [t.id, t]));
   const have = /* @__PURE__ */ new Map();
   const remove = [];
@@ -6099,16 +6121,16 @@ async function drawMarkers(state6) {
   const add2 = [];
   for (const [id, token] of tokens) {
     const marks = want.get(id);
-    const sig = JSON.stringify([marks.map((x) => markIcon(x) || `~${x.t}`), token.scale.x, token.scale.y, token.visible]);
+    const sig = JSON.stringify([marks.map((x) => markIcon(x) || `~${x.t}`), token.scale.x, token.scale.y, token.visible, heights.get(id) || 0]);
     const h = have.get(id);
     if (h && !h.mixed && h.sig === sig) continue;
     if (h) remove.push(...h.ids);
-    add2.push(...await markersFor(token, marks, sig, dpi));
+    add2.push(...await markersFor(token, marks, sig, dpi, heights.get(id) || 0));
   }
   if (remove.length) await lib_default.scene.items.deleteItems(remove);
   if (add2.length) await lib_default.scene.items.addItems(add2);
 }
-async function markersFor(token, marks, sig, dpi) {
+async function markersFor(token, marks, sig, dpi, height = 0) {
   const b = await lib_default.scene.items.getItemBounds([token.id]);
   const size = dpi * 0.3, step = size * 1.04;
   const row = marks.filter((m) => m.n !== BLOODIED);
@@ -6122,6 +6144,11 @@ async function markersFor(token, marks, sig, dpi) {
   if (extra) items.push(finish3(badge(`+${extra}`, shown.length), `Conditions: ${extra} more`));
   if (row.length < marks.length) {
     items.push(finish3(buildImage({ url: new URL("bloodied-mark.png", location.href).href, width: 128, height: 128, mime: "image/png" }, { dpi: 128, offset: { x: 64, y: 64 } }).scale({ x: size * 0.6 / dpi, y: size * 0.6 / dpi }).position({ x: b.center.x, y: b.max.y - size * 0.22 }), `Condition: ${BLOODIED}`));
+  }
+  if (height) {
+    const text = heightText(height, true), font = size * 0.42, pad = size * 0.12;
+    const half = (text.length * font * 0.6 + pad * 2) / 2;
+    items.push(finish3(buildLabel().plainText(text).fontSize(font).fontWeight(700).padding(pad).cornerRadius(size / 2).backgroundColor(height < 0 ? "#5a3d1a" : "#1d4f7a").backgroundOpacity(0.95).fillColor("#ffffff").pointerWidth(0).pointerHeight(0).position({ x: b.min.x + half + size * 0.08, y: b.max.y - size * 0.08 }), `Height: ${heightText(height)}`));
   }
   return items;
 }
@@ -6176,7 +6203,7 @@ lib_default.onReady(async () => {
       clearTimeout(tokensTimer);
       tokensTimer = setTimeout(() => sendTokens(), 400);
     }
-    if (role9 !== "GM" || !lastState || !isWriter()) return;
+    if (role9 !== "GM" || !isWriter()) return;
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => syncMarkers(lastState), 250);
   });

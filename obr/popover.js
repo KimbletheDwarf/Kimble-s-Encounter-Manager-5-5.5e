@@ -3538,6 +3538,7 @@ var EXT = "com.encounter-builder";
 var TRACKER_KEY = `${EXT}/tracker`;
 var SETTINGS_KEY = `${EXT}/settings`;
 var EFFECTS = `${EXT}/effects`;
+var HEIGHT_KEY = `${EXT}/height`;
 var ZONE_KEY = `${EXT}/zone`;
 var LOCAL_FX = `${EXT}/spell-fx-pref`;
 var ZONE_PICK = `${EXT}/zone-pick`;
@@ -3681,6 +3682,7 @@ var ownsTurn = (order, row2) => !(row2.during && order.some((r) => r.key === row
 // src/obr/player-asks.js
 var COND_MENU = `${EXT}/add-condition`;
 var SPELL_MENU = `${EXT}/add-spell`;
+var HEIGHT_MENU = `${EXT}/set-height`;
 async function ownedOf(ids) {
   if (!ids.length || !await lib_default.scene.isReady()) return /* @__PURE__ */ new Set();
   const myId = await lib_default.player.getId();
