@@ -1221,12 +1221,12 @@ var init_cannon_es = __esm({
         if (this._listeners === void 0) {
           this._listeners = {};
         }
-        const listeners3 = this._listeners;
-        if (listeners3[type] === void 0) {
-          listeners3[type] = [];
+        const listeners4 = this._listeners;
+        if (listeners4[type] === void 0) {
+          listeners4[type] = [];
         }
-        if (!listeners3[type].includes(listener)) {
-          listeners3[type].push(listener);
+        if (!listeners4[type].includes(listener)) {
+          listeners4[type].push(listener);
         }
         return this;
       }
@@ -1237,8 +1237,8 @@ var init_cannon_es = __esm({
         if (this._listeners === void 0) {
           return false;
         }
-        const listeners3 = this._listeners;
-        if (listeners3[type] !== void 0 && listeners3[type].includes(listener)) {
+        const listeners4 = this._listeners;
+        if (listeners4[type] !== void 0 && listeners4[type].includes(listener)) {
           return true;
         }
         return false;
@@ -1250,8 +1250,8 @@ var init_cannon_es = __esm({
         if (this._listeners === void 0) {
           return false;
         }
-        const listeners3 = this._listeners;
-        return listeners3[type] !== void 0;
+        const listeners4 = this._listeners;
+        return listeners4[type] !== void 0;
       }
       /**
        * Remove an event listener
@@ -1261,13 +1261,13 @@ var init_cannon_es = __esm({
         if (this._listeners === void 0) {
           return this;
         }
-        const listeners3 = this._listeners;
-        if (listeners3[type] === void 0) {
+        const listeners4 = this._listeners;
+        if (listeners4[type] === void 0) {
           return this;
         }
-        const index = listeners3[type].indexOf(listener);
+        const index = listeners4[type].indexOf(listener);
         if (index !== -1) {
-          listeners3[type].splice(index, 1);
+          listeners4[type].splice(index, 1);
         }
         return this;
       }
@@ -1279,8 +1279,8 @@ var init_cannon_es = __esm({
         if (this._listeners === void 0) {
           return this;
         }
-        const listeners3 = this._listeners;
-        const listenerArray = listeners3[event.type];
+        const listeners4 = this._listeners;
+        const listenerArray = listeners4[event.type];
         if (listenerArray !== void 0) {
           event.target = this;
           for (let i = 0, l = listenerArray.length; i < l; i++) {
@@ -7672,12 +7672,12 @@ var init_three_core = __esm({
        */
       addEventListener(type, listener) {
         if (this._listeners === void 0) this._listeners = {};
-        const listeners3 = this._listeners;
-        if (listeners3[type] === void 0) {
-          listeners3[type] = [];
+        const listeners4 = this._listeners;
+        if (listeners4[type] === void 0) {
+          listeners4[type] = [];
         }
-        if (listeners3[type].indexOf(listener) === -1) {
-          listeners3[type].push(listener);
+        if (listeners4[type].indexOf(listener) === -1) {
+          listeners4[type].push(listener);
         }
       }
       /**
@@ -7688,9 +7688,9 @@ var init_three_core = __esm({
        * @return {boolean} Whether the given event listener has been added to the given event type.
        */
       hasEventListener(type, listener) {
-        const listeners3 = this._listeners;
-        if (listeners3 === void 0) return false;
-        return listeners3[type] !== void 0 && listeners3[type].indexOf(listener) !== -1;
+        const listeners4 = this._listeners;
+        if (listeners4 === void 0) return false;
+        return listeners4[type] !== void 0 && listeners4[type].indexOf(listener) !== -1;
       }
       /**
        * Removes the given event listener from the given event type.
@@ -7699,9 +7699,9 @@ var init_three_core = __esm({
        * @param {Function} listener - The listener to remove.
        */
       removeEventListener(type, listener) {
-        const listeners3 = this._listeners;
-        if (listeners3 === void 0) return;
-        const listenerArray = listeners3[type];
+        const listeners4 = this._listeners;
+        if (listeners4 === void 0) return;
+        const listenerArray = listeners4[type];
         if (listenerArray !== void 0) {
           const index = listenerArray.indexOf(listener);
           if (index !== -1) {
@@ -7715,9 +7715,9 @@ var init_three_core = __esm({
        * @param {Object} event - The event that gets fired.
        */
       dispatchEvent(event) {
-        const listeners3 = this._listeners;
-        if (listeners3 === void 0) return;
-        const listenerArray = listeners3[event.type];
+        const listeners4 = this._listeners;
+        if (listeners4 === void 0) return;
+        const listenerArray = listeners4[event.type];
         if (listenerArray !== void 0) {
           event.target = this;
           const array = listenerArray.slice(0);
@@ -37055,9 +37055,9 @@ function save(kind2, item, { delay = 500, touch = true } = {}) {
   emit(kind2);
 }
 async function flushSaves() {
-  const waiting2 = [...timers.values()];
-  for (const t of waiting2) clearTimeout(t.timer);
-  await Promise.allSettled([...waiting2.map((t) => t.write()), ...writing]);
+  const waiting3 = [...timers.values()];
+  for (const t of waiting3) clearTimeout(t.timer);
+  await Promise.allSettled([...waiting3.map((t) => t.write()), ...writing]);
 }
 function keepTombstones(list) {
   store.tombstones = cleanDeleted([...store.tombstones, ...list]);
@@ -65814,7 +65814,7 @@ function setBloodiedAt(n) {
     localStorage.setItem("bloodiedAt", String(clampPercent(n)));
   } catch {
   }
-  listeners2.forEach((fn) => fn());
+  listeners3.forEach((fn) => fn());
 }
 function fxSettings() {
   try {
@@ -65829,12 +65829,12 @@ function setFxSettings(s) {
   } catch {
   }
 }
-var BLOODIED_DEFAULT, listeners2, onBloodiedChange, clampPercent, FX_DEFAULTS, HEAL_STYLES;
+var BLOODIED_DEFAULT, listeners3, onBloodiedChange, clampPercent, FX_DEFAULTS, HEAL_STYLES;
 var init_fight_settings = __esm({
   "src/fight-settings.js"() {
     BLOODIED_DEFAULT = 50;
-    listeners2 = /* @__PURE__ */ new Set();
-    onBloodiedChange = (fn) => listeners2.add(fn);
+    listeners3 = /* @__PURE__ */ new Set();
+    onBloodiedChange = (fn) => listeners3.add(fn);
     clampPercent = (n) => {
       const v = Math.round(Number(n));
       return Number.isFinite(v) ? Math.min(100, Math.max(0, v)) : BLOODIED_DEFAULT;
@@ -69237,6 +69237,82 @@ var REVIEW_TIP = "The reader was unsure of something here. Open it to see its no
 
 // src/tabs/items.js
 init_loot();
+
+// src/addons.js
+init_ui();
+
+// src/ddb-handoff.js
+var HANDOFF_FORMAT = 1;
+var FIELDS = ["name", "category", "magic", "rarity", "base", "attunement", "consumable", "weapon", "armor", "damage", "properties", "mastery", "ac", "strength", "stealth", "weight", "text"];
+function ddbHandoff(it) {
+  const item = {};
+  for (const k of FIELDS) if (it[k] != null && it[k] !== "") item[k] = structuredClone(it[k]);
+  return { source: "encounter-builder", format: HANDOFF_FORMAT, kind: "item", item };
+}
+
+// src/addons.js
+var ADDON_DEFAULTS = { on: false, ddb: false };
+var KEY2 = "addonFeatures";
+var listeners2 = /* @__PURE__ */ new Set();
+var onAddonChange = (fn) => listeners2.add(fn);
+function addonSettings() {
+  try {
+    return { ...ADDON_DEFAULTS, ...JSON.parse(localStorage.getItem(KEY2) || "{}") };
+  } catch {
+    return { ...ADDON_DEFAULTS };
+  }
+}
+function setAddonSettings(s) {
+  try {
+    localStorage.setItem(KEY2, JSON.stringify({ ...addonSettings(), ...s }));
+  } catch {
+  }
+  listeners2.forEach((fn) => fn());
+}
+var ddbOn = () => {
+  const s = addonSettings();
+  return s.on && s.ddb;
+};
+var ddbAddonVersion = () => document.documentElement.dataset.kemDdbAddon || "";
+var DDB_CREATE_ITEM = "https://www.dndbeyond.com/homebrew/creations/create-magic-item/create";
+var nextId = 1;
+var waiting = /* @__PURE__ */ new Map();
+window.addEventListener("message", (e2) => {
+  if (e2.source !== window || e2.origin !== location.origin) return;
+  const m = e2.data;
+  if (m?.type === "kem-ddb:reply" && waiting.has(m.id)) {
+    waiting.get(m.id)(m);
+    waiting.delete(m.id);
+  } else if (m?.type === "kem-ddb:progress" && typeof m.text === "string") notice(m.text, m.state === "error" ? "error" : "", 12e3);
+  else if (m?.type === "kem-ddb:hello") listeners2.forEach((fn) => fn());
+});
+async function sendToDdb(it) {
+  const handoff = ddbHandoff(it);
+  if (!ddbAddonVersion()) return copyForDdb(handoff);
+  const id = nextId++;
+  const reply = await new Promise((resolve) => {
+    waiting.set(id, resolve);
+    window.postMessage({ type: "kem-ddb:send", id, handoff }, location.origin);
+    setTimeout(() => {
+      if (waiting.delete(id)) resolve({ ok: false, error: "The D&D Beyond add-on did not answer. Reload this page and try again." });
+    }, 8e3);
+  });
+  if (!reply.ok) return notice(`Could not send ${it.name}: ${reply.error}`, "error", 1e4);
+  notice(`Sending ${it.name} to D&D Beyond in a new tab\u2026`, "", 8e3);
+}
+async function copyForDdb(handoff) {
+  const text = JSON.stringify(handoff);
+  try {
+    if (window.desktop.copyText) await window.desktop.copyText(text);
+    else await navigator.clipboard.writeText(text);
+  } catch {
+    return notice("Could not copy the item. Click in this window and try again.", "error");
+  }
+  window.open(DDB_CREATE_ITEM, "_blank", "noopener");
+  notice(`${handoff.item.name} is copied. On D&D Beyond's Create a Magic Item page, open the D&D Beyond add-on's panel and press Ctrl+V.`, "", 12e3);
+}
+
+// src/tabs/items.js
 var el2;
 var go2;
 var selectedId = null;
@@ -69282,6 +69358,9 @@ function mountItems(root, navigate) {
   );
   onChange((kind2) => {
     if (!el2.hidden && (kind2 === "all" || kind2 === "items")) renderList();
+  });
+  onAddonChange(() => {
+    if (!el2.hidden) renderEdit();
   });
 }
 function showItems(id) {
@@ -69405,6 +69484,7 @@ function renderEdit() {
     pane,
     h("div.edit-head", h("h2", x.name), h(
       "div.row-gap",
+      ddbButton(x),
       h("button", { onclick: () => duplicate(x) }, "Duplicate"),
       h("button.danger", { onclick: () => confirmBox(`Delete ${x.name}? The file goes to the Recycle Bin.`, "Delete", async () => {
         await remove("items", x);
@@ -69422,6 +69502,10 @@ function renderEdit() {
       relist();
     }, redraw: renderEdit })
   );
+}
+function ddbButton(x) {
+  if (!ddbOn()) return null;
+  return ddbAddonVersion() ? h("button", { title: "Open D&D Beyond\u2019s Create a Magic Item page and fill it in with this item (the D&D Beyond add-on)", onclick: () => sendToDdb(x) }, "Send to D&D Beyond") : h("button", { title: "Copy this item and open D&D Beyond: paste it into the D&D Beyond add-on\u2019s panel there (Ctrl+V)", onclick: () => sendToDdb(x) }, "Copy for D&D Beyond");
 }
 
 // src/tabs/party.js
@@ -70570,10 +70654,10 @@ function showLootTables() {
 }
 var defaults = () => new Map(defaultLootThemes().map((t) => [t.id, t]));
 var record = (id) => store.loot.find((x) => x.id === id);
-var FIELDS = ["name", "loot", "keywords", "onlyTypes", "items", "harvest"];
+var FIELDS2 = ["name", "loot", "keywords", "onlyTypes", "items", "harvest"];
 var edited = (t) => {
   const d = defaults().get(t.id);
-  return !!d && !!record(t.id) && FIELDS.some((k) => JSON.stringify(d[k]) !== JSON.stringify(t[k]));
+  return !!d && !!record(t.id) && FIELDS2.some((k) => JSON.stringify(d[k]) !== JSON.stringify(t[k]));
 };
 function usage(tables) {
   const by = /* @__PURE__ */ new Map();
@@ -72629,7 +72713,7 @@ var WAIT_MS = 1e3;
 var HIDE_MS = 180;
 var GAP = 10;
 var tip = h("div.image-tip", { hidden: true });
-var waiting = null;
+var waiting2 = null;
 var hiding = null;
 var shownFor = null;
 var pictureAt = (el11) => {
@@ -72678,12 +72762,12 @@ document.addEventListener("mouseover", (e2) => {
   const pic = pictureAt(e2.target);
   if (!pic) return;
   clearTimeout(hiding);
-  clearTimeout(waiting);
-  if (pic !== shownFor) waiting = setTimeout(() => show2(pic), WAIT_MS);
+  clearTimeout(waiting2);
+  if (pic !== shownFor) waiting2 = setTimeout(() => show2(pic), WAIT_MS);
 });
 document.addEventListener("mouseout", (e2) => {
   if (!pictureAt(e2.target)) return;
-  clearTimeout(waiting);
+  clearTimeout(waiting2);
   if (shownFor && !tip.contains(e2.relatedTarget)) hideSoon2();
 });
 tip.addEventListener("mouseenter", () => clearTimeout(hiding));
@@ -72703,7 +72787,7 @@ init_fight_settings();
 init_owlbear_settings();
 
 // src/obr/manifest.json
-var version2 = "1.16.2";
+var version2 = "1.16.3";
 
 // src/app.js
 var TABS = [
@@ -73197,7 +73281,8 @@ function settings() {
     } }))),
     h("div.hint", `${BLOODIED_DEFAULT}% is the 2024 rule. 0 turns it off.`),
     effectsSection(),
-    owlbearSection()
+    owlbearSection(),
+    addonsSection()
   );
   const close2 = modal("Settings", body2, [["Done", () => {
   }, "primary"]]);
@@ -73276,6 +73361,52 @@ function owlbearSection() {
   };
   draw2();
   return [h("h4", "Owlbear"), h("p.muted", "The room\u2019s settings. They apply to everyone in the room straight away."), box];
+}
+function addonsSection() {
+  const box = h("div.addon-box");
+  const draw2 = () => {
+    const s = addonSettings(), v = ddbAddonVersion();
+    const ddb = !s.ddb ? null : h(
+      "div.addon-detail",
+      h("p.muted", v ? `The D&D Beyond add-on is running in this browser (version ${v}). Send to D&D Beyond, on one of your items in the Items tab, opens D&D Beyond\u2019s Create a Magic Item page and fills it in. If D&D Beyond asks you to log in, log in there: the item is filled in afterwards.` : WEB ? "The D&D Beyond add-on isn\u2019t running in this browser, so the button on your items copies the item instead: paste it into the add-on\u2019s panel on D&D Beyond (Ctrl+V). Install the add-on to send items in one click:" : "In the desktop app, the button on your items copies the item and opens D&D Beyond: paste it into the add-on\u2019s panel there (Ctrl+V). With the web version open in the same browser as the add-on, it sends the item in one click. To install the add-on:"),
+      v ? null : addonSteps()
+    );
+    fill(
+      box,
+      h("label.check-row", h("input", { type: "checkbox", checked: s.on, onchange: (e2) => {
+        setAddonSettings({ on: e2.target.checked });
+        draw2();
+      } }), "Turn on add-on features"),
+      s.on ? h(
+        "label.check-row.indent",
+        { title: "A Send to D&D Beyond button on your own items (Items tab)" },
+        h("input", { type: "checkbox", checked: s.ddb, onchange: (e2) => {
+          setAddonSettings({ ddb: e2.target.checked });
+          draw2();
+        } }),
+        "D&D Beyond: send your items to D&D Beyond\u2019s homebrew magic items"
+      ) : null,
+      s.on ? ddb : null
+    );
+  };
+  draw2();
+  return [h("h4", "Add-on features"), h("p.muted", "Optional extras that work with other sites. They stay off unless you turn them on here."), box];
+}
+function addonSteps() {
+  const copyPath = async () => {
+    const p = await window.desktop.addonFolder();
+    await window.desktop.copyText(p);
+    notice(`Copied: ${p}`);
+  };
+  return h(
+    "ol.addon-steps",
+    WEB ? h("li", "Get the add-on\u2019s folder: addonsdndbeyond, in the Encounter Builder\u2019s project folder (the desktop version). It is built by its usual start-up.") : h("li", "The add-on is the folder addonsdndbeyond, built each time the app starts. ", h("button.link", { onclick: () => window.desktop.openAddonFolder() }, "Open it"), " or ", h("button.link", { onclick: copyPath }, "copy its path"), "."),
+    h("li", "In Brave, Chrome or Edge, type brave://extensions, chrome://extensions or edge://extensions in the address bar."),
+    h("li", "Turn on Developer mode (top right; in Edge it is on the left)."),
+    h("li", "Click Load unpacked and choose the add-on\u2019s folder (paste the copied path into the folder picker\u2019s address bar)."),
+    h("li", "Pin it (the puzzle-piece icon) so Kimble\u2019s logo sits in the toolbar, then reload the Encounter Builder\u2019s page."),
+    h("li.muted", "After an update, click the add-on\u2019s reload arrow on the Extensions page.")
+  );
 }
 var fontStyle = (f) => `font-family: ${f ? `"${f.replace(/"/g, "")}", ` : ""}"Segoe UI", system-ui, sans-serif`;
 var fontList = null;

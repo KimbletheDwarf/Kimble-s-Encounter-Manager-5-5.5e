@@ -108,6 +108,11 @@ nav.tabs button.active { color: #fff; border-bottom-color: var(--red); }
 .settings-btn { font-size: 18px; }
 .settings h4 { margin: 0 0 2px; }
 .settings .form-grid { margin-top: 10px; }
+/* Settings > Add-on features (src/app.js addonsSection) */
+.addon-box .check-row.indent { padding-left: 24px; }
+.addon-detail { margin: 2px 0 4px 26px; }
+.addon-steps { margin: 6px 0 0; padding-left: 20px; font-size: 13px; }
+.addon-steps li { margin: 3px 0; }
 
 main { flex: 1; overflow: auto; padding: 22px 28px 40px; }
 .tab { max-width: 1680px; margin: 0 auto; }
