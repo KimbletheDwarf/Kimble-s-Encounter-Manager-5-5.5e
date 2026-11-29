@@ -3615,6 +3615,7 @@ var root = document.getElementById("root");
 var rows = [];
 var owned = /* @__PURE__ */ new Set();
 var fight = null;
+var shownRows = "";
 var sent = /* @__PURE__ */ new Map();
 function h(tag, attrs = {}, ...kids) {
   const [name, ...classes] = tag.split(".");
@@ -3694,6 +3695,9 @@ async function read(state) {
   }
   rows = initiativeRows(state, owned);
   if (!rows.length) return close();
+  const sig = JSON.stringify(rows);
+  if (sig === shownRows) return;
+  shownRows = sig;
   render();
 }
 function applyTheme(t) {

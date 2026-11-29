@@ -27705,8 +27705,8 @@ function WebGLShadowMap(renderer, objects, capabilities) {
   }
   function renderObject(object, camera, shadowCamera, light, type) {
     if (object.visible === false) return;
-    const visible = object.layers.test(camera.layers);
-    if (visible && (object.isMesh || object.isLine || object.isPoints)) {
+    const visible2 = object.layers.test(camera.layers);
+    if (visible2 && (object.isMesh || object.isLine || object.isPoints)) {
       if ((object.castShadow || object.receiveShadow && type === VSMShadowMap) && (!object.frustumCulled || object.intersectsFrustum(_frustum))) {
         object.modelViewMatrix.multiplyMatrices(shadowCamera.matrixWorldInverse, object.matrixWorld);
         const geometry = objects.update(object);
@@ -33824,8 +33824,8 @@ void main() {
         };
         function projectObject(object, camera, groupOrder, sortObjects) {
           if (object.visible === false) return;
-          const visible = object.layers.test(camera.layers);
-          if (visible) {
+          const visible2 = object.layers.test(camera.layers);
+          if (visible2) {
             if (object.isGroup) {
               groupOrder = object.renderOrder;
             } else if (object.isLOD) {
@@ -36186,8 +36186,8 @@ function h(spec, props = {}, ...kids) {
     kids.unshift(props);
     props = {};
   }
-  const [, tag = "div", rest = ""] = spec.match(/^([a-z0-9]*)(.*)$/i);
-  const el11 = document.createElement(tag || "div");
+  const [, tag2 = "div", rest = ""] = spec.match(/^([a-z0-9]*)(.*)$/i);
+  const el11 = document.createElement(tag2 || "div");
   for (const part of rest.match(/[.#][^.#]+/g) || []) {
     if (part[0] === ".") el11.classList.add(part.slice(1));
     else el11.id = part.slice(1);
@@ -36451,28 +36451,177 @@ function notice(text, kind2 = "", ms = 6e3) {
   }, ms);
 }
 function modal(title2, body2, actions = []) {
-  const close2 = () => back.remove();
-  const back = h(
-    "div.modal-back",
-    { onmousedown: (e2) => {
-      if (e2.target === back) close2();
-    } },
-    h(
-      "div.modal",
-      h("div.modal-head", h("h3", title2), h("button.icon-btn", { title: "Close", onclick: close2 }, "\xD7")),
-      h("div.modal-body", body2),
-      actions.length ? h("div.modal-foot", actions.map(([text, fn, cls = ""]) => h(`button${cls ? "." + cls : ""}`, { onclick: () => {
-        if (fn() !== false) close2();
-      } }, text))) : null
-    )
+  const opener3 = document.activeElement;
+  const titleId = `modal-title-${++dialogCount}`;
+  const close2 = () => {
+    if (!back.isConnected) return;
+    back.remove();
+    setTimeout(() => {
+      const now = document.activeElement;
+      if ((!now || now === document.body) && opener3?.isConnected && opener3 !== document.body && !document.querySelector(".modal-back")) opener3.focus({ preventScroll: true });
+    }, 0);
+  };
+  const footButtons = actions.map(([text, fn, cls = ""]) => h(`button${cls ? "." + cls : ""}`, { type: "button", onclick: () => {
+    if (fn() !== false) close2();
+  } }, text));
+  const cancelAt = actions.findIndex(([text]) => CANCEL.test(String(text).trim()));
+  const dismiss2 = () => {
+    if (cancelAt >= 0 && actions[cancelAt][1]() === false) return;
+    close2();
+  };
+  const box = h(
+    "div.modal",
+    { role: "dialog", "aria-modal": "true", "aria-labelledby": titleId, tabindex: -1 },
+    h("div.modal-head", h("h3", { id: titleId }, title2), h("button.icon-btn", { type: "button", title: "Close (Esc)", "aria-label": "Close", onclick: dismiss2 }, "\xD7")),
+    h("div.modal-body", body2),
+    actions.length ? h("div.modal-foot", footButtons) : null
   );
+  const back = h("div.modal-back", {
+    onmousedown: (e2) => {
+      if (e2.target !== back) return;
+      if (box.querySelector("input:not([type=hidden]), select, textarea")) return;
+      dismiss2();
+    }
+  }, box);
+  const primary = () => [...box.querySelectorAll(".modal-foot button.primary"), ...box.querySelectorAll(".modal-body button.primary")].find((b2) => !b2.disabled && visible(b2));
+  back.addEventListener("keydown", (e2) => {
+    if (!back.isConnected || e2.defaultPrevented) return;
+    if (e2.key === "Escape") {
+      if (document.querySelector(".pop-menu, .info-pop") || [...document.querySelectorAll(".cond-tip")].some((t) => !t.hidden)) return;
+      e2.preventDefault();
+      e2.stopPropagation();
+      dismiss2();
+    } else if (e2.key === "Tab") {
+      const list = [...box.querySelectorAll(FOCUSABLE)].filter((x) => visible(x) && x.tabIndex >= 0);
+      if (!list.length) {
+        e2.preventDefault();
+        box.focus();
+        return;
+      }
+      const first = list[0], last = list[list.length - 1];
+      if (!box.contains(document.activeElement) || document.activeElement === box) {
+        e2.preventDefault();
+        (e2.shiftKey ? last : first).focus();
+      } else if (e2.shiftKey && document.activeElement === first) {
+        e2.preventDefault();
+        last.focus();
+      } else if (!e2.shiftKey && document.activeElement === last) {
+        e2.preventDefault();
+        first.focus();
+      }
+    } else if (e2.key === "Enter" && !e2.shiftKey && !e2.ctrlKey && !e2.altKey && !e2.metaKey && !e2.isComposing) {
+      const t = e2.target;
+      if (!t.isConnected || t.closest('textarea, button, a, summary, [contenteditable=""], [contenteditable="true"], .no-enter')) return;
+      const p = primary();
+      if (!p) return;
+      e2.preventDefault();
+      p.click();
+    }
+  });
   document.body.append(back);
-  back.querySelector("input,select,textarea")?.focus();
+  const firstField = [...box.querySelectorAll(".modal-body input:not([type=hidden]), .modal-body select, .modal-body textarea")].find(visible);
+  const start2 = firstField?.matches(TYPED) ? firstField : primary() || footButtons.find((b2) => !b2.classList.contains("danger") && visible(b2)) || box;
+  start2.focus();
   return close2;
 }
-function confirmBox(text, okText, onOk) {
-  modal("Are you sure?", h("p", text), [["Cancel", () => {
+function confirmBox(text, okText, onOk, title2 = "Are you sure?") {
+  modal(title2, h("p", text), [["Cancel", () => {
   }], [okText, onOk, "danger"]]);
+}
+function placePopover(el11, anchor, { align = "end", gap = 4, margin = 8 } = {}) {
+  const r = anchor?.getBoundingClientRect ? anchor.getBoundingClientRect() : { left: anchor.left ?? anchor.x, right: anchor.right ?? anchor.x, top: anchor.top ?? anchor.y, bottom: anchor.bottom ?? anchor.y };
+  const vw = document.documentElement.clientWidth || window.innerWidth, vh = window.innerHeight;
+  el11.style.maxHeight = "";
+  let ht = el11.offsetHeight;
+  const below = vh - r.bottom - gap - margin, above = r.top - gap - margin;
+  let up = false;
+  if (ht > below) {
+    if (ht <= above) up = true;
+    else {
+      up = above > below;
+      el11.style.maxHeight = `${Math.max(80, up ? above : below)}px`;
+      ht = el11.offsetHeight;
+    }
+  }
+  const top = up ? r.top - gap - ht : r.bottom + gap;
+  const w = el11.offsetWidth;
+  let left = align === "start" ? r.left : r.right - w;
+  if (align === "start" && left + w > vw - margin) left = r.right - w;
+  if (align !== "start" && left < margin) left = r.left;
+  left = Math.max(margin, Math.min(left, vw - w - margin));
+  el11.style.top = `${Math.max(margin, Math.min(top, vh - ht - margin))}px`;
+  el11.style.left = `${left}px`;
+  el11.dataset.side = up ? "above" : "below";
+}
+function infoPop(anchor, content, { title: title2 = "", align = "end" } = {}) {
+  const again = infoOpen?.anchor === anchor;
+  infoOpen?.close();
+  if (again) return () => {
+  };
+  const paras = typeof content === "string" ? content.split(/\n\s*\n/).map((p) => h("p", p.trim())) : content;
+  const pop = h("div.info-pop", { role: "dialog", "aria-label": title2 || "More about this" }, title2 ? h("div.info-pop-title", title2) : null, paras);
+  document.body.append(pop);
+  placePopover(pop, anchor, { align });
+  anchor?.classList?.add("open");
+  anchor?.setAttribute?.("aria-expanded", "true");
+  const away = (e2) => {
+    if (!pop.contains(e2.target) && !(anchor?.contains && anchor.contains(e2.target))) close2();
+  };
+  const key3 = (e2) => {
+    if (e2.key === "Escape") {
+      e2.preventDefault();
+      e2.stopPropagation();
+      close2();
+      anchor?.focus?.();
+    }
+  };
+  const close2 = () => {
+    pop.remove();
+    anchor?.classList?.remove("open");
+    anchor?.setAttribute?.("aria-expanded", "false");
+    document.removeEventListener("mousedown", away, true);
+    document.removeEventListener("keydown", key3, true);
+    window.removeEventListener("resize", close2);
+    if (infoOpen?.pop === pop) infoOpen = null;
+  };
+  setTimeout(() => document.addEventListener("mousedown", away, true), 0);
+  document.addEventListener("keydown", key3, true);
+  window.addEventListener("resize", close2);
+  infoOpen = { anchor, pop, close: close2 };
+  return close2;
+}
+function helpButton(content, { title: title2 = "", label = "More about this", align = "start" } = {}) {
+  const b2 = h("button.help-btn", {
+    type: "button",
+    title: label,
+    "aria-label": label,
+    "aria-expanded": "false",
+    onclick: (e2) => {
+      e2.stopPropagation();
+      infoPop(b2, typeof content === "function" ? content() : content, { title: title2, align });
+    }
+  }, "?");
+  return b2;
+}
+function pageHeader({ title: title2, sub = null, help = null, helpTitle = "", actions = null } = {}) {
+  const acts = [actions].flat(Infinity).filter((x) => x != null && x !== false);
+  return h(
+    "div.page-header",
+    h(
+      "div.page-header-main",
+      h("div.page-header-title", h("h1", title2), help ? helpButton(help, { title: helpTitle || (typeof title2 === "string" ? title2 : "") }) : null),
+      sub != null && sub !== "" ? h("div.page-header-sub", sub) : null
+    ),
+    acts.length ? h("div.page-header-actions", acts) : null
+  );
+}
+function tag(text, title2 = "", cls = "") {
+  const classes = String(cls || "").split(/[\s.]+/).filter(Boolean).map((c2) => `.${c2}`).join("");
+  return h(`span.tag${classes}`, { title: title2 || String(text) }, text);
+}
+function tagFor(key3, title2 = "") {
+  const [text, tip2, cls = ""] = TAGS[key3] || [key3, key3];
+  return tag(text, title2 || tip2, cls);
 }
 function debounce(fn, ms) {
   let t;
@@ -36481,7 +36630,7 @@ function debounce(fn, ms) {
     t = setTimeout(() => fn(...a2), ms);
   };
 }
-var esc, richText, hasImage, rollLog, rollListeners, onRoll, DICE_DEFAULTS, dice, diceStage, coolUntil, coolTimer, altClicked, rollHook, setRollHook, ROLLABLE, TOAST_DEFAULTS, toastBox, noticeEl;
+var esc, richText, hasImage, rollLog, rollListeners, onRoll, DICE_DEFAULTS, dice, diceStage, coolUntil, coolTimer, altClicked, rollHook, setRollHook, ROLLABLE, TOAST_DEFAULTS, toastBox, noticeEl, visible, FOCUSABLE, TYPED, CANCEL, dialogCount, infoOpen, TAGS;
 var init_ui = __esm({
   "src/ui.js"() {
     init_dice();
@@ -36525,6 +36674,23 @@ var init_ui = __esm({
     ROLLABLE = /([+\-−–]\s?\d+)(?=\s+to hit)|\b(\d+d\d+(?:\s*[+\-−–]\s*\d+)?)/g;
     TOAST_DEFAULTS = { position: "bottom-left", size: 2, seconds: 5 };
     noticeEl = null;
+    visible = (el11) => !!el11 && el11.getClientRects().length > 0 && !el11.closest("[hidden]");
+    FOCUSABLE = 'button:not(:disabled), [href], input:not(:disabled):not([type=hidden]), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"])';
+    TYPED = "input:not([type]), input[type=text], input[type=number], input[type=search], input[type=password], input[type=email], input[type=url], textarea";
+    CANCEL = /^(cancel|close)$/i;
+    dialogCount = 0;
+    infoOpen = null;
+    TAGS = {
+      srd: ["SRD", "From the free SRD 5.2.1 rules"],
+      ritual: ["Ritual", "Can be cast as a ritual"],
+      concentration: ["Conc.", "Needs concentration"],
+      review: ["Needs review", "Read from a screenshot or pasted text: check it against the source", "check"],
+      edited: ["Edited", "Changed from the original"],
+      custom: ["Custom", "Made by you"],
+      builtin: ["Built-in", "Comes with the app"],
+      sheet: ["Sheet", "Has a character sheet imported from a PDF"],
+      noLoot: ["No loot", "Never drops as loot"]
+    };
   }
 });
 
@@ -36542,9 +36708,9 @@ function partyThresholds(party) {
   for (const k of Object.keys(t)) t[k] = Math.round(t[k]);
   return t;
 }
-function multiplier(monsterCount, partySize) {
-  if (!monsterCount) return 1;
-  let i = monsterCount === 1 ? 1 : monsterCount === 2 ? 2 : monsterCount <= 6 ? 3 : monsterCount <= 10 ? 4 : monsterCount <= 14 ? 5 : 6;
+function multiplier(monsterCount2, partySize) {
+  if (!monsterCount2) return 1;
+  let i = monsterCount2 === 1 ? 1 : monsterCount2 === 2 ? 2 : monsterCount2 <= 6 ? 3 : monsterCount2 <= 10 ? 4 : monsterCount2 <= 14 ? 5 : 6;
   if (partySize < 3) i++;
   else if (partySize >= 6) i--;
   return MULTIPLIERS[i];
@@ -36577,7 +36743,7 @@ function evaluate(crs, party, rules = "2014") {
 function partyLabel(levels2) {
   if (!levels2.length) return "No characters";
   const avg = levels2.reduce((a2, b2) => a2 + b2, 0) / levels2.length;
-  return `${levels2.length} level ${Number.isInteger(avg) ? avg : avg.toFixed(1)}s`;
+  return `${levels2.length} \xD7 level ${Number.isInteger(avg) ? avg : avg.toFixed(1)}`;
 }
 var CR_XP, CR_ORDER, crValue, xpFor, isMinion, monsterXp, xpItem, profBonus, THRESHOLDS, DAILY, MULTIPLIERS, BUDGET_2024, RULES, DIFFICULTIES, DIFFICULTIES_2024, clampLevel, member, clampPower;
 var init_rules = __esm({
@@ -41111,7 +41277,7 @@ function conditionEditor(c2, { changed: changed3 }) {
     try {
       c2.symbol = await fitSymbol(f);
     } catch {
-      return alert("That image could not be read. Try a PNG, JPG, WebP or SVG file.");
+      return notice("That image could not be read. Try a PNG, JPG, WebP or SVG file.", "error");
     }
     drawSymbol();
     changed3();
@@ -41236,12 +41402,12 @@ function glossify(html) {
   if (!re) rebuild2();
   if (!re) return html;
   let depth = 0;
-  return html.replace(/(<[^>]+>)|([^<]+)/g, (all, tag, text) => {
-    if (tag) {
-      if (/^<span\b[^>]*class="cond-link/.test(tag)) depth++;
-      else if (depth && /^<span\b/.test(tag)) depth++;
-      else if (depth && tag === "</span>") depth--;
-      return tag;
+  return html.replace(/(<[^>]+>)|([^<]+)/g, (all, tag2, text) => {
+    if (tag2) {
+      if (/^<span\b[^>]*class="cond-link/.test(tag2)) depth++;
+      else if (depth && /^<span\b/.test(tag2)) depth++;
+      else if (depth && tag2 === "</span>") depth--;
+      return tag2;
     }
     if (depth) return text;
     return text.replace(re, (term, _, at2) => {
@@ -41799,15 +41965,15 @@ function generate({ params: p0, monsters, party, seed = newSeed(), seen: seen2 =
     if (p.variety > 0 && fixed.length >= p.variety) kinds2 = 0;
     const aim = target.lower + (target.upper - target.lower) * (0.25 + r() * 0.5);
     const mult = evaluate(Array(n).fill("1"), party, p.rules).multiplier;
-    const budget = Math.max(1, aim / mult - fixed.reduce((s, f) => s + f.xp * f.count, 0));
+    const budget2 = Math.max(1, aim / mult - fixed.reduce((s, f) => s + f.xp * f.count, 0));
     const plan = [];
     if (freeCount && kinds2) {
       if (shape === "boss" && !fixed.length && kinds2 >= 2) {
         const share = 0.45 + r() * 0.25;
-        plan.push({ count: 1, xp: budget * share, boss: true });
-        splitEven(freeCount - 1, Math.max(1, kinds2 - 1), budget * (1 - share));
-      } else if (shape === "solo" || shape === "elite" && kinds2 === 1) plan.push({ count: freeCount, xp: budget / freeCount, boss: true });
-      else splitEven(freeCount, kinds2, budget);
+        plan.push({ count: 1, xp: budget2 * share, boss: true });
+        splitEven(freeCount - 1, Math.max(1, kinds2 - 1), budget2 * (1 - share));
+      } else if (shape === "solo" || shape === "elite" && kinds2 === 1) plan.push({ count: freeCount, xp: budget2 / freeCount, boss: true });
+      else splitEven(freeCount, kinds2, budget2);
     }
     function splitEven(count, k, xp) {
       if (count <= 0) return;
@@ -43250,7 +43416,7 @@ function healPack(c2, amount) {
 function revive(c2, hp) {
   const m = c2.members.find((x) => x.hp <= 0);
   if (!m) return false;
-  m.hp = c2.group === "minion" ? c2.maxHp ?? 1 : Math.max(1, Math.min(c2.maxHp ?? 1, hp ?? 1));
+  m.hp = c2.group === "minion" ? c2.maxHp ?? 1 : Math.max(1, Math.min(c2.maxHp ?? 1, Math.round(Number(hp) || 1)));
   return true;
 }
 function splitOff(c2, n, key3, name) {
@@ -43504,13 +43670,18 @@ function summon(s, ownerKey, m, n = 1, rules = "2014") {
   return c2;
 }
 function removeCombatant(s, key3) {
-  if (s.turnKey === key3) {
-    const o = ordered(s).filter((c2) => c2.key !== key3);
-    const at2 = ordered(s).findIndex((c2) => c2.key === key3);
-    s.turnKey = o.length ? o[at2 % o.length].key : null;
-  }
+  const was = s.turnKey === key3;
+  const at2 = was ? ordered(s).findIndex((c2) => c2.key === key3) : -1;
   if (s.selectedKey === key3) s.selectedKey = null;
   s.combatants = s.combatants.filter((c2) => c2.key !== key3);
+  if (!was) return;
+  const o = ordered(s);
+  let next2 = null;
+  for (let step = 0; step < o.length && !next2; step++) {
+    const c2 = o[(at2 + step) % o.length];
+    if (!isOut(c2) && ownTurn(s, c2)) next2 = c2;
+  }
+  s.turnKey = o.length ? (next2 || o[at2 % o.length]).key : null;
 }
 function startOfTurn(c2, m, roll3) {
   if (c2?.kind !== "monster" || !m) return;
@@ -43525,6 +43696,7 @@ function startOfTurn(c2, m, roll3) {
   }
 }
 function applyHp(y, mode3, n) {
+  n = Math.max(0, Math.round(Number(n) || 0));
   const cur = y.hp ?? y.maxHp ?? 0;
   if (mode3 === "damage") {
     const absorbed = Math.min(y.tempHp || 0, Math.max(0, n));
@@ -43912,6 +44084,190 @@ var init_statblock = __esm({
   }
 });
 
+// src/encounters.js
+function rulesDefault() {
+  try {
+    return localStorage.getItem("encounterRules") || "2024";
+  } catch {
+    return "2024";
+  }
+}
+function setRulesDefault(rules) {
+  try {
+    localStorage.setItem("encounterRules", rules);
+  } catch {
+  }
+}
+function newEncounter() {
+  return { id: newId("encounter"), name: "New Encounter", rules: rulesDefault(), characterIds: store.party.map((c2) => c2.id), extraPlayers: { count: 0, level: 1 }, groups: [], summary: "", combat: null };
+}
+function encounterParty(enc2) {
+  const chars = (enc2.characterIds || []).map(findCharacter).filter(Boolean);
+  const extra = enc2.extraPlayers?.count > 0 ? Array(enc2.extraPlayers.count).fill({ level: Number(enc2.extraPlayers.level) || 1, power: 1 }) : [];
+  return [...chars.map((c2) => ({ level: Number(c2.level) || 1, power: clampPower(c2.power ?? 1) })), ...extra];
+}
+function partyPower(enc2) {
+  const p = encounterParty(enc2);
+  return p.length ? p.reduce((n, x) => n + x.power, 0) / p.length : 1;
+}
+function difficultyClass(name) {
+  return `diff-${String(name).toLowerCase()}`;
+}
+function dots(rank, max) {
+  return h(`span.dots.r${rank}`, { title: "" }, Array.from({ length: max }, (_, i) => h("span.dot" + (i < rank ? ".on" : ""))));
+}
+function encounterTable(opts2) {
+  const q = (opts2.query || "").toLowerCase();
+  const list = store.encounters.filter((e2) => (!q || e2.name.toLowerCase().includes(q)) && (!opts2.only || opts2.only(e2))).sort((a2, b2) => a2.name.localeCompare(b2.name, void 0, { numeric: true }));
+  if (!list.length) return h("div.empty", store.encounters.length ? "No encounters match." : "No encounters yet. Click New encounter to build one.");
+  return h(
+    "div.enc-table",
+    h("div.enc-row.enc-headrow", h("div", "Name"), h("div", "Created"), h("div", "Rules"), h("div", "Difficulty"), h("div", "Party"), h("div", "Last saved"), h("div")),
+    list.map((e2) => {
+      const r = evaluateEncounter(e2);
+      return h(
+        "div.enc-row",
+        h("button.enc-name", { onclick: () => opts2.onOpen(e2) }, e2.name || "Untitled"),
+        h("div", fmtDate(e2.created)),
+        h("div.muted", e2.rules === "2024" ? "2024" : "2014"),
+        h(`div.${difficultyClass(r.difficulty)}`, r.difficulty),
+        h("div", partyLabel(encounterLevels(e2))),
+        h("div.when", fmtTime(e2.updated), h("br"), fmtDate(e2.updated)),
+        h(
+          "div.enc-actions",
+          h("button.outline", { onclick: () => opts2.onRun(e2) }, e2.combat ? "Resume" : "Run"),
+          opts2.menu ? h("button.icon-btn.kebab", { title: "More", onclick: (ev) => popMenu(ev.currentTarget, opts2.menu(e2)) }, "\u22EE") : null
+        )
+      );
+    })
+  );
+}
+function manageCharactersDialog(target, onSave) {
+  const picked = new Set(target.characterIds || []);
+  const extra = { ...target.extraPlayers || { count: 0, level: 1 } };
+  const body2 = h(
+    "div.manage",
+    store.party.length ? h("div.check-list", [...store.party].sort((a2, b2) => a2.name.localeCompare(b2.name)).map((c2) => h(
+      "label.check-row",
+      h("input", { type: "checkbox", checked: picked.has(c2.id), onchange: (ev) => ev.target.checked ? picked.add(c2.id) : picked.delete(c2.id) }),
+      avatar(c2.avatar, c2.name, "xs"),
+      h("span", c2.name),
+      h("span.muted", `Level ${c2.level}${c2.className ? ` \xB7 ${c2.className}` : ""}${(c2.power ?? 1) !== 1 ? ` \xB7 ${powerText(c2.power)}` : ""}`)
+    ))) : h("p.muted", "No characters in your party yet. Add them in the Party tab, or use generic players below."),
+    h("h4", "Generic players"),
+    h(
+      "div.row-gap",
+      h("label.inline", "Count", h("input", { type: "number", min: 0, max: 20, value: extra.count, oninput: (ev) => {
+        extra.count = Math.max(0, Number(ev.target.value) || 0);
+      } })),
+      h("label.inline", "Level", h("input", { type: "number", min: 1, max: 20, value: extra.level, oninput: (ev) => {
+        extra.level = Math.min(20, Math.max(1, Number(ev.target.value) || 1));
+      } }))
+    ),
+    h("p.hint", `Party: ${partyLabel(encounterLevels(target))} now.`)
+  );
+  modal("Manage characters", body2, [
+    ["Cancel", () => {
+    }],
+    ["Save", () => {
+      target.characterIds = [...picked];
+      target.extraPlayers = extra;
+      onSave();
+    }, "primary"]
+  ]);
+}
+function popMenu(anchor, items) {
+  document.querySelector(".pop-menu")?.remove();
+  const rows = [];
+  for (const it of items) {
+    if (!it) continue;
+    const sep = it === "-" || it?.separator;
+    if (sep) {
+      if (rows.length && rows[rows.length - 1] !== "-") rows.push("-");
+      continue;
+    }
+    rows.push(it);
+  }
+  while (rows[rows.length - 1] === "-") rows.pop();
+  const close2 = () => {
+    menu.remove();
+    document.removeEventListener("mousedown", off);
+    document.removeEventListener("keydown", key3, true);
+  };
+  const menu = h(
+    "div.pop-menu",
+    { role: "menu" },
+    rows.map((it) => {
+      if (it === "-") return h("div.pop-sep", { role: "separator" });
+      if (!Array.isArray(it)) return h("div.pop-group", { role: "presentation" }, it.label);
+      const [label, fn, cls = "", attrs = {}] = it;
+      return h(`button${cls ? "." + cls : ""}`, { role: "menuitem", type: "button", ...attrs, onclick: () => {
+        close2();
+        fn();
+      } }, label);
+    })
+  );
+  document.body.append(menu);
+  placePopover(menu, anchor, { align: "end" });
+  const buttons = () => [...menu.querySelectorAll("button")].filter((b2) => !b2.disabled);
+  function off(e2) {
+    if (!menu.contains(e2.target)) close2();
+  }
+  function key3(e2) {
+    if (!menu.isConnected) {
+      close2();
+      return;
+    }
+    if (e2.key === "Escape") {
+      e2.preventDefault();
+      e2.stopPropagation();
+      close2();
+      if (anchor?.focus && anchor.isConnected) anchor.focus({ preventScroll: true });
+    } else if (e2.key === "Tab") close2();
+    else if ((e2.key === "ArrowDown" || e2.key === "ArrowUp" || e2.key === "Home" || e2.key === "End") && buttons().length) {
+      e2.preventDefault();
+      e2.stopPropagation();
+      const list = buttons(), at2 = list.indexOf(document.activeElement);
+      const to = e2.key === "Home" ? 0 : e2.key === "End" ? list.length - 1 : at2 < 0 ? e2.key === "ArrowDown" ? 0 : list.length - 1 : (at2 + (e2.key === "ArrowDown" ? 1 : -1) + list.length) % list.length;
+      list[to].focus();
+    }
+  }
+  setTimeout(() => {
+    if (menu.isConnected) document.addEventListener("mousedown", off);
+  }, 0);
+  document.addEventListener("keydown", key3, true);
+  if (anchor?.matches?.(":focus-visible")) buttons()[0]?.focus();
+}
+var DIFF_HELP, encounterLevels, groupCr, encounterCrs, runsAsGroup, evaluateEncounter, fmtDate, fmtTime, powerText;
+var init_encounters = __esm({
+  "src/encounters.js"() {
+    init_ui();
+    init_store();
+    init_rules();
+    DIFF_HELP = {
+      Trivial: "Below the lowest threshold: barely a speed bump.",
+      Easy: "Easy (2014): the party should win without real risk.",
+      Medium: "Medium (2014): a scare or two, but no one should die.",
+      Hard: "Hard (2014): could go badly; a character might drop.",
+      Deadly: "Deadly (2014): could kill one or more characters.",
+      Low: "Low (2024): a scary moment or two; the party should win with no casualties, maybe using some healing.",
+      Moderate: "Moderate (2024): without healing and other resources it could go badly; a character might go down.",
+      High: "High (2024): could be lethal for one or more characters; needs smart tactics and some luck."
+    };
+    encounterLevels = (enc2) => encounterParty(enc2).map((p) => p.level);
+    groupCr = (g) => findMonster(g.monsterId)?.challengeRating ?? g.cr ?? "0";
+    encounterCrs = (enc2) => (enc2.groups || []).flatMap((g) => {
+      const m = findMonster(g.monsterId);
+      return Array(g.count).fill(m ? xpItem(m) : g.cr ?? "0");
+    });
+    runsAsGroup = (g) => g.count > 1 && (g.runAsGroup ?? isMinion(findMonster(g.monsterId)));
+    evaluateEncounter = (enc2) => evaluate(encounterCrs(enc2), encounterParty(enc2), enc2.rules);
+    fmtDate = (t) => t ? new Date(t).toLocaleDateString(void 0, { month: "short", day: "numeric", year: "numeric" }) : "";
+    fmtTime = (t) => t ? new Date(t).toLocaleTimeString(void 0, { hour: "numeric", minute: "2-digit" }) : "";
+    powerText = (p) => `\xD7${Number(Number(p).toFixed(2))}`;
+  }
+});
+
 // src/monster-picker.js
 function pickMonster({ title: title2, okText = "Add", count = null, hint = "", onPick }) {
   let chosen = null, query2 = "";
@@ -44114,6 +44470,29 @@ function characterSheet(c2, opts2 = {}) {
     return `<details class="sh-spells"${i < 2 ? " open" : ""}><summary>${esc(lv)} <span class="muted">${esc(s.slots[lv] || "")} \xB7 ${list.length}</span></summary><table class="sh-table"><tbody>${list.map((x) => `<tr><td>${spellLink(x.name)}${x.prepared === "always" ? ' <span class="tag">ALWAYS</span>' : x.prepared ? ' <span class="tag">PREPARED</span>' : ""}</td><td>${/^[+\-]\d/.test(x.saveHit) ? roll2(x.saveHit, bonusExpr(x.saveHit), `${x.name}: spell attack`, who) : esc(x.saveHit)}</td><td>${esc(x.time)}</td><td>${esc(x.range)}</td><td class="sh-notes">${esc(x.duration)}</td></tr>`).join("")}</tbody></table></details>`;
   }).join("");
   const casting = s.casting.map((k) => `<span class="sh-chip">${esc(k.className || "Spellcasting")} \xB7 ${esc(k.ability)} \xB7 DC ${k.saveDC ?? "\u2014"} \xB7 ${roll2(k.attack, bonusExpr(k.attack), "Spell attack", who)}</span>`).join("");
+  const headLine = esc([s.classText, s.species, s.background, s.appearance?.alignment].filter(Boolean).join(" \xB7 "));
+  const passive = `<div class="sh-row sh-small"><span class="sh-label">Passive</span> Perception ${c2.passivePerception ?? s.passives.perception ?? "\u2014"} \xB7 Insight ${s.passives.insight ?? "\u2014"} \xB7 Investigation ${s.passives.investigation ?? "\u2014"}${s.senses ? ` \xB7 ${esc(s.senses)}` : ""}</div>`;
+  const defenses = s.defenses ? `<div class="sh-row sh-small"><span class="sh-label">Defenses</span> ${condify(esc(s.defenses))}</div>` : "";
+  const attackPart = attacks ? `<div class="sh-section">Attacks</div>${attacks}` : "";
+  const spellPart = s.spells.length || s.casting.length ? `<div class="sh-section">Spells</div><div class="sh-row">${casting}</div>${spells}` : "";
+  if (opts2.combat) {
+    const pin = (label, v, cls = "") => `<div class="sb-pin${cls}"><span class="sb-label">${label}</span><span class="sb-pin-v">${v}</span></div>`;
+    const hp = `${opts2.hp ?? "\u2014"} / ${c2.maxHp ?? "\u2014"}${opts2.tempHp ? `<span class="sb-pin-temp"> +${opts2.tempHp}</span>` : ""}`;
+    const saveLine = s.saves.map((x) => `<span class="sh-save${x.proficient ? " prof" : ""}" title="${x.proficient ? "Proficient" : ""}">${x.ability} ${roll2(sign2(x.bonus), `1d20${sign2(x.bonus)}`, `${x.ability} save`, who)}</span>`).join(" ");
+    const hint = ["abilities", "skills", "senses", s.actions ? "actions" : null, s.features ? "features" : null].filter(Boolean).join(" \xB7 ");
+    return h("div.sheet.sheet-combat", { html: `
+      <div class="sb-pinned">${pin("AC", opts2.ac ?? c2.armorClass ?? "\u2014")}${pin("HP", hp)}${pin("Speed", `${c2.speed ?? "\u2014"} ft.`)}${pin("Init", rollButton(sign2(c2.initiativeBonus || 0), `1d20${sign2(c2.initiativeBonus || 0)}`, "Initiative", who))}${s.saves.length ? pin("Saves", saveLine, " full") : ""}</div>
+      ${defenses}${attackPart}${spellPart}
+      <details class="sb-details"><summary><span class="ri ri-chev"></span>Details<span class="sb-details-hint">${hint}</span></summary>
+        <div class="sh-head">${headLine}<span class="sh-imported">${esc(origin)}</span></div>
+        <div class="sh-row sh-small"><span class="sh-label">Prof.</span> ${esc(s.proficiencyBonus)}${s.hitDice ? ` \xB7 Hit dice ${esc(s.hitDice)}` : ""}</div>
+        <div class="sh-abils">${abil}</div>
+        ${passive}
+        <details class="sh-text" open><summary>Skills</summary><div class="sh-skills">${skills}</div></details>
+        ${block("Actions", s.actions)}
+        ${block("Features & traits", s.features)}
+      </details>` });
+  }
   const look = Object.entries(s.appearance || {}).map(([k, v]) => `${k[0].toUpperCase()}${k.slice(1)}: ${v}`).join(" \xB7 ");
   const person = Object.entries(s.personality || {}).map(([k, v]) => `${k[0].toUpperCase()}${k.slice(1)}:
 ${v}`).join("\n\n");
@@ -47927,15 +48306,15 @@ var init_pdf = __esm({
           editorType.updateDefaultParams(type, value);
         }
       }
-      showAllEditors(type, visible, updateButton = false) {
+      showAllEditors(type, visible2, updateButton = false) {
         for (const editor2 of this.#allEditors.values()) {
           if (editor2.editorType === type) {
-            editor2.show(visible);
+            editor2.show(visible2);
           }
         }
         const state2 = this.#showAllStates?.get(AnnotationEditorParamsType.HIGHLIGHT_SHOW_ALL) ?? true;
-        if (state2 !== visible) {
-          this.#dispatchUpdateUI([[AnnotationEditorParamsType.HIGHLIGHT_SHOW_ALL, visible]]);
+        if (state2 !== visible2) {
+          this.#dispatchUpdateUI([[AnnotationEditorParamsType.HIGHLIGHT_SHOW_ALL, visible2]]);
         }
       }
       enableWaiting(mustWait = false) {
@@ -50166,9 +50545,9 @@ var init_pdf = __esm({
           }
         });
       }
-      show(visible = this._isVisible) {
-        this.div.classList.toggle("hidden", !visible);
-        this._isVisible = visible;
+      show(visible2 = this._isVisible) {
+        this.div.classList.toggle("hidden", !visible2);
+        this._isVisible = visible2;
       }
       enable() {
         if (this.div) {
@@ -53564,17 +53943,17 @@ var init_pdf = __esm({
         this.ctx.fillRect(0, 0, 1, 1);
         this.compose();
       }
-      markPoint(tag) {
+      markPoint(tag2) {
       }
-      markPointProps(tag, properties) {
+      markPointProps(tag2, properties) {
       }
-      beginMarkedContent(tag) {
+      beginMarkedContent(tag2) {
         this.markedContentStack.push({
           visible: true
         });
       }
-      beginMarkedContentProps(tag, properties) {
-        if (tag === "OC") {
+      beginMarkedContentProps(tag2, properties) {
+        if (tag2 === "OC") {
           this.markedContentStack.push({
             visible: this.optionalContentConfig.isVisible(properties)
           });
@@ -53802,12 +54181,12 @@ var init_pdf = __esm({
         }
         return true;
       }
-      _setVisible(internal, visible, userSet = false) {
+      _setVisible(internal, visible2, userSet = false) {
         if (internal !== INTERNAL) {
           unreachable("Internal method `_setVisible` called.");
         }
         this.#userSet = userSet;
-        this.#visible = visible;
+        this.#visible = visible2;
       }
     };
     OptionalContentConfig = class {
@@ -53946,13 +54325,13 @@ var init_pdf = __esm({
         warn2(`Unknown group type ${group.type}.`);
         return true;
       }
-      setVisibility(id, visible = true, preserveRB = true) {
+      setVisibility(id, visible2 = true, preserveRB = true) {
         const group = this.#groups.get(id);
         if (!group) {
           warn2(`Optional content group not found: ${id}`);
           return;
         }
-        if (preserveRB && visible && group.rbGroups.length) {
+        if (preserveRB && visible2 && group.rbGroups.length) {
           for (const rbGroup of group.rbGroups) {
             for (const otherId of rbGroup) {
               if (otherId !== id) {
@@ -53961,7 +54340,7 @@ var init_pdf = __esm({
             }
           }
         }
-        group._setVisible(INTERNAL, !!visible, true);
+        group._setVisible(INTERNAL, !!visible2, true);
         this.#cachedGetHash = null;
       }
       setOCGState({
@@ -58188,9 +58567,9 @@ var init_pdf = __esm({
               }
             }
             for (const fields2 of Object.values(this._fieldObjects)) {
-              for (const field of fields2) {
-                if (fieldIds.has(field.id) === include) {
-                  allFields.push(field);
+              for (const field2 of fields2) {
+                if (fieldIds.has(field2.id) === include) {
+                  allFields.push(field2);
                 }
               }
             }
@@ -58201,14 +58580,14 @@ var init_pdf = __esm({
           }
           const storage = this.annotationStorage;
           const allIds = [];
-          for (const field of allFields) {
+          for (const field2 of allFields) {
             const {
               id
-            } = field;
+            } = field2;
             allIds.push(id);
-            switch (field.type) {
+            switch (field2.type) {
               case "text": {
-                const value = field.defaultValue || "";
+                const value = field2.defaultValue || "";
                 storage.setValue(id, {
                   value
                 });
@@ -58216,7 +58595,7 @@ var init_pdf = __esm({
               }
               case "checkbox":
               case "radiobutton": {
-                const value = field.defaultValue === field.exportValues;
+                const value = field2.defaultValue === field2.exportValues;
                 storage.setValue(id, {
                   value
                 });
@@ -58224,7 +58603,7 @@ var init_pdf = __esm({
               }
               case "combobox":
               case "listbox": {
-                const value = field.defaultValue || "";
+                const value = field2.defaultValue || "";
                 storage.setValue(id, {
                   value
                 });
@@ -59220,15 +59599,15 @@ var init_pdf = __esm({
             popup.style.backgroundColor = Util.makeHexColor(...this.#color.map((c2) => Math.floor(BACKGROUND_ENLIGHT * (255 - c2) + c2)));
           }
         }
-        const header2 = document.createElement("span");
-        header2.className = "header";
+        const header = document.createElement("span");
+        header.className = "header";
         const title2 = document.createElement("h1");
-        header2.append(title2);
+        header.append(title2);
         ({
           dir: title2.dir,
           str: title2.textContent
         } = this.#titleObj);
-        popup.append(header2);
+        popup.append(header);
         if (this.#dateObj) {
           const modificationDate = document.createElement("span");
           modificationDate.classList.add("popupDate");
@@ -59236,7 +59615,7 @@ var init_pdf = __esm({
           modificationDate.setAttribute("data-l10n-args", JSON.stringify({
             dateObj: this.#dateObj.valueOf()
           }));
-          header2.append(modificationDate);
+          header.append(modificationDate);
         }
         const html = this.#html;
         if (html) {
@@ -62086,17 +62465,17 @@ var init_pdf = __esm({
       get _mustFixPosition() {
         return !this.#isFreeHighlight;
       }
-      show(visible = this._isVisible) {
-        super.show(visible);
+      show(visible2 = this._isVisible) {
+        super.show(visible2);
         if (this.parent) {
           this.parent.drawLayer.updateProperties(this.#id, {
             rootClass: {
-              hidden: !visible
+              hidden: !visible2
             }
           });
           this.parent.drawLayer.updateProperties(this.#outlineId, {
             rootClass: {
-              hidden: !visible
+              hidden: !visible2
             }
           });
         }
@@ -65418,147 +65797,6 @@ var init_pdf = __esm({
   }
 });
 
-// src/encounters.js
-function rulesDefault() {
-  try {
-    return localStorage.getItem("encounterRules") || "2024";
-  } catch {
-    return "2024";
-  }
-}
-function setRulesDefault(rules) {
-  try {
-    localStorage.setItem("encounterRules", rules);
-  } catch {
-  }
-}
-function newEncounter() {
-  return { id: newId("encounter"), name: "New Encounter", rules: rulesDefault(), characterIds: store.party.map((c2) => c2.id), extraPlayers: { count: 0, level: 1 }, groups: [], summary: "", combat: null };
-}
-function encounterParty(enc2) {
-  const chars = (enc2.characterIds || []).map(findCharacter).filter(Boolean);
-  const extra = enc2.extraPlayers?.count > 0 ? Array(enc2.extraPlayers.count).fill({ level: Number(enc2.extraPlayers.level) || 1, power: 1 }) : [];
-  return [...chars.map((c2) => ({ level: Number(c2.level) || 1, power: clampPower(c2.power ?? 1) })), ...extra];
-}
-function partyPower(enc2) {
-  const p = encounterParty(enc2);
-  return p.length ? p.reduce((n, x) => n + x.power, 0) / p.length : 1;
-}
-function difficultyClass(name) {
-  return `diff-${String(name).toLowerCase()}`;
-}
-function dots(rank, max) {
-  return h(`span.dots.r${rank}`, { title: "" }, Array.from({ length: max }, (_, i) => h("span.dot" + (i < rank ? ".on" : ""))));
-}
-function encounterTable(opts2) {
-  const q = (opts2.query || "").toLowerCase();
-  const list = store.encounters.filter((e2) => (!q || e2.name.toLowerCase().includes(q)) && (!opts2.only || opts2.only(e2))).sort((a2, b2) => a2.name.localeCompare(b2.name, void 0, { numeric: true }));
-  if (!list.length) return h("div.empty", store.encounters.length ? "No encounters match." : "No encounters yet. Click Create New to build one.");
-  return h(
-    "div.enc-table",
-    h("div.enc-row.enc-headrow", h("div", "Name"), h("div", "Created"), h("div", "Rules"), h("div", "Difficulty"), h("div", "Party"), h("div", "Last saved"), h("div")),
-    list.map((e2) => {
-      const r = evaluateEncounter(e2);
-      return h(
-        "div.enc-row",
-        h("button.enc-name", { onclick: () => opts2.onOpen(e2) }, e2.name || "Untitled"),
-        h("div", fmtDate(e2.created)),
-        h("div.muted", e2.rules === "2024" ? "2024" : "2014"),
-        h(`div.${difficultyClass(r.difficulty)}`, r.difficulty),
-        h("div", partyLabel(encounterLevels(e2))),
-        h("div.when", fmtTime(e2.updated), h("br"), fmtDate(e2.updated)),
-        h(
-          "div.enc-actions",
-          h("button.outline", { onclick: () => opts2.onRun(e2) }, e2.combat ? "Resume" : "Run"),
-          opts2.menu ? h("button.icon-btn.kebab", { title: "More", onclick: (ev) => popMenu(ev.currentTarget, opts2.menu(e2)) }, "\u22EE") : null
-        )
-      );
-    })
-  );
-}
-function manageCharactersDialog(target, onSave) {
-  const picked = new Set(target.characterIds || []);
-  const extra = { ...target.extraPlayers || { count: 0, level: 1 } };
-  const body2 = h(
-    "div.manage",
-    store.party.length ? h("div.check-list", [...store.party].sort((a2, b2) => a2.name.localeCompare(b2.name)).map((c2) => h(
-      "label.check-row",
-      h("input", { type: "checkbox", checked: picked.has(c2.id), onchange: (ev) => ev.target.checked ? picked.add(c2.id) : picked.delete(c2.id) }),
-      avatar(c2.avatar, c2.name, "xs"),
-      h("span", c2.name),
-      h("span.muted", `Level ${c2.level}${c2.className ? ` \xB7 ${c2.className}` : ""}${(c2.power ?? 1) !== 1 ? ` \xB7 ${powerText(c2.power)}` : ""}`)
-    ))) : h("p.muted", "No characters in your party yet. Add them in the Party tab, or use generic players below."),
-    h("h4", "Generic players"),
-    h(
-      "div.row-gap",
-      h("label.inline", "Count", h("input", { type: "number", min: 0, max: 20, value: extra.count, oninput: (ev) => {
-        extra.count = Math.max(0, Number(ev.target.value) || 0);
-      } })),
-      h("label.inline", "Level", h("input", { type: "number", min: 1, max: 20, value: extra.level, oninput: (ev) => {
-        extra.level = Math.min(20, Math.max(1, Number(ev.target.value) || 1));
-      } }))
-    ),
-    h("p.hint", `Party: ${partyLabel(encounterLevels(target))} now.`)
-  );
-  modal("Manage characters", body2, [
-    ["Cancel", () => {
-    }],
-    ["Save", () => {
-      target.characterIds = [...picked];
-      target.extraPlayers = extra;
-      onSave();
-    }, "primary"]
-  ]);
-}
-function popMenu(anchor, items) {
-  document.querySelector(".pop-menu")?.remove();
-  const r = anchor.getBoundingClientRect();
-  const menu = h(
-    "div.pop-menu",
-    { style: `top:${r.bottom + 4}px;left:${Math.max(8, r.right - 180)}px` },
-    items.map(([label, fn, cls = "", attrs = {}]) => h(`button${cls ? "." + cls : ""}`, { ...attrs, onclick: () => {
-      menu.remove();
-      fn();
-    } }, label))
-  );
-  document.body.append(menu);
-  setTimeout(() => document.addEventListener("mousedown", function off(e2) {
-    if (!menu.contains(e2.target)) {
-      menu.remove();
-      document.removeEventListener("mousedown", off);
-    }
-  }), 0);
-}
-var DIFF_HELP, encounterLevels, groupCr, encounterCrs, runsAsGroup, evaluateEncounter, fmtDate, fmtTime, powerText;
-var init_encounters = __esm({
-  "src/encounters.js"() {
-    init_ui();
-    init_store();
-    init_rules();
-    DIFF_HELP = {
-      Trivial: "Below the lowest threshold: barely a speed bump.",
-      Easy: "Easy (2014): the party should win without real risk.",
-      Medium: "Medium (2014): a scare or two, but no one should die.",
-      Hard: "Hard (2014): could go badly; a character might drop.",
-      Deadly: "Deadly (2014): could kill one or more characters.",
-      Low: "Low (2024): a scary moment or two; the party should win with no casualties, maybe using some healing.",
-      Moderate: "Moderate (2024): without healing and other resources it could go badly; a character might go down.",
-      High: "High (2024): could be lethal for one or more characters; needs smart tactics and some luck."
-    };
-    encounterLevels = (enc2) => encounterParty(enc2).map((p) => p.level);
-    groupCr = (g) => findMonster(g.monsterId)?.challengeRating ?? g.cr ?? "0";
-    encounterCrs = (enc2) => (enc2.groups || []).flatMap((g) => {
-      const m = findMonster(g.monsterId);
-      return Array(g.count).fill(m ? xpItem(m) : g.cr ?? "0");
-    });
-    runsAsGroup = (g) => g.count > 1 && (g.runAsGroup ?? isMinion(findMonster(g.monsterId)));
-    evaluateEncounter = (enc2) => evaluate(encounterCrs(enc2), encounterParty(enc2), enc2.rules);
-    fmtDate = (t) => t ? new Date(t).toLocaleDateString(void 0, { month: "short", day: "numeric", year: "numeric" }) : "";
-    fmtTime = (t) => t ? new Date(t).toLocaleTimeString(void 0, { hour: "numeric", minute: "2-digit" }) : "";
-    powerText = (p) => `\xD7${Number(Number(p).toFixed(2))}`;
-  }
-});
-
 // src/loot-dialog.js
 function lootOf(m) {
   const o = !m || isHomebrew(m) ? null : store.loot.find((r) => r.id === MONSTER_LOOT_ID)?.monsters?.[m.id];
@@ -65862,14 +66100,16 @@ var owlbear_settings_exports = {};
 __export(owlbear_settings_exports, {
   OWLBEAR_SWITCHES: () => OWLBEAR_SWITCHES,
   PLAYER_CONDITION_CHOICES: () => PLAYER_CONDITION_CHOICES,
+  TURN_DIE_CHOICES: () => TURN_DIE_CHOICES,
   owlbearLinked: () => owlbearLinked,
   owlbearSettings: () => owlbearSettings,
   playerConditions: () => playerConditions,
   registerOwlbearSettings: () => registerOwlbearSettings,
   setOwlbearSettings: () => setOwlbearSettings,
-  switchOn: () => switchOn
+  switchOn: () => switchOn,
+  turnDieStyle: () => turnDieStyle
 });
-var link2, registerOwlbearSettings, owlbearLinked, owlbearSettings, setOwlbearSettings, OWLBEAR_SWITCHES, switchOn, PLAYER_CONDITION_CHOICES, playerConditions;
+var link2, registerOwlbearSettings, owlbearLinked, owlbearSettings, setOwlbearSettings, OWLBEAR_SWITCHES, switchOn, TURN_DIE_CHOICES, turnDieStyle, PLAYER_CONDITION_CHOICES, playerConditions;
 var init_owlbear_settings = __esm({
   "src/owlbear-settings.js"() {
     link2 = null;
@@ -65892,6 +66132,8 @@ var init_owlbear_settings = __esm({
       const s = OWLBEAR_SWITCHES.find((x) => x[0] === key3);
       return settings3[key3] ?? s?.[2] ?? false;
     };
+    TURN_DIE_CHOICES = [["choose", "Players choose (spinning unless they pick still)"], ["still", "Still for everyone (a glowing picture)"]];
+    turnDieStyle = (settings3) => settings3?.turnDieStyle === "still" ? "still" : "choose";
     PLAYER_CONDITION_CHOICES = [["allow", "Allow"], ["ask", "Ask me first"], ["off", "Off"]];
     playerConditions = (settings3) => PLAYER_CONDITION_CHOICES.some(([k]) => k === settings3?.playerConditions) ? settings3.playerConditions : "allow";
   }
@@ -65935,8 +66177,8 @@ function mountRunner(root, navigate) {
     pickRow(row2);
   }, true);
   onChange((kind2) => {
+    if (kind2 === "all" && enc) enc = store.encounters.find((e2) => e2.id === enc.id) || null;
     if (el10.hidden) return;
-    if (kind2 === "all") enc = enc && store.encounters.find((e2) => e2.id === enc.id);
     if (!enc) render4();
   });
 }
@@ -65970,163 +66212,458 @@ function runnerCommand(cmd) {
   return true;
 }
 function render4() {
+  el10.classList.toggle("run-fight", !!enc);
+  el10.classList.toggle("run-setup", enc?.combat.phase === "setup");
   if (!enc) return renderPicker();
   if (enc.combat.phase === "setup") renderSetup();
   else renderTracker();
 }
 function renderPicker() {
+  pick4 = null;
   const party = activeParty();
-  const fights = store.encounters.some((e2) => e2.combat);
+  const fights = store.encounters.filter((e2) => e2.combat);
+  const lead = fights.find((e2) => e2.id === live) || fights[0];
+  const comps = party.reduce((n, ch) => n + (ch.companions || []).length, 0);
+  const start2 = h(`button.big${lead || !store.party.length || !store.encounters.length ? "" : ".primary"}`, { type: "button", title: "Pick an encounter to run (in the list beside the party)", onclick: () => {
+    const f = el10.querySelector("#run-enc-find");
+    f?.scrollIntoView({ block: "nearest" });
+    f?.focus();
+  } }, "Start an encounter\u2026");
   fill(
     el10,
-    h("div.page-head", h("h1", "Run Encounter"), h("div.page-sub", "Your active party, and any fights in progress. Pick an encounter to run from the Encounters tab.")),
+    pageHeader({ title: "Run", sub: "Your active party, ready for the next fight.", actions: [lead ? resumeBox(lead) : null, start2] }),
     h(
       "div.run-home",
       h(
-        "div.card.party-panel",
+        "section.card.party-panel",
         h(
-          "div.tracker-head",
+          "div.list-head.party-head",
           h("h2", "Active party"),
-          h(
-            "div.row-gap",
-            h("button.dark", { onclick: partyUndoLast, disabled: !partyUndo.length, title: "Undo the last change to the party" }, "Undo"),
-            h("button.outline", { onclick: chooseParty }, "Choose characters")
-          )
+          party.length ? h("span.t-hint", `${party.length} character${party.length === 1 ? "" : "s"}${comps ? ` \xB7 ${comps} companion${comps === 1 ? "" : "s"}` : ""}`) : null,
+          h("button.icon-btn.info-btn", {
+            type: "button",
+            title: "About the active party",
+            "aria-label": "About the active party",
+            "aria-expanded": "false",
+            onclick: (e2) => infoPop(e2.currentTarget, PARTY_HELP + (linker ? "\n\nRight-click a character (or use its \u22EE) to link its token in Owlbear, or to hide it from the players." : ""), { title: "What the active party is", align: "start" })
+          }, h("span.ri.ri-info")),
+          h("div.spacer"),
+          h("button.small", { type: "button", onclick: partyUndoLast, disabled: !partyUndo.length, title: "Undo the last change to the party (Ctrl+Z)" }, h("span.ri.ri-undo"), "Undo", h("span.key", "Ctrl Z")),
+          h("button.small", { type: "button", onclick: chooseParty }, "Choose characters\u2026")
         ),
-        party.length ? h("div.party-list", party.flatMap((ch) => [partyCard(ch), ...(ch.companions || []).map((comp) => companionCard(ch, comp))])) : h("div.empty", store.party.length ? "No one is in the active party yet. Choose characters to track their HP and conditions between fights." : "Add your characters in the Party tab first."),
-        linker && party.length ? h("div.party-tools", h("button.outline", { onclick: loadTokens, title: "Puts each character's last linked token on the open Owlbear scene, in the middle of your view" }, "Load tokens into scene")) : null,
-        party.length ? h("div.hint", `Their HP, conditions and linked token carry into every encounter you run, and back out again. Companions and summons (added in the Party tab) join them when In play.${linker ? " Right-click a character to link its token in Owlbear, or to hide it from the players." : ""}`) : null
+        party.length ? partyList(party) : store.party.length ? h("div.empty", "No one is in the active party yet. Choose characters to track their HP and conditions between fights.") : h(
+          "div.next-step.run-first",
+          h("span", "Add your characters first. They show here, ready for every fight."),
+          h("button.primary", { type: "button", onclick: () => go7("party") }, "Go to Party")
+        ),
+        linker && party.length ? h("div.party-tools", h("button.small", { type: "button", onclick: loadTokens, title: "Puts each character's last linked token on the open Owlbear scene, in the middle of your view" }, "Load tokens into scene")) : null
       ),
-      h(
-        "div.run-encounters",
-        h("div.tracker-head.bare", h("h2", "Fights in progress"), h("button.primary", { onclick: () => go7("builder") }, "Choose an encounter")),
-        fights ? h("div.enc-table-wrap", encounterTable({ only: (e2) => e2.combat, onOpen: (e2) => go7("builder", e2.id), onRun: (e2) => showRunner(e2.id) })) : h("div.empty", "No fights in progress.")
-      )
+      h("div.run-aside", fightsCard(fights), encounterPicker(), party.length ? glanceCard(party) : null)
     )
   );
 }
-function numberPop(anchor, { title: title2, hint, value = "", min = 0, placeholder = "Amount", onEnter }) {
-  closePop();
-  const input = h("input.hp-input", { type: "number", min: min ?? void 0, value, placeholder: value === "" ? placeholder : "" });
-  const box = h("div.pop-menu.num-pop", h("div.num-pop-title", title2), input, hint ? h("div.hint", hint) : null);
-  const r = anchor.getBoundingClientRect();
-  document.body.append(box);
-  box.style.left = `${Math.min(window.innerWidth - box.offsetWidth - 8, Math.max(8, r.right - box.offsetWidth))}px`;
-  box.style.top = `${r.bottom + box.offsetHeight + 8 > window.innerHeight ? Math.max(8, r.top - box.offsetHeight - 4) : r.bottom + 4}px`;
-  const away = (e2) => {
-    if (!box.contains(e2.target)) closePop();
+function resumeBox(e2) {
+  const s = e2.combat;
+  return h(
+    "div.resume-box",
+    h(
+      "div.rb-text",
+      h("span.t-label", s.phase === "setup" ? "Fight being set up" : "Fight in progress"),
+      h("span.rb-line", h("b", e2.name), h("span.t-hint", ` \xB7 ${s.phase === "setup" ? "Setting up" : `Round ${s.round}`} \xB7 ${s.combatants.length} combatants`))
+    ),
+    h("button.primary", { type: "button", onclick: () => showRunner(e2.id) }, h("span.ri.ri-play"), "Resume")
+  );
+}
+function fightsCard(fights) {
+  const row2 = (e2) => {
+    const s = e2.combat, r = evaluateEncounter(e2);
+    const cs = s.combatants;
+    const up = cs.filter((c2) => !isOut(c2)).length;
+    const downs = cs.filter((c2) => c2.kind === "pc" && c2.hp != null && c2.hp <= 0).map((c2) => c2.name);
+    const conc = cs.filter((c2) => c2.conditions?.includes("Concentrating")).length;
+    const hid = cs.filter((c2) => c2.hidden).length;
+    return h(
+      "div.fight-card",
+      h("b.fc-name", e2.name),
+      h("div.t-hint", `${s.phase === "setup" ? "Setting up" : `Round ${s.round}`} \xB7 ${e2.rules === "2024" ? "2024" : "2014"} rules \xB7 `, h(`span.${difficultyClass(r.difficulty)}`, r.difficulty), ` \xB7 ${r.total.toLocaleString()} XP`),
+      s.phase === "active" ? h(
+        "div.fc-counts",
+        h("span", `${up} standing`),
+        downs.map((n) => h("span.dn", `${n} down`)),
+        conc ? h("span", `${conc} concentrating`) : null,
+        hid ? h("span", `${hid} hidden`) : null
+      ) : null,
+      h(
+        "div.row-gap",
+        h("button.small", { type: "button", onclick: () => showRunner(e2.id) }, h("span.ri.ri-play"), "Resume"),
+        h("button.small", { type: "button", onclick: () => go7("builder", e2.id) }, "Edit encounter")
+      )
+    );
   };
-  setTimeout(() => document.addEventListener("mousedown", away), 0);
-  closePop = () => {
+  return h(
+    "section.card.aside-card",
+    h("div.list-head", h("h2", "Fights in progress"), fights.length ? h("span.t-hint", String(fights.length)) : null),
+    fights.length ? h("div.fight-cards", fights.map(row2)) : h("div.t-hint.aside-empty", "No fights in progress.")
+  );
+}
+function encounterPicker() {
+  const list = h("div.enc-pick-list");
+  const input = h("input.pop-find#run-enc-find", { type: "search", placeholder: "Search encounters\u2026", "aria-label": "Search encounters", autocomplete: "off", oninput: () => draw2() });
+  const monsters = (e2) => (e2.groups || []).reduce((n, g) => n + (g.count || 0), 0);
+  const row2 = (e2) => {
+    const r = evaluateEncounter(e2), n = monsters(e2);
+    return h(
+      "div.enc-pick",
+      h(
+        "div.ep-text",
+        h("b", e2.name || "Untitled"),
+        h("span.t-hint", h(`span.${difficultyClass(r.difficulty)}`, r.difficulty), ` \xB7 ${r.total.toLocaleString()} XP \xB7 ${e2.combat ? "in progress" : `${n} monster${n === 1 ? "" : "s"}`}`)
+      ),
+      h("button.small", { type: "button", onclick: () => showRunner(e2.id) }, e2.combat ? "Resume" : "Run")
+    );
+  };
+  const draw2 = () => {
+    const q = input.value.trim().toLowerCase();
+    const found = store.encounters.filter((e2) => !q || (e2.name || "").toLowerCase().includes(q)).sort((a2, b2) => !!b2.combat - !!a2.combat || (b2.updated || 0) - (a2.updated || 0));
+    fill(list, found.length ? found.map(row2) : h("div.t-hint.aside-empty", store.encounters.length ? "No encounters match." : "No encounters yet. Build one in the Encounters tab."));
+  };
+  draw2();
+  return h(
+    "section.card.aside-card",
+    h("div.list-head", h("h2", "Start an encounter"), h("div.spacer"), h("button.link.small-link", { type: "button", onclick: () => go7("builder"), title: "Open the Encounters tab" }, "All encounters")),
+    h("div.enc-pick-find", input),
+    list
+  );
+}
+function glanceCard(party) {
+  const cs = party.map(partyCombatant);
+  const pps = party.filter((ch) => ch.passivePerception != null);
+  const top = pps.length ? Math.max(...pps.map((ch) => ch.passivePerception)) : null;
+  const linked2 = cs.filter((c2) => tokensOf(c2).length).length;
+  const hp = cs.reduce((n, c2) => n + (c2.hp ?? 0), 0), max = cs.reduce((n, c2) => n + (c2.maxHp ?? 0), 0);
+  const line = (label, value) => h("div.glance-row", h("span", label), h("b", value));
+  return h(
+    "section.card.aside-card",
+    h("div.list-head", h("h2", "Party at a glance")),
+    h(
+      "div.glance",
+      top != null ? line("Highest passive Perception", `${pps.filter((ch) => ch.passivePerception === top).map((ch) => ch.name).join(" \xB7 ")} ${top}`) : null,
+      linker ? line("Tokens linked in Owlbear", `${linked2} of ${party.length}`) : null,
+      line("Hit points", `${hp} / ${max}`)
+    )
+  );
+}
+function partyList(party) {
+  const tokens = !!linker, play = party.some((ch) => ch.companions?.length);
+  const cols = h(
+    "div.turn-cols.party-cols",
+    { "aria-hidden": "true" },
+    h("span", "Character"),
+    h("span.pr-ac-col", "AC"),
+    h("span.pr-pp-col", "PP"),
+    h("span.pr-speed-col", "Speed"),
+    h("span", "Hit points"),
+    tokens || play ? h("span.pr-tok-h", tokens ? "Owlbear token" : "") : null,
+    h("span")
+  );
+  return h(
+    "div.party-list" + (tokens || play ? ".tok" : ""),
+    cols,
+    party.flatMap((ch) => [partyRow(ch), concStrip("party", partyCombatant(ch)), ...(ch.companions || []).map((comp) => companionRow(ch, comp))])
+  );
+}
+function rowRect(x) {
+  if (!x?.isConnected) return null;
+  const r = x.getBoundingClientRect(), row2 = x.closest(".turn-row, .party-card")?.getBoundingClientRect() || r;
+  return { left: r.left, right: r.right, top: Math.min(r.top, row2.top), bottom: Math.max(r.bottom, row2.bottom) };
+}
+function runPop(anchor, body2, { cls = "", align = "end", keep: keep2 = () => false, onClose = null, label = "" } = {}) {
+  closePop("replaced");
+  const mark2 = anchor instanceof Element ? anchor : null;
+  const at2 = () => mark2 ? rowRect(mark2) : anchor;
+  const box = h("div.run-pop" + cls, { role: "dialog", "aria-label": label || null }, body2);
+  document.body.append(box);
+  const place = () => {
+    const a2 = at2();
+    if (a2) placePopover(box, a2, { align });
+  };
+  place();
+  mark2?.classList.add("pop-open");
+  let open3 = true;
+  const away = (e2) => {
+    if (box.contains(e2.target) || e2.target.closest?.(".cond-tip")) return;
+    if (!keep2()) return close2("cancel");
+    box.classList.remove("nudge");
+    void box.offsetWidth;
+    box.classList.add("nudge");
+  };
+  const key3 = (e2) => {
+    if (e2.key !== "Escape" || !box.isConnected) return;
+    e2.preventDefault();
+    e2.stopPropagation();
+    close2("cancel");
+    if (mark2?.isConnected) mark2.focus({ preventScroll: true });
+  };
+  const moved = (e2) => {
+    if (!box.contains(e2.target)) place();
+  };
+  function close2(reason = "cancel") {
+    if (!open3) return;
+    open3 = false;
     box.remove();
-    document.removeEventListener("mousedown", away);
+    mark2?.classList.remove("pop-open");
+    document.removeEventListener("mousedown", away, true);
+    document.removeEventListener("keydown", key3, true);
+    window.removeEventListener("resize", place);
+    document.removeEventListener("scroll", moved, true);
     closePop = () => {
     };
-  };
+    onClose?.(reason);
+  }
+  closePop = close2;
+  setTimeout(() => {
+    if (open3) document.addEventListener("mousedown", away, true);
+  }, 0);
+  document.addEventListener("keydown", key3, true);
+  window.addEventListener("resize", place);
+  document.addEventListener("scroll", moved, true);
+  return { box, close: close2, place };
+}
+function numberPop(anchor, { title: title2, hint, value = "", min = 0, placeholder = "Amount", onEnter }) {
+  const input = h("input.pop-amount", { type: "number", min: min ?? void 0, value, placeholder: value === "" ? placeholder : "" });
+  const p = runPop(
+    anchor,
+    [h("div.pop-head", h("b.pop-title", title2), popX((r) => p.close(r))), input, hint ? h("div.t-hint", hint) : null],
+    { cls: ".num-pop", keep: () => input.value !== "" && input.value !== String(value) }
+  );
   input.addEventListener("keydown", (e2) => {
-    if (e2.key === "Escape") {
-      e2.stopPropagation();
-      closePop();
-    }
     if (e2.key !== "Enter") return;
     e2.preventDefault();
     const n = Number(input.value);
     if (input.value === "" && value === "") return;
-    closePop();
+    p.close("done");
     onEnter(Number.isFinite(n) ? n : 0);
   });
   input.focus();
   input.select();
 }
-function findPop(anchor, names, onPick, { placeholder = "Search", none = "Nothing by that name.", icon = null } = {}) {
-  closePop();
-  const input = h("input.spell-find", { type: "text", placeholder, autocomplete: "off", spellcheck: false });
-  const list = h("div.spell-list");
-  const box = h("div.pop-menu.spell-pop", input, list);
-  let shown4 = [], at2 = 0;
-  const take = (name) => {
-    if (!name) return;
-    closePop();
-    onPick(name);
-  };
+function searchList(names, onPick, { placeholder = "Search", none = "Nothing by that name.", icon: icon2 = null } = {}) {
+  const input = h("input.pop-find", { type: "text", placeholder, autocomplete: "off", spellcheck: false });
+  const list = h("div.pop-list", { role: "listbox" });
+  let shown4 = [], at2 = -1;
   const show3 = () => {
     shown4 = matchSpells(names, input.value);
-    at2 = Math.min(at2, Math.max(0, shown4.length - 1));
-    list.replaceChildren(...shown4.length ? shown4.map((name, i) => h(`button${i === at2 ? ".on" : ""}`, { onclick: () => take(name), ...icon ? { dataset: { cond: name } } : {} }, icon ? icon(name) : null, name)) : [h("div.hint", none)]);
+    at2 = Math.min(at2, shown4.length - 1);
+    list.replaceChildren(...shown4.length ? shown4.map((name, i) => h(`button${i === at2 ? ".on" : ""}`, { type: "button", role: "option", onclick: () => onPick(name), ...icon2 ? { dataset: { cond: name } } : {} }, icon2 ? icon2(name) : null, name)) : [h("div.t-hint", none)]);
     list.querySelector(".on")?.scrollIntoView({ block: "nearest" });
   };
   show3();
-  const r = anchor.getBoundingClientRect();
-  document.body.append(box);
-  box.style.left = `${Math.min(window.innerWidth - box.offsetWidth - 8, Math.max(8, r.left))}px`;
-  box.style.top = `${r.bottom + box.offsetHeight + 8 > window.innerHeight ? Math.max(8, r.top - box.offsetHeight - 4) : r.bottom + 4}px`;
-  const away = (e2) => {
-    if (!box.contains(e2.target)) closePop();
-  };
-  setTimeout(() => document.addEventListener("mousedown", away), 0);
-  closePop = () => {
-    box.remove();
-    document.removeEventListener("mousedown", away);
-    closePop = () => {
-    };
-  };
   input.addEventListener("input", () => {
-    at2 = 0;
+    at2 = input.value.trim() ? 0 : -1;
     show3();
   });
   input.addEventListener("keydown", (e2) => {
-    if (e2.key === "Escape") {
-      e2.stopPropagation();
-      closePop();
-    } else if (e2.key === "Enter") {
+    if (e2.key === "Enter") {
       e2.preventDefault();
-      take(shown4[at2]);
+      if (at2 >= 0 && shown4[at2]) onPick(shown4[at2]);
     } else if (e2.key === "ArrowDown" || e2.key === "ArrowUp") {
       e2.preventDefault();
-      if (shown4.length) at2 = (at2 + (e2.key === "ArrowDown" ? 1 : -1) + shown4.length) % shown4.length;
+      const down3 = e2.key === "ArrowDown";
+      if (shown4.length) at2 = at2 < 0 ? down3 ? 0 : shown4.length - 1 : (at2 + (down3 ? 1 : -1) + shown4.length) % shown4.length;
       show3();
     }
   });
+  return { input, list };
+}
+function findPop(anchor, names, onPick, opts2 = {}) {
+  let p = null;
+  const { input, list } = searchList(names, (name) => {
+    p.close("done");
+    onPick(name);
+  }, opts2);
+  p = runPop(anchor, [input, list], { cls: ".find-pop", align: "start" });
   input.focus();
 }
-function condChips(c2, { add: add2, remove: remove2, timed = false, setRounds, setHeight }) {
-  const left = (q) => c2.timers?.[q]?.left;
+function condChips(c2, opts2, extra = null) {
+  const { skip = [] } = opts2;
+  const spells = new Set(CREATURE_SPELLS);
   return h(
     "div.conds",
-    c2.conditions.map((cond) => h("button.cond", {
-      title: `Click to remove.${timed ? " Right-click to set its rounds." : ""}${left(cond) ? ` ${left(cond)} round${left(cond) === 1 ? "" : "s"} left.` : ""}`,
-      dataset: { cond },
-      onclick: (e2) => {
-        e2.stopPropagation();
-        remove2(cond);
-      },
-      oncontextmenu: timed ? (e2) => {
-        e2.preventDefault();
-        e2.stopPropagation();
-        roundsPop(e2.currentTarget, cond, left(cond) ?? 0, (n) => setRounds(cond, n));
-      } : null
-    }, condIcon(cond), cond, left(cond) ? h("span.cond-left", left(cond)) : null, " \xD7")),
+    c2.conditions.filter((q) => !skip.includes(q)).map((cond) => condChip(c2, cond, { ...opts2, spell: spells.has(cond) })),
     // shown by HP, not set by hand: the skull for a monster at 0 HP, Unconscious for a player at 0 HP
     rowMarks(c2, bloodiedAt()).filter((q) => !c2.conditions.includes(q)).map((q) => h("span.cond.auto", { title: q === "Dead" ? "At 0 HP. Healing it above 0 removes this." : q === BLOODIED ? `At ${bloodiedAt()}% of its hit points or fewer. Healing it above that removes this.` : "At 0 HP: unconscious until healed.", dataset: { cond: q } }, condIcon(q), q)),
-    isOut(c2) ? null : h("button.cond.add", { title: "Add a condition", onclick: (e2) => {
+    // the height: a chip once set (click to change it, 0 removes it)
+    opts2.setHeight && !isOut(c2) && c2.height ? h("button.cond.height", { title: `${c2.height < 0 ? "Below" : "Above"} the ground; shown on their linked tokens. Click to change it (0 removes it).`, onclick: (e2) => {
       e2.stopPropagation();
-      const anchor = e2.currentTarget;
-      const names = [.../* @__PURE__ */ new Set([...conditionNames(), BLOODIED, "Concentrating", "Dodging"])].filter((q) => !rowMarks(c2, bloodiedAt()).includes(q) && !c2.conditions.includes(q));
-      findPop(anchor, names, (q) => timed ? roundsPop(anchor, q, 0, (n) => add2(q, n)) : add2(q), { placeholder: "Search conditions", none: "No condition by that name.", icon: condIcon });
-    } }, "+ Condition"),
-    isOut(c2) ? null : h("button.cond.add", { title: "Add a spell that stays in effect. It plays on their linked token until you remove it.", onclick: (e2) => {
-      e2.stopPropagation();
-      spellPop(e2.currentTarget, c2.conditions, (q) => add2(q, 0));
-    } }, "+ Spell"),
-    // the height: a chip once set (click to change it, 0 removes it), else + Height
-    !setHeight || isOut(c2) ? null : c2.height ? h("button.cond.height", { title: `${c2.height < 0 ? "Below" : "Above"} the ground; shown on their linked tokens. Click to change it (0 removes it).`, onclick: (e2) => {
-      e2.stopPropagation();
-      heightPop(e2.currentTarget, c2.height, setHeight);
-    } }, heightText(c2.height)) : h("button.cond.add", { title: "Set how high it is (flying), or how deep. It shows on their linked tokens.", onclick: (e2) => {
-      e2.stopPropagation();
-      heightPop(e2.currentTarget, 0, setHeight);
-    } }, "+ Height")
+      addPop(e2.currentTarget, c2, opts2, "height");
+    } }, heightText(c2.height)) : null,
+    extra
   );
+}
+function condChip(c2, cond, opts2) {
+  const { remove: remove2, timed, setRounds, spell } = opts2;
+  const left = c2.timers?.[cond]?.left;
+  return h("button.cond" + (spell ? ".spell" : ""), {
+    title: `Click for ${timed ? "its rounds or " : ""}to remove it; \xD7 removes it.${timed ? " Right-click to set its rounds." : ""}${left ? ` ${left} round${left === 1 ? "" : "s"} left.` : ""}`,
+    dataset: { cond },
+    onclick: (e2) => {
+      e2.stopPropagation();
+      if (e2.target.closest(".cond-x")) remove2(cond);
+      else chipMenu(e2.currentTarget, c2, cond, opts2);
+    },
+    oncontextmenu: timed ? (e2) => {
+      e2.preventDefault();
+      e2.stopPropagation();
+      roundsPop(e2.currentTarget, cond, left ?? 0, (n) => setRounds(cond, n));
+    } : null
+  }, spell ? h("span.ri.ri-spark") : condIcon(cond), cond, left ? h("span.cond-left", left) : null, h("span.cond-x", { "aria-hidden": "true" }, "\xD7"));
+}
+function chipMenu(chip, c2, cond, { remove: remove2, timed, setRounds }) {
+  const left = c2.timers?.[cond]?.left;
+  const conc = cond === "Concentrating";
+  const rounds = timed ? h("input.pop-num", { type: "number", min: 0, value: left ?? "", placeholder: "\u2014", "aria-label": "Rounds" }) : null;
+  const setR = () => {
+    p.close("done");
+    setRounds(cond, Number(rounds.value) || 0);
+  };
+  const p = runPop(chip, [
+    h("div.pop-head", conc ? h("span.ri.ri-ring.conc-ring") : condIcon(cond), h("b.pop-title", { dataset: { cond } }, cond), h("span.t-hint.pop-who", c2.name), popX((r) => p.close(r))),
+    timed ? h("div.pop-row", h("span", "Rounds"), rounds, h("button.small", { type: "button", onclick: setR }, "Set"), h("span.t-hint", "blank = until removed")) : null,
+    h("div.pop-row.end", h("button.small.danger", { type: "button", onclick: () => {
+      p.close("done");
+      remove2(cond);
+    } }, conc ? "End concentration" : "Remove"))
+  ], { cls: ".chip-pop", align: "start", keep: () => !!rounds && rounds.value !== String(left ?? "") });
+  rounds?.addEventListener("keydown", (e2) => {
+    if (e2.key === "Enter") {
+      e2.preventDefault();
+      setR();
+    }
+  });
+  (rounds || p.box.querySelector(".danger")).focus();
+  rounds?.select();
+}
+function addPop(anchor, c2, opts2, tab2 = "condition") {
+  const { add: add2, timed = false, setHeight } = opts2;
+  const marks = rowMarks(c2, bloodiedAt());
+  const condNames = [.../* @__PURE__ */ new Set([...conditionNames(), BLOODIED, "Concentrating", "Dodging"])].filter((q) => !marks.includes(q) && !c2.conditions.includes(q));
+  const rounds = timed ? h("input.pop-num", { type: "number", min: 0, placeholder: "\u2014", "aria-label": "Rounds" }) : null;
+  const heightIn = setHeight ? h("input.pop-amount", { type: "number", value: c2.height || "", placeholder: "Feet", "aria-label": "Height in feet" }) : null;
+  const take = (q) => {
+    p.close("done");
+    if (timed) add2(q, Number(rounds.value) || 0);
+    else add2(q);
+  };
+  const tabs = [["condition", "Condition", "ri-plus"], ["spell", "Spell", "ri-spark"], setHeight && !isOut(c2) ? ["height", "Height", "ri-up"] : null].filter(Boolean);
+  const seg = h("div.pop-tabs", { role: "tablist" });
+  const body2 = h("div.add-body");
+  const show3 = (which) => {
+    tab2 = which;
+    fill(seg, tabs.map(([id, text, icon2]) => h(`button${id === which ? ".on" : ""}`, { type: "button", role: "tab", "aria-selected": String(id === which), onclick: () => show3(id) }, h(`span.ri.${icon2}`), text)));
+    if (which === "condition") {
+      const { input, list } = searchList(condNames, take, { placeholder: "Search conditions", none: "No condition by that name.", icon: condIcon });
+      fill(
+        body2,
+        input,
+        h("div.t-label", "Common"),
+        h("div.common-grid", COMMON.map((q) => {
+          const has2 = c2.conditions.includes(q) || marks.includes(q);
+          return h("button.common", { type: "button", disabled: has2, title: has2 ? `${c2.name} has it already` : null, dataset: { cond: q }, onclick: () => take(q) }, condIcon(q), h("span", q));
+        })),
+        timed ? h(
+          "div.pop-row.rounds",
+          h("span", "Rounds"),
+          rounds,
+          [1, 2, 10].map((n) => h("button.small.quick", { type: "button", onclick: () => {
+            rounds.value = n;
+            rounds.focus();
+          } }, n)),
+          h("span.t-hint", "blank = until removed")
+        ) : null,
+        h("div.t-label", "All conditions"),
+        list,
+        h("div.t-hint.pop-foot", "Enter adds the highlighted one \xB7 Esc closes, adding nothing")
+      );
+      input.focus();
+    } else if (which === "spell") {
+      const { input, list } = searchList(CREATURE_SPELLS.filter((s) => !c2.conditions.includes(s)), (q) => {
+        p.close("done");
+        add2(q, 0);
+      }, { placeholder: "Search spells", none: "No spell by that name." });
+      fill(body2, input, h("div.t-hint", "Spells that stay in effect: a blue chip, played on their linked tokens."), list);
+      input.focus();
+    } else {
+      const set2 = () => {
+        if (heightIn.value === "" && !c2.height) return;
+        const n = Number(heightIn.value);
+        p.close("done");
+        setHeight(cleanHeight(Number.isFinite(n) ? n : 0));
+      };
+      heightIn.onkeydown = (e2) => {
+        if (e2.key === "Enter") {
+          e2.preventDefault();
+          set2();
+        }
+      };
+      fill(
+        body2,
+        h(
+          "div.pop-row",
+          h("span", "Height (feet)"),
+          heightIn,
+          h("button.small", { type: "button", onclick: set2 }, "Set"),
+          c2.height ? h("button.small", { type: "button", onclick: () => {
+            p.close("done");
+            setHeight(0);
+          } }, "Back on the ground") : null
+        ),
+        h("div.t-hint", "Feet above the ground, e.g. 30 for flying. Below it (burrowing, under water): a minus number. 0 removes it.")
+      );
+      heightIn.focus();
+      heightIn.select();
+    }
+    p?.place();
+  };
+  rounds?.addEventListener("keydown", (e2) => {
+    if (e2.key === "Enter") {
+      e2.preventDefault();
+      body2.querySelector(".pop-find")?.focus();
+    }
+  });
+  let p = null;
+  show3(tabs.some(([id]) => id === tab2) ? tab2 : "condition");
+  p = runPop(anchor, [seg, body2], {
+    cls: ".add-pop",
+    align: "start",
+    label: `Add to ${c2.name}`,
+    keep: () => !!rounds && rounds.value !== "" || !!heightIn && heightIn.value !== String(c2.height || "")
+  });
+  (body2.querySelector(".pop-find") || heightIn)?.focus();
+}
+function addButton(c2, opts2) {
+  if (isOut(c2)) return null;
+  return h("button.row-add", { type: "button", title: "Add a condition, a spell or a height", "aria-label": "Add a condition, a spell or a height", onclick: (e2) => {
+    e2.stopPropagation();
+    addPop(e2.currentTarget, c2, opts2);
+  } }, h("span.ri.ri-plus"));
+}
+function concBadge(c2, opts2) {
+  if (!c2.conditions.includes("Concentrating")) return null;
+  const { timed, setRounds } = opts2;
+  const left = c2.timers?.Concentrating?.left;
+  return h("button.conc-badge", {
+    title: `Concentrating on a spell. Click to ${timed ? "set its rounds or " : ""}end it.${timed ? " Right-click to set its rounds." : ""}${left ? ` ${left} round${left === 1 ? "" : "s"} left.` : ""}`,
+    dataset: { cond: "Concentrating" },
+    onclick: (e2) => {
+      e2.stopPropagation();
+      chipMenu(e2.currentTarget, c2, "Concentrating", opts2);
+    },
+    oncontextmenu: timed ? (e2) => {
+      e2.preventDefault();
+      e2.stopPropagation();
+      roundsPop(e2.currentTarget, "Concentrating", left ?? 0, (n) => setRounds("Concentrating", n));
+    } : null
+  }, h("span.ri.ri-ring"), "Concentrating", left ? h("span.cond-left", left) : null);
 }
 function act(fn, { redraw = true } = {}) {
   const c2 = C();
@@ -66184,63 +66721,224 @@ function rollFor(which) {
 }
 function renderSetup() {
   const s = C();
+  const help = SETUP_HELP + (linker && switchOn(owlbearSettings(), "playerInitiative") ? "\n\nPlayers with a linked token can type theirs in Owlbear: it shows here in green, and rolling for everyone leaves it alone." : "");
   fill(
     el10,
-    header(),
+    setupBar(),
     h(
-      "div.run-grid",
+      "div.run-cols",
       h(
-        "div.card.tracker",
-        h("div.tracker-head", h("h2", "Roll initiative"), h("button.outline", { onclick: addCombatant }, "Manual entry")),
-        h("p.muted", `Type each initiative, or roll. Players usually roll their own; monsters can be rolled here.${linker && switchOn(owlbearSettings(), "playerInitiative") ? " Players with a linked token can type theirs in Owlbear: it shows here in green, and rolling for everyone leaves it alone." : ""}`),
-        h("label.check-row", h("input", { type: "checkbox", checked: sameInit, onchange: (e2) => {
-          sameInit = e2.target.checked;
-        } }), "Identical monsters share one initiative roll"),
-        h("div.setup-list", underOwners(s.combatants).map((c2) => h(
-          "div.setup-row" + (c2.owner ? ".follow" : ""),
-          { oncontextmenu: (e2) => tokenMenu(e2, c2) },
-          avatarFor(c2, "sm"),
-          h("div.setup-name", c2.name, linkTag(c2), hiddenTag(c2), h("div.muted", `${c2.owner ? followText(c2) : c2.kind === "pc" ? "Character" : isGroup(c2) ? `Group of ${c2.members.length} ${c2.group === "minion" ? "minions" : "(pack)"}` : "Monster"}${c2.owner ? "" : ` \xB7 init ${signed(c2.initBonus)}`}`)),
-          c2.owner ? h("span.muted.follow-init", "\u21B3") : h("input.init-input" + (c2.initBy ? ".from-player" : ""), {
-            type: "number",
-            value: c2.init ?? "",
-            placeholder: "\u2014",
-            dataset: { key: c2.key },
-            title: c2.initBy ? `Typed by ${c2.initBy} in Owlbear` : null,
-            oninput: (e2) => {
-              c2.init = e2.target.value === "" ? null : Number(e2.target.value);
-              delete c2.initBy;
-              e2.target.classList.remove("from-player");
-              e2.target.title = "";
-              save("encounters", enc);
-              updateStart();
-            }
-          }),
-          c2.owner ? h("span") : h("button.icon-btn", { title: "Roll", onclick: () => act((x) => {
-            const y = x.combatants.find((z) => z.key === c2.key);
-            y.init = rollInit(c2, false);
-            delete y.initBy;
-          }) }, "\u{1F3B2}"),
-          h("button.icon-btn", { title: "Remove from this fight", onclick: () => act((x) => {
-            x.combatants = x.combatants.filter((y) => y.key !== c2.key);
-          }) }, "\xD7")
-        ))),
+        "div.card.tracker.setup-card",
         h(
-          "div.setup-actions",
-          h("button.outline", { onclick: () => rollFor("monsters") }, "Roll for monsters"),
-          h("button.outline", { onclick: () => rollFor("all") }, "Roll for everyone"),
+          "div.list-head.setup-head",
+          h("button.small", { type: "button", onclick: () => rollFor("monsters") }, h("span.ri.ri-dice"), "Roll for monsters"),
+          h("button.small", { type: "button", onclick: () => rollFor("all") }, "Roll for everyone"),
           h("div.spacer"),
-          h("button.primary#run-start", { onclick: start }, "Start combat")
+          h("button.small.add-comb", { type: "button", onclick: addCombatant, title: "Manual entry: add a creature or character to this fight" }, h("span.ri.ri-plus"), "Add combatant"),
+          h("button.small.drawer-open", { type: "button", onclick: () => setDrawer(!drawerOpen), "aria-expanded": String(drawerOpen) }, "Order preview", h("span.ri.ri-chev"))
         ),
-        h("div.hint#run-missing")
+        h(
+          "div.setup-opts",
+          h("label.check-row", h("input", { type: "checkbox", checked: sameInit, onchange: (e2) => {
+            sameInit = e2.target.checked;
+          } }), "Identical monsters share one roll"),
+          h("div.spacer"),
+          h("span.t-hint.setup-keys", "Type a number, ", h("span.key", "Enter"), " next empty"),
+          h("button.icon-btn.info-btn", { type: "button", title: "How setup works", "aria-label": "How setup works", "aria-expanded": "false", onclick: (e2) => infoPop(e2.currentTarget, help, { title: "Rolling initiative" }) }, h("span.ri.ri-info"))
+        ),
+        mismatchNote(),
+        h("div.setup-list", underOwners(s.combatants).map(setupRow)),
+        h("div.t-hint.setup-missing#run-missing")
+      ),
+      h(
+        "div.run-side.setup-side" + (drawerOpen ? ".open" : ""),
+        h(
+          "div.side-head",
+          h("span.t-label", "Before the fight"),
+          h("div.spacer"),
+          h("button.icon-btn.drawer-close", { type: "button", title: "Close (Esc)", "aria-label": "Close the order preview", onclick: () => setDrawer(false) }, "\xD7")
+        ),
+        h(
+          "section.card.aside-card",
+          h("div.list-head", h("h2", "Order preview"), h("div.spacer"), h("span.t-hint", "as Start combat will order them")),
+          h("div.order-list#run-order"),
+          h("div.t-hint.order-foot#run-order-foot")
+        ),
+        partyPassives(s)
       )
     )
   );
   updateStart();
-  function updateStart() {
-    const n = s.combatants.filter((c2) => c2.init == null && !c2.owner).length;
-    el10.querySelector("#run-missing").textContent = n ? `${n} without initiative: they will roll automatically when you start.` : "";
+}
+function updateStart() {
+  const s = C();
+  const n = s.combatants.filter((c2) => c2.init == null && !c2.owner).length;
+  const miss = el10.querySelector("#run-missing");
+  if (miss) miss.textContent = n ? `${n} without initiative: they roll automatically when you start.` : "Everyone has an initiative.";
+  const box = el10.querySelector("#run-order");
+  if (!box) return;
+  fill(box, ordered2().map((c2) => h(
+    "div.order-row" + (c2.owner ? ".follow" : "") + (c2.init == null && !c2.owner ? ".unset" : ""),
+    h("b.order-n", c2.owner ? "\u21B3" : c2.init ?? "\u2014"),
+    h("span.order-name", nameWithBadge(c2.name))
+  )));
+  const foot = el10.querySelector("#run-order-foot");
+  if (foot) foot.textContent = n ? "\u2014 : no initiative yet, so it rolls at Start and may move up." : "";
+}
+function partyPassives(s) {
+  const pcs = s.combatants.filter((c2) => c2.kind === "pc" && c2.refId).map((c2) => ({ c: c2, ch: findCharacter(c2.refId) })).filter((x) => x.ch?.passivePerception != null).sort((a2, b2) => b2.ch.passivePerception - a2.ch.passivePerception);
+  if (!pcs.length) return null;
+  return h(
+    "section.card.aside-card",
+    h("div.list-head", h("h2", "Party passives"), h("div.spacer"), h("span.t-hint", "passive Perception")),
+    h("div.order-list", pcs.map(({ c: c2, ch }) => h("div.order-row", h("b.order-n", ch.passivePerception), h("span.order-name", h("span.turn-n", c2.name)))))
+  );
+}
+function setupBar() {
+  const r = evaluateEncounter(enc);
+  return h(
+    "div.fight-bar.setup-bar",
+    h(
+      "div.fb-info",
+      h("h1.fb-name", { title: `${enc.name}: ${difficultyText(r)}` }, enc.name),
+      h("span.tag.setting-up", { title: "Initiative is being set. The fight starts with Start combat." }, "Setting up"),
+      h("span.t-hint.fb-diff", h(`span.${difficultyClass(r.difficulty)}`, r.difficulty), ` \xB7 ${r.total.toLocaleString()} XP`)
+    ),
+    h(
+      "div.fb-actions",
+      h("button.fb-btn.fb-undo", { type: "button", title: "Undo the last change (Ctrl+Z)", "aria-label": "Undo (Ctrl Z)", onclick: undo, disabled: !undoStack().length }, h("span.ri.ri-undo"), h("span.fb-word", "Undo"), h("span.key", "Ctrl Z")),
+      // Cancel is what End combat was here: the same question, and the encounter itself stays
+      h("button.fb-btn.fb-cancel", { type: "button", title: "Cancel this fight (the encounter itself stays)", onclick: () => endCombat("Cancel this fight?") }, h("span.fb-word", "Cancel")),
+      h("button.primary.fb-btn.fb-start#run-start", { type: "button", title: "Start combat: anyone without an initiative rolls", onclick: start }, h("span.ri.ri-play"), h("span.fb-word", "Start combat")),
+      h("span.fb-sep"),
+      h("button.icon-btn.fb-dice", { type: "button", title: "Dice tray", "aria-label": "Dice tray", html: D20, onclick: () => document.querySelector(".dice-fab")?.click() }),
+      h("button.icon-btn.kebab.fight-more", { type: "button", title: "Active party, Edit encounter, Loot, Shortcuts", "aria-label": "Fight menu", "aria-haspopup": "menu", onclick: (e2) => popMenu(e2.currentTarget, [
+        [h("span.fm-info", h("b", enc.name), h("span", h(`span.${difficultyClass(r.difficulty)}`, r.difficulty), ` \xB7 ${r.total.toLocaleString()} XP total \xB7 ${r.perPlayer.toLocaleString()} XP per player`)), () => {
+        }, "fm-info-item", { disabled: true }],
+        "-",
+        toParty,
+        ["Edit encounter", () => go7("builder", enc.id)],
+        ["Loot", () => lootDialog(enc), "", { title: "Roll the loot for every enemy in this fight" }],
+        ["Shortcuts", shortcutsDialog]
+      ]) }, "\u22EE")
+    )
+  );
+}
+function mismatchNote() {
+  const ids = enc.characterIds || [];
+  const chars = ids.map(findCharacter).filter(Boolean);
+  const active2 = activeParty();
+  const missing = active2.filter((c2) => !ids.includes(c2.id));
+  if (!missing.length) return null;
+  const names = missing.map((c2) => c2.name);
+  const list = names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return h(
+    "div.setup-note",
+    { role: "note" },
+    h("span.ri.ri-info"),
+    h("span.sn-text", `The active party has ${active2.length}; this encounter has ${chars.length}: `, h("b", list), " not included"),
+    h("button.small", { type: "button", title: `Add ${list} to this encounter's characters and to this fight`, onclick: () => {
+      enc.characterIds = [...ids, ...missing.map((c2) => c2.id)];
+      const added = setupCombat2({ ...enc, characterIds: missing.map((c2) => c2.id), groups: [], extraPlayers: null }).combatants;
+      act((s) => {
+        const fresh = added.filter((a2) => !s.combatants.some((x) => x.key === a2.key));
+        const at2 = s.combatants.reduce((n, x, i) => /^(pc|cp)-/.test(x.key) ? i + 1 : n, 0);
+        s.combatants.splice(at2, 0, ...fresh);
+      });
+      notice(`${list} ${missing.length === 1 ? "is" : "are"} in this encounter and this fight now.`);
+    } }, "Add")
+  );
+}
+function setupRow(c2) {
+  const grp = isGroup(c2);
+  const down3 = c2.kind !== "monster" && !grp && c2.hp != null && c2.hp <= 0;
+  const what = c2.owner ? followText(c2) : c2.kind === "pc" ? "Character" : grp ? c2.group === "minion" ? "Minions" : "Pack" : "Monster";
+  return h(
+    "div.setup-row" + (c2.owner ? ".follow" : "") + (c2.hidden ? ".hid" : "") + (down3 ? ".down" : ""),
+    {
+      dataset: { key: c2.key },
+      oncontextmenu: (e2) => {
+        e2.preventDefault();
+        setupMenu({ x: e2.clientX, y: e2.clientY }, c2);
+      }
+    },
+    h(
+      "div.setup-who",
+      h("span.turn-av", avatarFor(c2, "sm")),
+      h(
+        "div.setup-info",
+        h(
+          "div.turn-name",
+          nameWithBadge(c2.name),
+          grp ? h("span.tag.count", `\xD7${c2.members.length}`) : null,
+          shapeTag(c2),
+          c2.owner ? h("span.tag.follow", c2.summoned || c2.companion?.summon ? "Summon" : "Companion") : null,
+          down3 ? h("span.hp-dn", "Down") : null,
+          linkTag(c2),
+          hiddenTag(c2)
+        ),
+        h("div.turn-sub", `${what}${c2.owner ? "" : ` \xB7 init ${signed(c2.initBonus)}`}`)
+      )
+    ),
+    c2.owner ? h("span") : h("button.icon-btn.setup-dice", { type: "button", tabindex: -1, title: "Roll its initiative", "aria-label": `Roll initiative for ${c2.name}`, onclick: () => rollOne(c2) }, "\u{1F3B2}"),
+    c2.owner ? h("span.follow-init", { title: followText(c2) }, "\u21B3") : h("input.init-input" + (c2.initBy ? ".from-player" : ""), {
+      type: "number",
+      value: c2.init ?? "",
+      placeholder: "\u2014",
+      dataset: { key: c2.key },
+      "aria-label": `${c2.name}: initiative`,
+      title: c2.initBy ? `Typed by ${c2.initBy} in Owlbear` : "Enter or Tab: the next empty initiative",
+      oninput: (e2) => {
+        c2.init = e2.target.value === "" ? null : Number(e2.target.value);
+        delete c2.initBy;
+        e2.target.classList.remove("from-player");
+        e2.target.title = "";
+        save("encounters", enc);
+        updateStart();
+      },
+      onkeydown: (e2) => {
+        if (e2.key === "Enter" || e2.key === "Tab" && !e2.shiftKey && !e2.ctrlKey && !e2.altKey) {
+          e2.preventDefault();
+          nextEmpty(e2.target);
+        }
+      }
+    }),
+    h("button.icon-btn.kebab", { type: "button", title: "More (or right-click the row)", "aria-haspopup": "menu", onclick: (e2) => setupMenu(e2.currentTarget, c2) }, "\u22EE")
+  );
+}
+function nextEmpty(from) {
+  const all = [...el10.querySelectorAll(".setup-list .init-input")];
+  const i = all.indexOf(from);
+  const to = [...all.slice(i + 1), ...all.slice(0, Math.max(0, i))].find((x) => x.value === "");
+  const target = to || el10.querySelector("#run-start");
+  target?.focus();
+  if (to) {
+    to.select();
+    to.scrollIntoView({ block: "nearest" });
   }
+}
+function rollOne(c2) {
+  act((x) => {
+    const y = x.combatants.find((z) => z.key === c2.key);
+    y.init = rollInit(c2, false);
+    delete y.initBy;
+  });
+}
+function setupMenu(anchor, c2) {
+  const [summonItem, ...dismissItems] = summonItems(c2);
+  popMenu(anchor, [
+    c2.owner ? null : ["Roll initiative", () => rollOne(c2)],
+    // tokens only in the web version (the desktop app has no Owlbear)
+    ...linker ? [{ label: "Token \xB7 Owlbear" }, ...tokenItems(c2)] : [],
+    { label: "Creature" },
+    ...shapeItems(c2, (fn) => act((x) => fn(find(x, c2.key)))),
+    summonItem,
+    "-",
+    ...dismissItems,
+    ["Remove from fight", () => act((x) => {
+      x.combatants = x.combatants.filter((y) => y.key !== c2.key);
+    }), "danger"]
+  ]);
 }
 function underOwners(list) {
   const keys = new Set(list.map((c2) => c2.key)), out = [];
@@ -66263,7 +66961,7 @@ function start() {
   });
 }
 function shortcutsDialog() {
-  modal("Keyboard shortcuts", h("div.shortcuts", SHORTCUTS.map(([k, what]) => h("div.shortcut", h("kbd", k), h("span", what)))), [["Done", () => {
+  modal("Keyboard shortcuts", h("div.shortcuts", SHORTCUTS.map(([k, what]) => h("div.shortcut", h("span.key", k), h("span", what)))), [["Done", () => {
   }, "primary"]]);
 }
 function startPick(mode3, many = false) {
@@ -66277,9 +66975,16 @@ function endPick() {
 function drawPick() {
   const bar = el10.querySelector("#run-pick");
   if (!bar) return;
-  el10.querySelector(".tracker")?.classList.toggle("picking", !!pick4);
+  const tracker = el10.querySelector(".tracker");
+  tracker?.classList.toggle("picking", !!pick4);
+  for (const mode3 of Object.keys(PICKS)) tracker?.classList.toggle(`pick-${mode3}`, pick4?.mode === mode3);
   el10.querySelectorAll(".turn-row").forEach((r) => r.classList.toggle("picked", !!pick4?.keys.has(r.dataset.key)));
   bar.hidden = !pick4;
+  for (const mode3 of ["damage", "heal"]) {
+    const b2 = el10.querySelector(`.fight-bar .fb-${mode3}`);
+    b2?.classList.toggle("on", pick4?.mode === mode3);
+    b2?.setAttribute("aria-pressed", String(pick4?.mode === mode3));
+  }
   if (!pick4) return bar.replaceChildren();
   const n = pick4.keys.size;
   fill(
@@ -66287,7 +66992,13 @@ function drawPick() {
     h("strong", pick4.many ? `${PICKS[pick4.mode]} several` : PICKS[pick4.mode]),
     h("span", pick4.many ? n ? `${n} picked. Enter for the amount.` : "Click each creature, then press Enter." : "Click a creature."),
     h("div.spacer"),
-    pick4.many && n ? h("button.primary", { onclick: askAmount }, "Amount") : null,
+    // one creature or several, from the same button: as Ctrl+D and Ctrl+Shift+D
+    !pick4.many && (pick4.mode === "damage" || pick4.mode === "heal") ? h("button.small", { type: "button", title: `As Ctrl+Shift+${pick4.mode === "damage" ? "D" : "H"}`, onclick: () => {
+      pick4.many = true;
+      drawPick();
+    } }, "Pick several") : null,
+    pick4.many && n ? h("button.small", { onclick: askAmount }, "Amount", h("span.key", "Enter")) : null,
+    // Next is the one primary on screen
     h("button.link", { onclick: endPick }, "Cancel (Esc)")
   );
 }
@@ -66303,7 +67014,7 @@ function pickRow(row2) {
   endPick();
   if (mode3 === "summon") return summonDialog(c2);
   if (mode3 === "link") return linker ? startLink(c2) : notice("Token links are for Owlbear: open this from the Owlbear panel.", "error");
-  if (isGroup(c2) && c2.group === "minion") return minionDialog(c2);
+  if (isGroup(c2) && c2.group === "minion") return minionPop(el10.querySelector(`.turn-row[data-key="${CSS.escape(c2.key)}"] .hp-box`) || row2, c2);
   numberPop(el10.querySelector(`.turn-row[data-key="${CSS.escape(c2.key)}"] .hp-box`) || row2, { title: `${c2.name}: ${mode3 === "damage" ? "damage" : "healing"}`, onEnter: (n) => applyAmount(mode3, [c2.key], n) });
 }
 function askAmount() {
@@ -66338,7 +67049,12 @@ function applyAmount(mode3, keys, n) {
     }
   });
   if (mode3 === "damage") for (const key3 of hit) setTimeout(() => concentrationCheck(key3, n), 0);
-  for (const key3 of minions) if (mode3 === "damage") minionDialog(find(C(), key3));
+  if (mode3 === "damage") nextMinions(minions);
+}
+function nextMinions([key3, ...rest]) {
+  const c2 = key3 && find(C(), key3);
+  if (!c2) return rest.length ? nextMinions(rest) : void 0;
+  minionPop(el10.querySelector(`.turn-row[data-key="${CSS.escape(key3)}"] .hp-box`) || el10.querySelector(".tracker") || document.body, c2, void 0, () => nextMinions(rest));
 }
 function onKey(e2) {
   if (el10.hidden) return;
@@ -66346,17 +67062,27 @@ function onKey(e2) {
     e2.preventDefault();
     return endPick();
   }
-  if (e2.key === "Escape" && groupPending && !document.querySelector(".modal-back, .pop-menu")) {
+  if (e2.key === "Escape" && drawerShown() && !document.querySelector(".modal-back, .pop-menu, .run-pop, .info-pop, .cond-tip:not([hidden])")) {
+    e2.preventDefault();
+    return setDrawer(false);
+  }
+  if (e2.key === "Escape" && groupPending && !document.querySelector(".modal-back, .pop-menu, .run-pop")) {
     e2.preventDefault();
     return clearGroupPending();
   }
-  if (enc?.combat?.phase !== "active" || document.querySelector(".modal-back, .pop-menu") || /^(INPUT|TEXTAREA|SELECT)$/.test(e2.target.tagName)) return;
+  if (document.querySelector(".modal-back, .pop-menu, .run-pop") || /^(INPUT|TEXTAREA|SELECT)$/.test(e2.target.tagName)) return;
   const ctrl = e2.ctrlKey || e2.metaKey, key3 = e2.key.toLowerCase();
   const take = (fn) => {
     e2.preventDefault();
     e2.stopPropagation();
     fn();
   };
+  const phase = enc?.combat?.phase;
+  if (ctrl && !e2.shiftKey && !e2.altKey && key3 === "z") {
+    if (!enc) return partyUndo.length ? take(partyUndoLast) : void 0;
+    if (phase === "setup") return take(undo);
+  }
+  if (phase !== "active") return;
   if (key3 === " " && !ctrl && !e2.altKey) {
     document.activeElement?.blur?.();
     return take(next);
@@ -66368,37 +67094,16 @@ function onKey(e2) {
   if (ctrl && !e2.shiftKey && key3 === "s") return take(() => startPick("summon"));
   if (ctrl && !e2.shiftKey && key3 === "t" || e2.altKey && !ctrl && key3 === "t") return take(() => startPick("link"));
 }
-function header() {
-  const r = evaluateEncounter(enc);
-  return h(
-    "div.run-header",
-    h(
-      "div",
-      h("div.crumbs", h("button.link", { onclick: () => {
-        enc = null;
-        render4();
-      } }, "Run Encounter"), h("span", "\u203A"), h("span", enc.name)),
-      h("h1", enc.name),
-      h("div.page-sub", h(`span.${difficultyClass(r.difficulty)}`, r.difficulty), ` \xB7 ${r.total.toLocaleString()} XP total \xB7 ${r.perPlayer.toLocaleString()} XP per player`)
-    ),
-    h(
-      "div.row-gap",
-      h("button.link", { onclick: shortcutsDialog }, "Shortcuts"),
-      h("button.outline", { onclick: () => go7("builder", enc.id) }, "Edit encounter"),
-      h("button.outline", { title: "Roll the loot for every enemy in this fight", onclick: () => lootDialog(enc) }, "Loot"),
-      h("button.dark", { onclick: endCombat }, "End combat")
-    )
-  );
-}
-function endCombat() {
+function endCombat(title2 = "End this fight?") {
   const end = () => {
+    concWait = concWait.filter((w) => w.where !== enc.id);
     enc.combat = null;
     undoStacks.delete(enc.id);
     save("encounters", enc, { delay: 0 });
     enc = null;
     render4();
   };
-  modal("Are you sure?", h("p", "End this combat? HP, initiative and turns are cleared (the encounter itself stays)."), [
+  modal(title2, h("p", "End this combat? HP, initiative and turns are cleared (the encounter itself stays)."), [
     ["Cancel", () => {
     }],
     ["End and roll loot", () => {
@@ -66409,29 +67114,142 @@ function endCombat() {
     ["End combat", end, "danger"]
   ]);
 }
+function upNext() {
+  const copy = structuredClone(C());
+  const n = nextTurn(copy);
+  return n && n.key !== C().turnKey ? n : null;
+}
+function fightBar() {
+  const s = C();
+  const now = find(s, s.turnKey);
+  const after = upNext();
+  const r = evaluateEncounter(enc);
+  const afterDown = after && after.kind !== "monster" && !isGroup(after) && after.hp != null && after.hp <= 0;
+  const tool = (cls, icon2, word, key3, title2, onclick, extra = {}) => h(
+    `button.fb-btn.${cls}`,
+    { type: "button", title: title2, "aria-label": `${word} (${key3})`, onclick, ...extra },
+    h(`span.ri.${icon2}`),
+    h("span.fb-word", word),
+    h("span.key", key3)
+  );
+  const pickTitle = (word, k) => `${word}: click a creature (Ctrl+${k}). Shift-click here, or Ctrl+Shift+${k}, to pick several.`;
+  const pickBtn = (mode3) => (e2) => {
+    if (pick4?.mode === mode3) return endPick();
+    startPick(mode3, e2.shiftKey);
+  };
+  return h(
+    "div.fight-bar",
+    h(
+      "div.fb-info",
+      h("h1.fb-name", { title: `${enc.name}: ${difficultyText(r)}` }, enc.name),
+      h("div.fb-round", { title: difficultyText(r) }, h("span.t-label", "Round"), h("b", s.round)),
+      now ? h(
+        "button.fb-now",
+        {
+          type: "button",
+          title: "Whose turn it is: click to go to their row and show their stat block",
+          onclick: () => {
+            if (s.selectedKey !== now.key) {
+              s.selectedKey = now.key;
+              save("encounters", enc);
+              renderTracker();
+            }
+            el10.querySelector(".turn-row.current")?.scrollIntoView({ block: "nearest" });
+          }
+        },
+        h("span.t-label", "Now"),
+        h("b", nameWithBadge(now.name))
+      ) : null,
+      after ? h("div.fb-upnext", { title: "Who Next hands the turn to" }, h("span.t-label", "Next"), h("span.fb-upname", after.name), afterDown ? h("span.hp-dn", "Down") : null) : null
+    ),
+    h(
+      "div.fb-actions",
+      tool("fb-damage", "ri-minus", "Damage\u2026", "Ctrl D", pickTitle("Damage", "D"), pickBtn("damage")),
+      tool("fb-heal", "ri-plus", "Heal\u2026", "Ctrl H", pickTitle("Heal", "H"), pickBtn("heal")),
+      h("span.fb-sep"),
+      tool("fb-undo", "ri-undo", "Undo", "Ctrl Z", "Undo the last change (Ctrl+Z)", undo, { disabled: !undoStack().length }),
+      h("button.primary.fb-btn.fb-next", { type: "button", title: "Next turn (Space)", "aria-label": "Next turn (Space)", onclick: next }, h("span.ri.ri-next"), h("span.fb-word", "Next turn"), h("span.key", "Space")),
+      h("span.fb-sep"),
+      // the dice tray's button floats in the window's corner on other screens; in a fight it docks here, so it never
+      // covers Next or a row (the floating one is hidden by the Run tab's CSS while a fight is on screen)
+      h("button.icon-btn.fb-dice", { type: "button", title: "Dice tray", "aria-label": "Dice tray", html: D20, onclick: () => document.querySelector(".dice-fab")?.click() }),
+      h("button.icon-btn.kebab.fight-more", { type: "button", title: "Active party, Edit encounter, Loot, Shortcuts, End combat", "aria-label": "Fight menu", "aria-haspopup": "menu", onclick: (e2) => fightMenu(e2.currentTarget, r) }, "\u22EE")
+    )
+  );
+}
+function fightMenu(anchor, r) {
+  popMenu(anchor, [
+    [h("span.fm-info", h("b", enc.name), h("span", h(`span.${difficultyClass(r.difficulty)}`, r.difficulty), ` \xB7 ${r.total.toLocaleString()} XP total \xB7 ${r.perPlayer.toLocaleString()} XP per player`)), () => {
+    }, "fm-info-item", { disabled: true }],
+    "-",
+    toParty,
+    ["Edit encounter", () => go7("builder", enc.id)],
+    ["Loot", () => lootDialog(enc), "", { title: "Roll the loot for every enemy in this fight" }],
+    ["Shortcuts", shortcutsDialog],
+    "-",
+    ["End combat", () => endCombat(), "danger"]
+  ]);
+}
 function renderTracker() {
   const s = C();
   const order = ordered2();
-  const turnIndex = Math.max(0, order.findIndex((c2) => c2.key === s.turnKey));
+  const defeated = order.filter((c2) => isOut(c2) && c2.key !== s.turnKey);
+  const up = order.filter((c2) => !defeated.includes(c2));
+  const standingN = order.filter((c2) => !isOut(c2)).length;
+  el10.classList.add("run-fight");
   fill(
     el10,
-    header(),
+    fightBar(),
+    h("button.last-roll#run-last", { type: "button", title: "The last roll. Click to open the stat block and roll log", onclick: () => setDrawer(true) }),
     h(
-      "div.run-grid",
+      "div.run-cols",
       h(
         "div.card.tracker",
-        h("div.tracker-head.slim", h("h2", `Initiative (${order.length})`), h("button.outline", { onclick: addCombatant }, "Manual entry")),
-        h("div.pick-bar#run-pick", { hidden: true }),
-        h("div.turn-list", order.map((c2) => combatantRow(c2, c2.key === s.turnKey))),
         h(
-          "div.turn-bar",
-          h("button.dark", { onclick: undo, disabled: !undoStack().length, title: "Undo the last change (Ctrl+Z)" }, "Undo"),
-          h("div.counter-box", "Round ", h("strong", s.round)),
-          h("div.counter-box", "Turn ", h("strong", turnIndex + 1)),
-          h("button.primary", { onclick: next, title: "Next turn (Space)" }, "Next")
+          "div.list-head",
+          h("h2", "Initiative"),
+          h("span.t-hint", `${order.length} \xB7 ${standingN} standing`),
+          h("div.spacer"),
+          h("button.small.add-comb", { type: "button", onclick: addCombatant, title: "Manual entry: add a creature or character to this fight" }, h("span.ri.ri-plus"), "Add combatant"),
+          h("button.small.drawer-open", { type: "button", onclick: () => setDrawer(!drawerOpen), "aria-expanded": String(drawerOpen) }, "Stat block & log", h("span.ri.ri-chev"))
+        ),
+        h("div.pick-bar#run-pick", { hidden: true }),
+        h("div.turn-cols", { "aria-hidden": "true" }, h("span", "Init"), h("span", "Creature"), h("span", "AC"), h("span", "Hit points"), h("span")),
+        h(
+          "div.turn-list",
+          up.map((c2) => [combatantRow(c2, c2.key === s.turnKey), concStrip(enc.id, c2)]),
+          defeated.length ? h(
+            "details.defeated",
+            { open: defeatedOpen, ontoggle: (e2) => {
+              defeatedOpen = e2.currentTarget.open;
+            } },
+            h(
+              "summary",
+              h("span.ri.ri-chev"),
+              h("b", `Defeated (${defeated.length})`),
+              h("span.defeated-names", defeated.map((c2) => c2.name).join(", ")),
+              h("span.defeated-hint", "Revive from the HP box \xB7 remove from \u22EE")
+            ),
+            h("div.defeated-rows", defeated.map((c2) => combatantRow(c2, false)))
+          ) : null
         )
       ),
-      h("div.run-side", h("div.card.side-block#run-block"), h("div.card.log#run-log"))
+      h(
+        "div.run-side" + (drawerOpen ? ".open" : ""),
+        { style: logHeightStyle() },
+        h("div.side-head#run-showing"),
+        h("div.card.side-block#run-block"),
+        h("div.log-split", {
+          role: "separator",
+          tabindex: 0,
+          "aria-orientation": "horizontal",
+          "aria-label": "Roll log size",
+          title: "Drag (or press \u2191 \u2193) to give the roll log more or less room",
+          onpointerdown: dragSplit,
+          onkeydown: keySplit
+        }),
+        h("div.card.log#run-log")
+      )
     )
   );
   renderBlock();
@@ -66439,40 +67257,160 @@ function renderTracker() {
   drawPick();
   el10.querySelector(".turn-row.current")?.scrollIntoView({ block: "nearest" });
 }
+function setDrawer(open3) {
+  drawerOpen = open3;
+  el10.querySelector(".run-side")?.classList.toggle("open", open3);
+  el10.querySelector(".drawer-open")?.setAttribute("aria-expanded", String(open3));
+}
+function logHeightStyle() {
+  let n = 0;
+  try {
+    n = Number(localStorage.getItem(LOG_H_KEY));
+  } catch {
+  }
+  return n > 0 ? `--log-h: ${n}px` : "";
+}
+function setLogHeight(side, n, keep2) {
+  const room = side.querySelector(".side-block").getBoundingClientRect().height + side.querySelector(".log").getBoundingClientRect().height - 200;
+  const v = Math.round(Math.max(LOG_MIN, Math.min(n, Math.max(LOG_MIN, room))));
+  side.style.setProperty("--log-h", `${v}px`);
+  if (keep2) try {
+    localStorage.setItem(LOG_H_KEY, String(v));
+  } catch {
+  }
+}
+function dragSplit(e2) {
+  const bar = e2.currentTarget, side = bar.closest(".run-side"), log2 = side.querySelector(".log");
+  e2.preventDefault();
+  bar.setPointerCapture?.(e2.pointerId);
+  const bottom = log2.getBoundingClientRect().bottom;
+  const move = (m) => setLogHeight(side, bottom - m.clientY - bar.offsetHeight / 2, false);
+  const up = (u) => {
+    move(u);
+    setLogHeight(side, log2.getBoundingClientRect().height, true);
+    bar.removeEventListener("pointermove", move);
+    bar.removeEventListener("pointerup", up);
+    bar.removeEventListener("pointercancel", up);
+  };
+  bar.addEventListener("pointermove", move);
+  bar.addEventListener("pointerup", up);
+  bar.addEventListener("pointercancel", up);
+}
+function keySplit(e2) {
+  if (e2.key !== "ArrowUp" && e2.key !== "ArrowDown") return;
+  e2.preventDefault();
+  const side = e2.currentTarget.closest(".run-side");
+  setLogHeight(side, side.querySelector(".log").getBoundingClientRect().height + (e2.key === "ArrowUp" ? 24 : -24), true);
+}
 function avatarFor(c2, size) {
   const src = c2.form ? findMonster(c2.form.monsterId)?.avatar : c2.kind === "pc" ? findCharacter(c2.refId)?.avatar : findMonster(c2.refId)?.avatar;
   return avatar(src || artOf(c2), c2.name.replace(/\s\([A-Z]\d*\)$/, ""), size);
+}
+function nameWithBadge(name) {
+  const m = SUFFIX.exec(name);
+  return h("span.turn-n", m ? [h("span.letter", { title: name }, m[1]), name.slice(0, m.index)] : name);
+}
+function hpState(hp, max) {
+  if (hp == null || !max) return "ok";
+  if (hp <= 0) return "down";
+  const pct = bloodiedAt();
+  if (hp * 100 <= max * Math.min(25, pct / 2 || 25)) return "low";
+  return isBloodied(hp, max, pct) ? "mid" : "ok";
+}
+function hpBar(hp, max, temp = 0) {
+  const all = Math.max(max || 0, (hp || 0) + temp) || 1;
+  return h(
+    "span.hp-bar",
+    h(`i.hp-fill.${hpState(hp, max)}`, { style: `width:${Math.max(0, Math.min(100, (hp || 0) / all * 100))}%` }),
+    temp ? h("i.hp-tfill", { style: `width:${temp / all * 100}%` }) : null
+  );
+}
+function hpCell(c2, { edit = editHp, change, acText } = {}) {
+  const ac = h("span.hp-ac", acText || `AC ${c2.ac ?? "\u2014"}`);
+  if (isGroup(c2)) {
+    const minion = c2.group === "minion", up = standing(c2).length;
+    return h(
+      "button.hp-box.group",
+      { title: minion ? "Minions left: click when some are hit or caught" : `Pack HP: click to damage or heal (damage rolls over)${c2.tempHp ? `; ${c2.tempHp} temporary hit points` : ""}`, onclick: (e2) => minion ? minionPop(e2.currentTarget, c2, change) : packPop(e2.currentTarget, c2, change || null) },
+      ac,
+      h(
+        "span.hpn",
+        h("span", h("b.hp-cur", minion ? up : totalHp(c2)), h("span.hp-max", ` / ${minion ? c2.members.length : c2.maxHp * c2.members.length}`)),
+        c2.tempHp ? h("span.hp-temp", `+${c2.tempHp}`) : null,
+        h("span.hp-note", minion ? "left" : `${up}/${c2.members.length}`)
+      ),
+      memberBar(c2)
+    );
+  }
+  const state2 = hpState(c2.hp, c2.maxHp);
+  const downPc = state2 === "down" && c2.kind !== "monster";
+  return h(
+    `button.hp-box.hp-${state2 === "down" && !downPc ? "dead" : state2}`,
+    { title: c2.tempHp ? `Change HP (${c2.tempHp} temporary hit points)` : "Change HP", onclick: (e2) => edit(c2, e2.currentTarget) },
+    ac,
+    h(
+      "span.hpn",
+      h("span", h("b.hp-cur", c2.hp ?? "\u2014"), h("span.hp-max", ` / ${c2.maxHp ?? "\u2014"}`)),
+      c2.tempHp ? h("span.hp-temp", `+${c2.tempHp}`) : null,
+      downPc ? h("span.hp-dn", "Down") : null
+    ),
+    hpBar(c2.hp, c2.maxHp, c2.tempHp || 0)
+  );
+}
+function subLine(c2, m, pc) {
+  const opt = (text) => h("span.opt", text);
+  const dot2 = " \xB7 ";
+  if (isGroup(c2)) {
+    const up = standing(c2).length;
+    return h("div.turn-sub", m ? `CR ${m.challengeRating} \xB7 ` : "", `${c2.maxHp} HP each \xB7 `, h("b", `${up}/${c2.members.length} standing`));
+  }
+  if (c2.kind === "monster" || c2.form && m) {
+    const parts = [m ? `CR ${m.challengeRating}` : "No stat block", m ? opt(`${dot2}Speed ${walkSpeed(m)} ft`) : null, m?.passivePerception != null ? `${dot2}PP ${m.passivePerception}` : null];
+    return h("div.turn-sub", parts);
+  }
+  return h("div.turn-sub", opt(`Speed ${pc?.speed ?? 30} ft \xB7 `), h("span", { title: "Passive Perception" }, `PP ${pc?.passivePerception ?? "\u2014"}`));
 }
 function combatantRow(c2, current3) {
   const s = C();
   const m = c2.kind === "monster" || c2.form ? findMonster(statRef(c2)) : null;
   const pc = c2.kind === "pc" ? findCharacter(c2.refId) : null;
   const grp = isGroup(c2);
-  const stats = c2.kind === "monster" || c2.form && m ? [h("span", h("b", "AC "), c2.ac ?? "\u2014"), h("span", h("b", "CR "), m?.challengeRating ?? "?"), h("span", h("b", "HP "), grp ? `${c2.maxHp} each` : m ? `${m.averageHitPoints} (${hpFormula(m)})` : "\u2014")] : [h("span", h("b", "AC "), c2.ac ?? "\u2014"), h("span", h("b", "Speed "), `${pc?.speed ?? 30} ft`), h("span", { title: "Passive Perception" }, h("b", "PP "), pc?.passivePerception ?? "\u2014")];
-  const hpBox = grp ? h(
-    "button.hp-box.tracked.group",
-    { title: c2.group === "minion" ? "Minions left: click when some are hit or caught" : `Pack HP: click to damage or heal (damage rolls over)${c2.tempHp ? `; ${c2.tempHp} temporary hit points` : ""}`, onclick: () => c2.group === "minion" ? minionDialog(c2) : packDialog(c2) },
-    c2.group === "minion" ? [h("span.hp-cur", standing(c2).length), h("span.hp-sep", "/"), h("span.hp-max", c2.members.length), h("span.hp-lbl", "left")] : [h("span.hp-cur", totalHp(c2)), h("span.hp-sep", "/"), h("span.hp-max", c2.maxHp * c2.members.length), c2.tempHp ? h("span.hp-temp", `+${c2.tempHp}`) : null]
-  ) : h(
-    "button.hp-box" + (c2.kind === "monster" ? ".tracked" : ""),
-    { title: c2.tempHp ? `Change HP (${c2.tempHp} temporary hit points)` : "Change HP", onclick: () => editHp(c2) },
-    h("span.hp-cur", c2.hp ?? "\u2014"),
-    h("span.hp-sep", "/"),
-    h("span.hp-max", c2.maxHp ?? "\u2014"),
-    c2.tempHp ? h("span.hp-temp", `+${c2.tempHp}`) : null
-  );
-  const same = s.combatants.filter((x) => x.key !== c2.key && x.kind === "monster" && x.refId && x.refId === c2.refId);
-  const groupItems = [
-    grp && standing(c2).length > 1 ? ["Split off\u2026", () => splitDialog2(c2)] : null,
-    same.length ? [grp ? `Merge the other ${m?.name || c2.name} rows into this group` : `Merge identical creatures into a group (${same.length + 1})`, () => mergeRows(c2)] : null
-  ].filter(Boolean);
+  const hpBox = hpCell(c2);
   const withTurn = c2.during && c2.owner === s.turnKey;
+  const down3 = !grp && c2.kind !== "monster" && c2.hp != null && c2.hp <= 0;
+  const chipOpts = {
+    timed: true,
+    add: (q, n) => act((x) => {
+      const y = find(x, c2.key);
+      y.conditions.push(q);
+      setTimer(x, y, q, n);
+    }),
+    remove: (q) => act((x) => {
+      const y = find(x, c2.key);
+      y.conditions = y.conditions.filter((z) => z !== q);
+    }),
+    setRounds: (q, n) => act((x) => {
+      setTimer(x, find(x, c2.key), q, n);
+    }),
+    setHeight: (n) => act((x) => {
+      const y = find(x, c2.key);
+      if (n) y.height = n;
+      else delete y.height;
+    })
+  };
+  const picked = pick4?.keys.has(c2.key);
   return h(
-    "div.turn-row" + (current3 ? ".current" : "") + (withTurn ? ".with-turn" : "") + (c2.owner ? ".follow" : "") + (c2.key === s.selectedKey ? ".selected" : "") + (isOut(c2) ? ".out" : "") + (c2.kind === "pc" ? ".pc" : "") + (c2.ally ? ".ally" : ""),
-    { dataset: { key: c2.key }, oncontextmenu: (e2) => tokenMenu(e2, c2) },
-    c2.owner ? h("div.init-box.follow-box", { title: followText(c2) }, h("div.follow-init", "\u21B3")) : h("div.init-box", { title: "Initiative" }, h("input", { type: "number", value: c2.init ?? "", onchange: (e2) => act((x) => {
-      x.combatants.find((y) => y.key === c2.key).init = Number(e2.target.value) || 0;
-    }) })),
+    "div.turn-row" + (current3 ? ".current" : "") + (withTurn ? ".with-turn" : "") + (c2.owner ? ".follow" : "") + (c2.key === s.selectedKey ? ".selected" : "") + (isOut(c2) ? ".out" : "") + (c2.kind === "pc" ? ".pc" : "") + (c2.ally ? ".ally" : "") + (down3 ? ".down" : "") + (c2.hidden ? ".hid" : "") + (picked ? ".picked" : ""),
+    { dataset: { key: c2.key }, oncontextmenu: (e2) => {
+      e2.preventDefault();
+      rowMenu({ x: e2.clientX, y: e2.clientY }, c2);
+    } },
+    c2.owner ? h("div.init-box.follow-box", { title: followText(c2) }, h("div.follow-init", "\u21B3")) : h(
+      "div.init-box",
+      { title: `${c2.hidden ? "Initiative (hidden from the players)" : "Initiative"}. Double-click to change it.`, ondblclick: () => editInit(c2.key) },
+      c2.hidden ? h("span.ri.ri-eyeoff") : null,
+      h("span.init-n", { "aria-label": `${c2.name}: initiative ${c2.init ?? "not set"}` }, c2.init ?? "\u2014")
+    ),
     h(
       "div.turn-main",
       { onclick: () => {
@@ -66480,125 +67418,251 @@ function combatantRow(c2, current3) {
         save("encounters", enc);
         renderTracker();
       } },
-      avatarFor(c2, "sm"),
+      h(
+        "span.turn-av",
+        avatarFor(c2, "sm"),
+        down3 ? h("span.av-mark.skull", { title: "Down" }, h("span.ri.ri-skull")) : c2.hidden ? h("span.av-mark.hid", { title: "Hidden from the players" }, h("span.ri.ri-eyeoff")) : null
+      ),
       h(
         "div.turn-info",
-        h("div.turn-name", c2.name, grp ? h("span.tag.count", `\xD7${c2.members.length}`) : null, isOut(c2) ? h("span.tag.dead", "Down") : null, shapeTag(c2), c2.owner ? h("span.tag.follow", { title: followText(c2) }, c2.summoned || c2.companion?.summon ? "Summon" : "Companion") : null, linkTag(c2), hiddenTag(c2)),
-        h("div.turn-stats", stats),
-        grp ? pips(c2) : null,
-        condChips(c2, {
-          timed: true,
-          add: (q, n) => act((x) => {
-            const y = find(x, c2.key);
-            y.conditions.push(q);
-            setTimer(x, y, q, n);
-          }),
-          remove: (q) => act((x) => {
-            const y = find(x, c2.key);
-            y.conditions = y.conditions.filter((z) => z !== q);
-          }),
-          setRounds: (q, n) => act((x) => {
-            setTimer(x, find(x, c2.key), q, n);
-          }),
-          setHeight: (n) => act((x) => {
-            const y = find(x, c2.key);
-            if (n) y.height = n;
-            else delete y.height;
-          })
-        })
+        h(
+          "div.turn-name",
+          nameWithBadge(c2.name),
+          grp ? h("span.tag.count", { title: c2.group === "minion" ? "Minions: one row, one turn" : "A pack: one row, one turn, damage rolls over" }, `${c2.group === "minion" ? "Minions" : "Pack"} \xD7${c2.members.length}`) : null,
+          shapeTag(c2),
+          c2.owner ? h("span.tag.follow", { title: followText(c2) }, c2.summoned || c2.companion?.summon ? "Summon" : "Companion") : null,
+          linkTag(c2),
+          hiddenTag(c2),
+          concBadge(c2, chipOpts),
+          addButton(c2, chipOpts)
+        ),
+        condChips(c2, { ...chipOpts, skip: ["Concentrating"] }),
+        subLine(c2, m, pc),
+        grp ? pips(c2) : null
       )
     ),
+    h("div.turn-ac", { title: "Armor Class" }, c2.ac ?? "\u2014"),
     hpBox,
-    h("button.icon-btn.kebab", { title: "More", onclick: (e2) => popMenu(e2.currentTarget, [
-      ["Make it their turn", () => act((x) => {
-        x.turnKey = c2.key;
-      })],
-      ...linker ? tokenItems(c2) : [],
-      ...shapeItems(c2, (fn) => act((x) => fn(find(x, c2.key)))),
-      ...summonItems(c2),
-      ["Rename", () => renameCombatant(c2)],
-      ...groupItems,
-      ["Duplicate", () => act((x) => {
-        const copy = { ...structuredClone(c2), key: `${c2.key}-copy-${Date.now().toString(36)}`, name: `${c2.name} copy` };
-        x.combatants.push(copy);
-      })],
-      ["Remove from combat", () => act((x) => removeCombatant(x, c2.key)), "danger"]
-    ]) }, "\u22EE")
+    h("button.icon-btn.kebab", { title: "More (or right-click the row)", "aria-haspopup": "menu", onclick: (e2) => rowMenu(e2.currentTarget, c2) }, "\u22EE")
   );
 }
+function rowMenu(anchor, c2) {
+  const s = C();
+  const grp = isGroup(c2);
+  const m = c2.kind === "monster" || c2.form ? findMonster(statRef(c2)) : null;
+  const same = s.combatants.filter((x) => x.key !== c2.key && x.kind === "monster" && x.refId && x.refId === c2.refId);
+  const [summonItem, ...dismissItems] = summonItems(c2);
+  const hint = (text, k) => [text, h("span.mi-key", k)];
+  popMenu(anchor, [
+    { label: "Turn" },
+    ["Make it their turn", () => act((x) => {
+      x.turnKey = c2.key;
+    })],
+    c2.owner ? null : [hint("Change initiative\u2026", "double-click"), () => editInit(c2.key)],
+    ...linker ? [{ label: "Token \xB7 Owlbear" }, ...tokenItems(c2)] : [],
+    { label: "Creature" },
+    ...shapeItems(c2, (fn) => act((x) => fn(find(x, c2.key)))),
+    summonItem,
+    ["Rename", () => renameCombatant(c2)],
+    grp && standing(c2).length > 1 ? ["Split off\u2026", () => splitDialog2(c2)] : null,
+    same.length ? [grp ? `Merge the other ${m?.name || c2.name} rows into this group` : `Merge identical creatures into a group (${same.length + 1})`, () => mergeRows(c2)] : null,
+    ["Duplicate", () => act((x) => {
+      const copy = { ...structuredClone(c2), key: `${c2.key}-copy-${Date.now().toString(36)}`, name: `${c2.name} copy` };
+      x.combatants.push(copy);
+    })],
+    "-",
+    ...dismissItems,
+    ["Remove from combat", () => act((x) => removeCombatant(x, c2.key)), "danger"]
+  ]);
+}
+function editInit(key3) {
+  const row2 = el10.querySelector(`.turn-row[data-key="${CSS.escape(key3)}"]`);
+  const shown4 = row2?.querySelector(".init-n");
+  const c2 = find(C(), key3);
+  if (!shown4 || !c2) return;
+  const fold = row2.closest("details");
+  if (fold && !fold.open) fold.open = true;
+  const input = h("input.init-edit", { type: "number", value: c2.init ?? "", "aria-label": `${c2.name}: initiative` });
+  let done = false;
+  const finish2 = (keep2) => {
+    if (done) return;
+    done = true;
+    const v = input.value;
+    input.replaceWith(shown4);
+    if (keep2 && v !== String(c2.init ?? "")) act((x) => {
+      find(x, key3).init = Number(v) || 0;
+    });
+  };
+  input.addEventListener("keydown", (e2) => {
+    if (e2.key === "Enter") {
+      e2.preventDefault();
+      finish2(true);
+    } else if (e2.key === "Escape") {
+      e2.preventDefault();
+      e2.stopPropagation();
+      finish2(false);
+    }
+  });
+  input.addEventListener("blur", () => finish2(true));
+  shown4.replaceWith(input);
+  input.focus();
+  input.select();
+}
 function next() {
+  const waiting3 = concWait.filter((w) => w.where === enc.id && !w.warned);
+  waiting3.forEach((w) => {
+    w.warned = true;
+  });
+  const names = waiting3.map((w) => find(C(), w.key)?.name).filter(Boolean);
   let over = [];
   act((s) => {
     over = endOfTurn(s);
     startOfTurn2(nextTurn(s));
   });
-  if (over.length) notice(over.map((o) => `${o.condition} ended on ${o.name}.`).join(" "));
+  const text = [...names.map((n) => `A concentration save is still waiting for ${n}.`), ...over.map((o) => `${o.condition} ended on ${o.name}.`)];
+  if (text.length) notice(text.join(" "));
 }
 function startOfTurn2(c2) {
   if (c2?.kind !== "monster") return;
   startOfTurn(c2, findMonster(statRef(c2)), (expr, label) => doRoll(expr, { who: c2.name, label }));
 }
 function concentrationCheck(key3, damage) {
+  const encId = enc.id;
   const c2 = C().combatants.find((x) => x.key === key3);
-  concentrationPrompt(c2, damage, () => act((x) => {
-    const y = x.combatants.find((z) => z.key === key3);
-    y.conditions = y.conditions.filter((q) => q !== "Concentrating");
-  }));
+  concentrationPrompt(c2, damage, () => actOn(encId, (x) => {
+    const y = find(x, key3);
+    if (y) y.conditions = y.conditions.filter((q) => q !== "Concentrating");
+  }), encId);
 }
-function concentrationPrompt(c2, damage, end) {
+function concentrationPrompt(c2, damage, end, where) {
   if (!c2 || !c2.conditions.includes("Concentrating") || damage <= 0) return;
   if ((c2.hp ?? 1) <= 0) {
     end();
-    return modal(`${c2.name}: concentration`, h("p", `${c2.name} dropped to 0 Hit Points, so its concentration ends.`), [["OK", () => {
-    }, "primary"]]);
+    return notice(`${c2.name} dropped to 0 Hit Points, so its concentration ends.`);
   }
-  const dc = concentrationDc(damage);
-  const bonus = conSave2(c2);
-  const result = h("div.conc-result");
-  const body2 = h(
-    "div.conc",
-    h("p", `${c2.name} took ${damage} damage while concentrating.`),
-    h("div.conc-dc", "Constitution saving throw ", h("strong", `DC ${dc}`)),
-    bonus != null ? h("button.primary", { onclick: (e2) => {
-      const r = doRoll(`1d20${signed(bonus)}`, { who: c2.name, label: "Concentration save" });
-      if (!r) return;
-      e2.currentTarget.disabled = true;
-      const kept = r.total >= dc;
-      fill(result, h(`strong.${kept ? "ok-text" : "bad-text"}`, `${r.total}: ${kept ? "concentration holds" : "concentration is lost"}`));
-      body2.closest(".modal").querySelector(kept ? ".keep" : ".end")?.focus();
-    } }, `Roll the save (${signed(bonus)})`) : h("p.muted", "The player rolls this save."),
-    result
-  );
-  modal(`${c2.name}: concentration`, body2, [["Keep concentrating", () => {
-  }, "keep"], ["End concentration", end, "danger.end"]]);
+  const w = { id: ++concSeq, where, key: c2.key, dc: concentrationDc(damage), damage, bonus: conSave2(c2), end, roll: null };
+  concWait.push(w);
+  render4();
 }
-function editHp(c2) {
-  hpDialog(c2, (mode3, n) => {
+function concStrip(where, c2) {
+  if (!c2.conditions.includes("Concentrating")) concWait = concWait.filter((w2) => !(w2.where === where && w2.key === c2.key));
+  const list = concWait.filter((w2) => w2.where === where && w2.key === c2.key);
+  if (!list.length) return null;
+  const w = list[0];
+  const done = (end) => {
+    concWait = concWait.filter((x) => x !== w);
+    if (end) {
+      concWait = concWait.filter((x) => !(x.where === where && x.key === c2.key));
+      return w.end();
+    }
+    const next2 = concStrip(where, c2);
+    if (next2) {
+      strip.replaceWith(next2);
+      next2.querySelector("button")?.focus({ preventScroll: true });
+    } else strip.remove();
+  };
+  const btn = (text, fn, cls = "") => h(`button.small${cls}`, { type: "button", onclick: (e2) => {
+    e2.stopPropagation();
+    fn();
+  } }, text);
+  const r = w.roll;
+  const strip = h(
+    "div.conc-strip",
+    { dataset: { id: w.id, key: c2.key }, role: "group", "aria-label": `${c2.name}: concentration save` },
+    h("span.ri.ri-ring"),
+    r ? h("span.conc-what", `Took ${w.damage} \xB7 `, h("b", `DC ${w.dc}`)) : h("span.conc-what", h("b", `Con save DC ${w.dc}`), h("span.t-hint", ` took ${w.damage}`)),
+    r ? h(`b.conc-res.${r.kept ? "ok-text" : "bad-text"}`, `${r.kept ? "\u2713" : "\u2717"} ${r.total}, ${r.kept ? "kept" : "lost"}`) : null,
+    list.length > 1 ? h("span.t-hint", `+${list.length - 1} more`) : null,
+    h("span.conc-gap"),
+    r ? null : w.bonus != null ? btn(`Roll ${signed(w.bonus)}`, () => {
+      const res = doRoll(`1d20${signed(w.bonus)}`, { who: c2.name, label: "Concentration save" });
+      if (!res) return;
+      w.roll = { total: res.total, kept: res.total >= w.dc };
+      const next2 = concStrip(where, c2);
+      strip.replaceWith(next2);
+      next2.querySelector(w.roll.kept ? ".keep" : ".end")?.focus({ preventScroll: true });
+    }, ".roll-save") : h("span.t-hint", "The player rolls it"),
+    btn(r && !r.kept ? "Keep anyway" : r ? "OK" : "Keep", () => done(false), `.keep${r?.kept ? ".ok" : ""}`),
+    btn(r?.kept ? "End anyway" : "End", () => done(true), `.end${r && !r.kept ? ".danger" : ""}`)
+  );
+  return strip;
+}
+function editHp(c2, anchor) {
+  hpPop(anchor, c2, (mode3, n) => {
     act((x) => applyHp(x.combatants.find((z) => z.key === c2.key), mode3, n));
     if (mode3 === "damage") setTimeout(() => concentrationCheck(c2.key, n), 0);
   });
 }
-function hpDialog(c2, onApply) {
-  const input = h("input.hp-input", { type: "number", min: 0, placeholder: "Amount" });
-  const apply = (mode3) => {
+function hpWord(x) {
+  if (x.hp == null || x.maxHp == null) return "";
+  if (x.hp <= 0) return x.kind === "monster" ? "Dead" : "Down";
+  return isBloodied(x.hp, x.maxHp, bloodiedAt()) ? BLOODIED : "";
+}
+function amountPop(anchor, { title: title2, now, cls = "", hint, preview, enter, more = [], extra = null, onApply, focus = null }) {
+  const input = h("input.pop-amount", { type: "number", min: 0, placeholder: "Amount", "aria-label": "Amount" });
+  const prev = h("div.hp-prev", { "aria-live": "polite" });
+  let mode3 = "damage";
+  const show3 = (m = mode3) => {
     const n = Number(input.value);
-    if (!Number.isFinite(n) || input.value === "") return false;
-    onApply(mode3, n);
+    if (input.value === "" || !Number.isFinite(n)) return fill(prev, h("span.t-hint", "Type an amount"));
+    const [from, to, note] = preview(m, n);
+    fill(prev, h("div.hp-prev-n", `${from} \u2192 `, h("b", to)), note ? h("div.t-hint", note) : null);
   };
-  const close2 = modal(`${c2.name}: hit points`, h(
-    "div.hp-edit",
-    h("div.hp-now", `${c2.hp ?? "\u2014"} / ${c2.maxHp ?? "\u2014"}`, c2.tempHp ? h("span.hp-temp", `+${c2.tempHp} temp`) : null),
-    input,
-    h("div.hint", "Enter applies damage (temporary HP absorb it first). Shift+Enter heals. Ctrl+Enter sets temporary HP: they replace any the creature has, and 0 removes them.")
-  ), [
-    ["Temp HP", () => apply("temp"), "temp"],
-    ["Set max HP", () => apply("max")],
-    ["Set HP", () => apply("set")],
-    ["Heal", () => apply("heal"), "ok"],
-    ["Damage", () => apply("damage"), "danger"]
-  ]);
+  const apply = (m, needsAmount = true) => {
+    const n = Number(input.value);
+    if (needsAmount && (!Number.isFinite(n) || input.value === "")) {
+      input.focus();
+      return;
+    }
+    p.close("done");
+    onApply(m, n);
+  };
+  const hover = (m) => ({ onmouseenter: () => show3(m), onmouseleave: () => show3(), onfocus: () => show3(m), onblur: () => show3() });
+  const p = runPop(anchor, [
+    h("div.pop-head", h("b.pop-title", title2), h("span.pop-now", now), popX((r) => p.close(r))),
+    h("div.pop-row.amount", input, prev),
+    h(
+      "div.hp-big",
+      h("button.danger", { type: "button", onclick: () => apply("damage"), ...hover("damage") }, h("span.ri.ri-minus"), "Damage", keyOf3("Enter")),
+      h("button.heal", { type: "button", onclick: () => apply("heal"), ...hover("heal") }, h("span.ri.ri-plus"), "Heal", keyOf3("Shift Enter"))
+    ),
+    extra ? extra({ apply, hover }) : null,
+    more.length ? h("div.pop-more", h("span.t-hint", "More"), more.map(([text, m, k, needs = true]) => h("button.small", { type: "button", onclick: () => apply(m, needs), ...needs ? hover(m) : {} }, text, k ? keyOf3(k) : null))) : null,
+    hint ? h("div.t-hint.pop-foot", hint) : null
+  ], { cls: ".hp-pop" + cls, label: title2, keep: () => input.value !== "" });
+  input.addEventListener("input", () => show3());
   input.addEventListener("keydown", (e2) => {
-    if (e2.key === "Enter" && apply(e2.ctrlKey ? "temp" : e2.shiftKey ? "heal" : "damage") !== false) close2();
+    if (e2.key === "Shift" || e2.key === "Control") {
+      show3(enter({ shiftKey: e2.shiftKey, ctrlKey: e2.ctrlKey }));
+      return;
+    }
+    if (e2.key !== "Enter") return;
+    e2.preventDefault();
+    apply(enter(e2));
+  });
+  input.addEventListener("keyup", (e2) => {
+    if (e2.key === "Shift" || e2.key === "Control") show3();
+  });
+  show3();
+  (focus || input).focus();
+  return { input, p };
+}
+function hpPop(anchor, c2, onApply) {
+  amountPop(anchor, {
+    title: c2.name,
+    now: [`${c2.hp ?? "\u2014"} / ${c2.maxHp ?? "\u2014"}`, c2.tempHp ? h("span.hp-temp", `+${c2.tempHp} temp`) : null],
+    // the same keys as ever: Enter damages (temporary HP absorb it first), Shift+Enter heals, Ctrl+Enter sets temporary HP
+    enter: (e2) => e2.ctrlKey ? "temp" : e2.shiftKey ? "heal" : "damage",
+    preview: (m, n) => {
+      const y = structuredClone(c2);
+      applyHp(y, m, n);
+      if (m === "temp") return [`temp ${c2.tempHp || 0}`, `${y.tempHp || 0}`, y.tempHp || 0 ? "replaces any they have" : "removes them"];
+      if (m === "max") return [`${c2.hp ?? "\u2014"} / ${c2.maxHp ?? "\u2014"}`, `${y.hp ?? "\u2014"} / ${y.maxHp}`, wordChange(c2, y)];
+      return [hpText(c2), hpText(y), wordChange(c2, y)];
+    },
+    more: [["Temp HP", "temp", "Ctrl Enter"], ["Set HP", "set"], ["Set max HP", "max"]],
+    hint: "Temporary HP absorb damage first. Temp HP replaces any they have; 0 removes them.",
+    onApply
   });
 }
 function pips(c2) {
@@ -66610,22 +67674,27 @@ function pips(c2) {
       const dead = mem.hp <= 0;
       const title2 = `${c2.name} ${i + 1}: ${dead ? "down" : minion ? "standing" : `${mem.hp}/${c2.maxHp} HP`}${mem.conditions.length ? ` \xB7 ${mem.conditions.join(", ")}` : ""}
 ${minion ? "Click: down / back up" : "Click: change just its HP"}. Right-click: its own conditions.`;
-      return h("button.pip" + (dead ? ".dead" : "") + (minion ? "" : ".bar") + (mem.conditions.length ? ".marked" : ""), {
-        title: title2,
-        onclick: () => minion ? act((x) => {
-          const y = find(x, c2.key);
-          const m = y.members[i];
-          if (m.hp > 0) {
-            m.hp = 0;
-            m.conditions = [];
-          } else m.hp = y.maxHp ?? 1;
-        }) : memberHp(c2, i),
-        oncontextmenu: (e2) => {
-          e2.preventDefault();
-          e2.stopPropagation();
-          memberConditions(e2.currentTarget, c2, i);
-        }
-      }, minion ? null : h("span.pip-fill", { style: `width:${Math.max(0, Math.min(100, mem.hp / (c2.maxHp || 1) * 100))}%` }));
+      return h(
+        "button.pip" + (dead ? ".dead" : "") + (minion ? "" : ".pack") + (mem.conditions.length ? ".marked" : ""),
+        {
+          title: title2,
+          onclick: (e2) => minion ? act((x) => {
+            const y = find(x, c2.key);
+            const m = y.members[i];
+            if (m.hp > 0) {
+              m.hp = 0;
+              m.conditions = [];
+            } else m.hp = y.maxHp ?? 1;
+          }) : memberPop(e2.currentTarget, c2, i),
+          oncontextmenu: (e2) => {
+            e2.preventDefault();
+            e2.stopPropagation();
+            memberConditions(e2.currentTarget, c2, i);
+          }
+        },
+        minion || dead ? null : h(`span.pip-fill.${hpState(mem.hp, c2.maxHp)}`, { style: `width:${Math.max(0, Math.min(100, mem.hp / (c2.maxHp || 1) * 100))}%` }),
+        minion || dead ? null : h("span.pip-hp", mem.hp)
+      );
     }),
     minion && standing(c2).length ? h("button.minus-one", { title: "One minion is hit and dies", onclick: () => act((x) => {
       killMinions(find(x, c2.key), 1);
@@ -66641,119 +67710,133 @@ function memberConditions(anchor, c2, i) {
     find(x, c2.key).members[i].conditions.push(q);
   }))]]));
 }
-function minionDialog(c2, change = (fn) => act((x) => fn(find(x, c2.key)))) {
+function minionPop(anchor, c2, change = (fn) => act((x) => fn(find(x, c2.key))), then = null) {
   const left = standing(c2).length;
-  const killN = h("input.hp-input", { type: "number", min: 0, max: left, value: Math.min(1, left) });
-  const dmg = h("input", { type: "number", min: 0, placeholder: "Damage" });
-  const caught = numberInput(left, 1, left);
-  const msg = h("div.hint");
+  const killN = h("input.pop-num", { type: "number", min: 0, max: left, value: Math.min(1, left), "aria-label": "How many are killed" });
+  const dmg = h("input.pop-num.wide", { type: "number", min: 0, placeholder: "Amount", "aria-label": "Other damage" });
+  const caught = h("input.pop-num", { type: "number", min: 1, max: left, value: left, "aria-label": "Minions caught" });
+  const msg = h("div.bad-text.pop-msg");
   const kill = () => {
     const n = Number(killN.value);
-    if (!(n > 0)) return false;
+    if (!(n > 0)) return;
+    p.close("done");
     change((y) => {
       killMinions(y, n);
     });
   };
   const other = () => {
     const d = Number(dmg.value), n = Number(caught.value);
-    if (dmg.value === "" || !(n > 0)) return false;
+    if (dmg.value === "" || !(n > 0)) return dmg.focus();
     if (d < (c2.maxHp ?? 1)) {
       msg.textContent = `${d} is less than their maximum HP (${c2.maxHp}), so it does nothing to them.`;
-      return false;
+      return;
     }
+    p.close("done");
     change((y) => {
       minionOtherDamage(y, d, n);
     });
   };
-  const close2 = modal(`${c2.name}: minions`, h(
-    "div.hp-edit.group-edit",
-    h("div.hp-now", `${left} / ${c2.members.length} left`),
-    h("label.mg-row", "Hit by an attack or failed the save:", killN),
-    h("div.hint", "Any damage from an attack or a failed saving throw kills a minion. Enter kills this many."),
-    h("div.mg-row", h("label", "Other damage", dmg), h("label", "Minions caught", caught), h("button.danger", { onclick: () => {
-      if (other() !== false) close2();
-    } }, "Apply")),
-    h("div.hint", `Other damage (an aura, a fall, a hazard) kills only if it's at least their maximum HP (${c2.maxHp}).`),
+  const p = runPop(anchor, [
+    h("div.pop-head", h("b.pop-title", `${c2.name} \xB7 minions`), h("span.pop-now", `${left} / ${c2.members.length} left \xB7 ${c2.maxHp ?? "\u2014"} HP each`), popX((r) => p.close(r))),
+    h("div.pop-row", h("span", "Hit by an attack or failed the save"), killN, h("button.danger", { type: "button", onclick: kill }, "Kill", keyOf3("Enter"))),
+    h("div.t-hint", "Any damage from an attack or a failed saving throw kills a minion."),
+    h(
+      "div.pop-more",
+      h("span.t-hint", "Other damage"),
+      dmg,
+      h("span.t-hint", "caught"),
+      caught,
+      h("button.small", { type: "button", onclick: other }, "Apply"),
+      left < c2.members.length ? h("button.small.push", { type: "button", onclick: () => {
+        p.close("done");
+        change((y) => {
+          revive(y);
+        });
+      } }, "Revive one") : null
+    ),
+    h("div.t-hint", `Other damage (an aura, a fall, a hazard) kills only if it's at least their maximum HP (${c2.maxHp}).`),
     msg
-  ), [
-    ...left < c2.members.length ? [["Revive one", () => change((y) => {
-      revive(y);
-    })]] : [],
-    ["Kill", kill, "danger"]
-  ]);
+  ], { cls: ".hp-pop.minion-pop", label: `${c2.name}: minions`, keep: () => dmg.value !== "", onClose: (why) => {
+    if (then && why !== "replaced") setTimeout(then, 0);
+  } });
   killN.addEventListener("keydown", (e2) => {
-    if (e2.key === "Enter" && kill() !== false) close2();
+    if (e2.key === "Enter") {
+      e2.preventDefault();
+      kill();
+    }
   });
+  for (const x of [dmg, caught]) x.addEventListener("keydown", (e2) => {
+    if (e2.key === "Enter") {
+      e2.preventDefault();
+      other();
+    }
+  });
+  killN.focus();
   killN.select();
 }
-function packDialog(c2, custom = null) {
+function packPop(anchor, c2, custom = null) {
   const change = custom || ((fn) => act((x) => fn(find(x, c2.key))));
   const left = standing(c2).length;
-  const input = h("input.hp-input", { type: "number", min: 0, placeholder: "Amount" });
-  const caught = numberInput(left, 1, left);
-  const apply = (mode3) => {
-    const n = Number(input.value);
-    if (!Number.isFinite(n) || input.value === "") return false;
-    change((y) => {
-      if (mode3 === "damage") damagePack(y, n);
-      else if (mode3 === "each") damageEach(y, n, Number(caught.value) || 1);
-      else if (mode3 === "heal") healPack(y, n);
-      else if (mode3 === "temp") {
-        y.tempHp = Math.max(0, Math.round(n));
-        if (!y.tempHp) delete y.tempHp;
-      }
-    });
-    if (!custom && (mode3 === "damage" || mode3 === "each")) setTimeout(() => concentrationCheck(c2.key, n), 0);
+  const caught = h("input.pop-num", { type: "number", min: 1, max: left, value: left, "aria-label": "Creatures caught" });
+  const run3 = (y, mode3, n) => {
+    if (mode3 === "damage") damagePack(y, n);
+    else if (mode3 === "each") damageEach(y, n, Number(caught.value) || 1);
+    else if (mode3 === "heal") healPack(y, n);
+    else if (mode3 === "temp") {
+      y.tempHp = Math.max(0, Math.round(n));
+      if (!y.tempHp) delete y.tempHp;
+    }
   };
-  const close2 = modal(`${c2.name}: pack hit points`, h(
-    "div.hp-edit.group-edit",
-    h("div.hp-now", `${totalHp(c2)} / ${c2.maxHp * c2.members.length}`, c2.tempHp ? h("span.hp-temp", `+${c2.tempHp} temp`) : null),
-    h("div.muted", `${left} of ${c2.members.length} standing \xB7 ${c2.maxHp} HP each \xB7 `, c2.members.filter((m) => m.hp > 0).map((m) => m.hp).join(", ")),
-    input,
-    h("div.hint", "Enter: damage from one hit. The hurt creature takes it first and the rest rolls on to the next. Shift+Enter heals (the most hurt first). Ctrl+Enter sets temporary HP for the whole pack."),
-    h("div.mg-row", h("label", "Creatures caught", caught), h("button.outline", { onclick: () => {
-      if (apply("each") !== false) close2();
-    } }, "Damage each")),
-    h("div.hint", "Damage each: an area effect. Each creature caught takes the full amount, the hurt ones first, with no rollover.")
-  ), [
-    ["Temp HP", () => apply("temp"), "temp"],
-    ...left < c2.members.length ? [["Revive one", () => change((y) => {
-      revive(y, Number(input.value) || 1);
-    })]] : [],
-    ["Heal", () => apply("heal"), "ok"],
-    ["Damage", () => apply("damage"), "danger"]
-  ]);
-  input.addEventListener("keydown", (e2) => {
-    if (e2.key === "Enter" && apply(e2.ctrlKey ? "temp" : e2.shiftKey ? "heal" : "damage") !== false) close2();
+  const { input } = amountPop(anchor, {
+    cls: ".pack-pop",
+    title: `${c2.name} \xB7 pack`,
+    now: [`${totalHp(c2)} / ${c2.maxHp * c2.members.length} \xB7 ${left} of ${c2.members.length} standing`, c2.tempHp ? h("span.hp-temp", `+${c2.tempHp} temp`) : null],
+    enter: (e2) => e2.ctrlKey ? "temp" : e2.shiftKey ? "heal" : "damage",
+    preview: (m, n) => {
+      const y = structuredClone(c2);
+      run3(y, m, n);
+      if (m === "temp") return [`temp ${c2.tempHp || 0}`, `${y.tempHp || 0}`, "for the whole pack"];
+      return [`${totalHp(c2)}`, `${totalHp(y)}`, `${standing(y).length} of ${y.members.length} standing`];
+    },
+    extra: ({ apply, hover }) => h("div.pop-row", h("span", "Creatures caught"), caught, h("button.small", { type: "button", onclick: () => apply("each"), ...hover("each") }, "Damage each")),
+    more: [["Temp HP (whole pack)", "temp", "Ctrl Enter"], ...left < c2.members.length ? [["Revive one", "revive", null, false]] : []],
+    hint: `${c2.maxHp} HP each: ${c2.members.filter((m) => m.hp > 0).map((m) => m.hp).join(", ") || "none standing"}. Damage is one hit: the hurt creature takes it first and the rest rolls on. Heal: the most hurt first. Damage each: an area effect, each creature caught takes the full amount, with no rollover.`,
+    onApply: (mode3, n) => {
+      if (mode3 === "revive") return change((y) => {
+        revive(y, Number(input.value) || 1);
+      });
+      change((y) => run3(y, mode3, n));
+      if (!custom && (mode3 === "damage" || mode3 === "each")) setTimeout(() => concentrationCheck(c2.key, n), 0);
+    }
   });
 }
-function memberHp(c2, i) {
+function memberPop(anchor, c2, i) {
   const mem = c2.members[i];
-  const input = h("input.hp-input", { type: "number", min: 0, placeholder: "Amount" });
-  const apply = (mode3) => {
-    const n = Number(input.value);
-    if (!Number.isFinite(n) || input.value === "") return false;
-    act((x) => {
+  const run3 = (m, mode3, n) => {
+    if (mode3 === "damage") m.hp = Math.max(0, m.hp - n);
+    else if (mode3 === "heal") {
+      if (m.hp > 0) m.hp = Math.min(c2.maxHp, m.hp + n);
+    } else m.hp = Math.max(0, Math.min(c2.maxHp, n));
+  };
+  amountPop(anchor, {
+    title: `${c2.name} ${i + 1}`,
+    now: `${mem.hp} / ${c2.maxHp}`,
+    enter: (e2) => e2.shiftKey ? "heal" : "damage",
+    preview: (mode3, n) => {
+      const m = { ...mem };
+      run3(m, mode3, n);
+      return [`${mem.hp}`, `${m.hp}`, m.hp <= 0 ? "down" : ""];
+    },
+    more: [["Set HP", "set"]],
+    hint: "Only this creature: no rollover.",
+    onApply: (mode3, n) => act((x) => {
       const y = find(x, c2.key), m = y.members[i];
       if (mode3 === "damage") m.hp = Math.max(0, m.hp - n);
       else if (mode3 === "heal") {
         if (m.hp > 0) m.hp = Math.min(y.maxHp, m.hp + n);
       } else m.hp = Math.max(0, Math.min(y.maxHp, n));
       if (m.hp <= 0) m.conditions = [];
-    });
-  };
-  const close2 = modal(`${c2.name} ${i + 1}: hit points`, h(
-    "div.hp-edit",
-    h("div.hp-now", `${mem.hp} / ${c2.maxHp}`),
-    input,
-    h("div.hint", "Only this creature: no rollover. Enter applies damage, Shift+Enter heals.")
-  ), [
-    ["Set HP", () => apply("set")],
-    ["Heal", () => apply("heal"), "ok"],
-    ["Damage", () => apply("damage"), "danger"]
-  ]);
-  input.addEventListener("keydown", (e2) => {
-    if (e2.key === "Enter" && apply(e2.shiftKey ? "heal" : "damage") !== false) close2();
+    })
   });
 }
 function splitDialog2(c2) {
@@ -67030,10 +68113,6 @@ function tokenItems(c2) {
     ...c2.kind === "pc" && c2.refId ? messageItem(c2.refId, c2.name) : []
   ];
 }
-function tokenMenu(e2, c2) {
-  e2.preventDefault();
-  popMenu(e2.currentTarget.querySelector(".turn-name, .setup-name") || e2.currentTarget, [...linker ? tokenItems(c2) : [], ...shapeItems(c2, (fn) => act((x) => fn(find(x, c2.key)))), ...summonItems(c2)]);
-}
 function shapeItems(c2, change) {
   if (isGroup(c2)) return [];
   const self2 = c2.kind === "pc" ? findCharacter(c2.refId) : findMonster(c2.refId);
@@ -67194,63 +68273,72 @@ function setCompanionOn(charId, compId, on) {
   } else if (s && !on && here) fightChange(e2, (x) => removeCombatant(x, key3));
   render4();
 }
-function companionCard(ch, comp) {
+function tokenCell(c2, link3) {
+  const n = tokensOf(c2).length;
+  return n ? h("div.pr-tok.on", { title: `Linked to ${n === 1 ? "a token" : `${n} tokens`} in Owlbear` }, h("span.ri.ri-link"), h("span.pr-tl", n > 1 ? `Linked (${n})` : "Linked")) : h("div.pr-tok", h("span.ri.ri-link"), h("span.pr-tl", "Not linked"), link3 ? h("button.link.pr-link", { type: "button", onclick: link3 }, "Link\u2026") : null);
+}
+function companionRow(ch, comp) {
   const m = findMonster(comp.monsterId), e2 = liveEncounter();
   const c2 = e2?.combat?.combatants.find((x) => x.key === companionKey(ch.id, comp.id)) || companionCombatant(ch, comp, m);
   const grp = isGroup(c2), on = !!comp.on && !!m;
   const change = (fn) => companionAct(ch.id, comp.id, (y) => fn(y));
   const items = () => on ? [...linker ? companionTokenItems(ch, comp, c2) : [], ...shapeItems(c2, change)] : [];
-  const hp = !on ? h("span") : grp ? h(
-    "button.hp-box.group",
-    { title: "Hit points: click to damage or heal", onclick: () => c2.group === "minion" ? minionDialog(c2, change) : packDialog(c2, change) },
-    h("span.hp-cur", c2.group === "minion" ? standing(c2).length : totalHp(c2)),
-    h("span.hp-sep", "/"),
-    h("span.hp-max", c2.group === "minion" ? c2.members.length : c2.maxHp * c2.members.length)
-  ) : h(
-    "button.hp-box",
-    { title: "Change HP", onclick: () => hpDialog(c2, (mode3, n) => change((y) => applyHp(y, mode3, n))) },
-    h("span.hp-cur", c2.hp ?? "\u2014"),
-    h("span.hp-sep", "/"),
-    h("span.hp-max", c2.maxHp ?? "\u2014"),
-    c2.tempHp ? h("span.hp-temp", `+${c2.tempHp}`) : null
-  );
+  const chipOpts = {
+    add: (q) => change((y) => {
+      y.conditions.push(q);
+    }),
+    remove: (q) => change((y) => {
+      y.conditions = y.conditions.filter((z) => z !== q);
+    }),
+    setHeight: (n) => change((y) => {
+      if (n) y.height = n;
+      else delete y.height;
+    })
+  };
+  const what = comp.type === "summon" ? "summon" : "companion";
+  const speed2 = m ? `${walkSpeed(m) || "\u2014"} ft` : "\u2014";
+  const pp = m?.passivePerception ?? "\u2014";
   return h(
-    "div.party-card.comp-card" + (on ? "" : ".off") + (on && isOut(c2) ? ".down" : ""),
+    "div.turn-row.party-row.follow" + (on ? "" : ".off") + (on && isOut(c2) ? ".down" : "") + (on && c2.hidden ? ".hid" : ""),
     {
+      dataset: { key: c2.key },
       oncontextmenu: (ev) => {
         if (!items().length) return;
         ev.preventDefault();
-        popMenu(ev.currentTarget.querySelector(".party-name"), items());
+        popMenu({ x: ev.clientX, y: ev.clientY }, items());
       }
     },
-    avatar(m?.avatar || artOf(c2), c2.name, "sm"),
     h(
-      "div.party-main",
+      "div.turn-main",
+      h("span.follow-mark", { "aria-hidden": "true" }, "\u21B3"),
+      h("span.turn-av", avatar(m?.avatar || artOf(c2), c2.name, "sm")),
       h(
-        "div.party-name",
-        c2.name,
-        grp ? h("span.tag.count", `\xD7${c2.members.length}`) : null,
-        h("span.tag.follow", comp.type === "summon" ? "Summon" : "Companion"),
-        on ? linkTag(c2) : null,
-        on ? hiddenTag(c2) : null,
-        m ? h("label.comp-on", { title: "In play: it joins fights and shows in Owlbear" }, h("input", { type: "checkbox", checked: !!comp.on, onchange: (ev) => setCompanionOn(ch.id, comp.id, ev.target.checked) }), "In play") : h("span.bad-text", " Its stat block is missing from the library")
-      ),
-      on ? h("div.turn-stats", h("span", h("b", "AC "), c2.ac ?? "\u2014"), h("span", h("b", "HP "), `${c2.maxHp ?? "\u2014"}${grp ? " each" : ""}`), h("span.muted", `${ch.name}'s ${comp.type === "summon" ? "summon" : "companion"}`)) : null,
-      on && !grp ? condChips(c2, {
-        add: (q) => change((y) => {
-          y.conditions.push(q);
-        }),
-        remove: (q) => change((y) => {
-          y.conditions = y.conditions.filter((z) => z !== q);
-        }),
-        setHeight: (n) => change((y) => {
-          if (n) y.height = n;
-          else delete y.height;
-        })
-      }) : null
+        "div.turn-info",
+        h(
+          "div.turn-name",
+          h("span.turn-n", c2.name),
+          grp ? h("span.tag.count", `\xD7${c2.members.length}`) : null,
+          h("span.tag.follow", comp.type === "summon" ? "Summon" : "Companion"),
+          on ? shapeTag(c2) : null,
+          on && !linker ? linkTag(c2) : null,
+          on ? hiddenTag(c2) : null,
+          on && !grp ? concBadge(c2, chipOpts) : null,
+          on && !grp ? addButton(c2, chipOpts) : null
+        ),
+        on && !grp ? condChips(c2, { ...chipOpts, skip: ["Concentrating"] }) : null,
+        m ? h("div.turn-sub", `${ch.name}'s ${what}`, h("span.pr-speed", ` \xB7 ${speed2}`)) : h("div.turn-sub.bad-text", "Its stat block is missing from the library")
+      )
     ),
-    hp,
-    items().length ? h("button.icon-btn.kebab", { title: "More", onclick: (ev) => popMenu(ev.currentTarget, items()) }, "\u22EE") : h("span")
+    h("div.turn-ac.pr-ac-col", on ? c2.ac ?? "\u2014" : ""),
+    h("div.turn-ac.pr-pp-col", on ? pp : ""),
+    h("div.turn-ac.pr-speed-col", on ? speed2 : ""),
+    on ? hpCell(c2, { edit: (x, anchor) => hpPop(anchor, c2, (mode3, n) => change((y) => applyHp(y, mode3, n))), change, acText: `AC ${c2.ac ?? "\u2014"} \xB7 PP ${pp}` }) : h("div.hp-box.pr-off", h("span.t-hint", "Not in play")),
+    h(
+      "div.pr-tok.pr-play",
+      m ? h("label.comp-on", { title: "In play: it joins fights and shows in Owlbear" }, h("input.switch", { type: "checkbox", checked: !!comp.on, onchange: (ev) => setCompanionOn(ch.id, comp.id, ev.target.checked) }), h("span.pr-tl", "In play")) : null,
+      on && linker ? h("span.ri.ri-link" + (tokensOf(c2).length ? ".on" : ""), { title: tokensOf(c2).length ? "Linked to a token in Owlbear" : "Not linked to a token (\u22EE \u203A Link to token\u2026)" }) : null
+    ),
+    items().length ? h("button.icon-btn.kebab", { type: "button", title: "More (or right-click the row)", "aria-haspopup": "menu", onclick: (ev) => popMenu(ev.currentTarget, items()) }, "\u22EE") : h("span")
   );
 }
 function companionTokenItems(ch, comp, c2) {
@@ -67284,49 +68372,61 @@ function companionTokenItems(ch, comp, c2) {
     hideItem(c2, (on) => companionAct(ch.id, comp.id, (y) => setHidden(y, on), { undo: false }))
   ];
 }
-function partyCard(ch) {
+function partyRow(ch) {
   const c2 = partyCombatant(ch);
   const items = () => [...partyTokenItems(ch), ...shapeItems(c2, (fn) => partyAct(ch.id, fn))];
-  const menu = (anchor) => popMenu(anchor, items());
   const shape = c2.form && findMonster(c2.form.monsterId);
+  const chipOpts = {
+    add: (q) => partyAct(ch.id, (p) => {
+      p.conditions.push(q);
+    }),
+    remove: (q) => partyAct(ch.id, (p) => {
+      p.conditions = p.conditions.filter((z) => z !== q);
+    }),
+    setHeight: (n) => partyAct(ch.id, (p) => {
+      if (n) p.height = n;
+      else delete p.height;
+    })
+  };
+  const down3 = c2.hp != null && c2.hp <= 0;
+  const speed2 = `${shape ? walkSpeed(shape) || "\u2014" : ch.speed ?? 30} ft`;
+  const pp = ch.passivePerception ?? "\u2014";
+  const who = [[ch.className, ch.level].filter((x) => x != null && x !== "").join(" "), ch.player].filter(Boolean).join(" \xB7 ");
   return h(
-    "div.party-card" + (c2.hp != null && c2.hp <= 0 ? ".down" : ""),
-    { oncontextmenu: (e2) => {
-      if (!items().length) return;
-      e2.preventDefault();
-      menu(e2.currentTarget.querySelector(".party-name"));
-    } },
-    avatar(shape?.avatar || ch.avatar || artOf(c2), ch.name, "md"),
+    "div.turn-row.party-row.pc" + (down3 ? ".down" : "") + (c2.hidden ? ".hid" : ""),
+    {
+      dataset: { key: c2.key },
+      oncontextmenu: (e2) => {
+        if (!items().length) return;
+        e2.preventDefault();
+        popMenu({ x: e2.clientX, y: e2.clientY }, items());
+      }
+    },
     h(
-      "div.party-main",
-      h("div.party-name", ch.name, shapeTag(c2), linkTag(c2), hiddenTag(c2)),
-      h("div.turn-stats", h("span", h("b", "AC "), c2.ac ?? "\u2014"), h("span", h("b", "Speed "), `${shape ? walkSpeed(shape) || "\u2014" : ch.speed ?? 30} ft`), h("span", h("b", "Pass. Perception "), ch.passivePerception ?? "\u2014")),
-      condChips(c2, {
-        add: (q) => partyAct(ch.id, (p) => {
-          p.conditions.push(q);
-        }),
-        remove: (q) => partyAct(ch.id, (p) => {
-          p.conditions = p.conditions.filter((z) => z !== q);
-        }),
-        setHeight: (n) => partyAct(ch.id, (p) => {
-          if (n) p.height = n;
-          else delete p.height;
-        })
-      })
+      "div.turn-main",
+      h(
+        "span.turn-av",
+        avatar(shape?.avatar || ch.avatar || artOf(c2), ch.name, "sm"),
+        down3 ? h("span.av-mark.skull", { title: "Down" }, h("span.ri.ri-skull")) : c2.hidden ? h("span.av-mark.hid", { title: "Hidden from the players" }, h("span.ri.ri-eyeoff")) : null
+      ),
+      h(
+        "div.turn-info",
+        h("div.turn-name", h("span.turn-n", ch.name), shapeTag(c2), linker ? null : linkTag(c2), hiddenTag(c2), concBadge(c2, chipOpts), addButton(c2, chipOpts)),
+        condChips(c2, { ...chipOpts, skip: ["Concentrating"] }),
+        h("div.turn-sub", who || "Character", h("span.pr-speed", ` \xB7 ${speed2}`))
+      )
     ),
-    h(
-      "button.hp-box",
-      { title: c2.tempHp ? `Change HP (${c2.tempHp} temporary hit points)` : "Change HP", onclick: () => partyHp(ch) },
-      h("span.hp-cur", c2.hp ?? "\u2014"),
-      h("span.hp-sep", "/"),
-      h("span.hp-max", c2.maxHp ?? "\u2014"),
-      c2.tempHp ? h("span.hp-temp", `+${c2.tempHp}`) : null
-    ),
-    items().length ? h("button.icon-btn.kebab", { title: "More", onclick: (e2) => menu(e2.currentTarget) }, "\u22EE") : null
+    h("div.turn-ac.pr-ac-col", { title: "Armor Class" }, c2.ac ?? "\u2014"),
+    h("div.turn-ac.pr-pp-col", { title: "Passive Perception" }, pp),
+    h("div.turn-ac.pr-speed-col", { title: "Speed" }, speed2),
+    hpCell(c2, { edit: (x, anchor) => partyHp(ch, anchor), acText: `AC ${c2.ac ?? "\u2014"} \xB7 PP ${pp}` }),
+    linker ? tokenCell(c2, () => startPartyLink(ch)) : h("span.pr-tok.pr-none"),
+    // the desktop: an empty cell, there only when a companion's switch needs the column
+    items().length ? h("button.icon-btn.kebab", { type: "button", title: "More (or right-click the row)", "aria-haspopup": "menu", onclick: (e2) => popMenu(e2.currentTarget, items()) }, "\u22EE") : h("span")
   );
 }
-function partyHp(ch) {
-  hpDialog(partyCombatant(ch), (mode3, n) => {
+function partyHp(ch, anchor) {
+  hpPop(anchor, partyCombatant(ch), (mode3, n) => {
     partyAct(ch.id, (p) => applyHp(p, mode3, n));
     if (mode3 !== "damage") return;
     setTimeout(() => concentrationPrompt(
@@ -67334,7 +68434,8 @@ function partyHp(ch) {
       n,
       () => partyAct(ch.id, (p) => {
         p.conditions = p.conditions.filter((q) => q !== "Concentrating");
-      })
+      }),
+      "party"
     ), 0);
   });
 }
@@ -67528,7 +68629,7 @@ function loadTokens() {
   const names = (list) => list.map((x) => x.name).join(", ");
   const rest = [here.length ? `Already on this scene: ${names(here)}.` : "", none.length ? `No saved token yet: ${names(none)}. Link one once and it is kept.` : ""].filter(Boolean).join(" ");
   if (!load2.length) return notice(rest || "There is no one to load.");
-  linker.addTokens(load2.map(({ name, look, visible }) => ({ name, look, visible })), ({ error: error2 }) => {
+  linker.addTokens(load2.map(({ name, look, visible: visible2 }) => ({ name, look, visible: visible2 })), ({ error: error2 }) => {
     if (error2) notice(error2, "error");
     else notice([`Loaded ${names(load2)}.`, rest].filter(Boolean).join(" "));
   });
@@ -67543,7 +68644,6 @@ function tokenSelected(ids) {
   enc = e2;
   if (!same) {
     e2.combat.selectedKey = hit.c.key;
-    save("encounters", e2);
     renderTracker();
   }
   el10.querySelector(".turn-row.selected")?.scrollIntoView({ block: "nearest" });
@@ -67671,13 +68771,87 @@ function initiativeAsk(ask, reply) {
   notice(`${ask.from} in Owlbear: initiative ${n} for ${c2.name}.`);
   reply({ ok: true, text: `Initiative ${n} sent for ${c2.name}.` });
 }
+function renderShowing(c2, m) {
+  const box = el10.querySelector("#run-showing");
+  if (!box) return;
+  const follows = c2 && c2.key === C().turnKey;
+  fill(
+    box,
+    h("span.t-label", "Showing"),
+    c2 ? h("span.side-who", nameWithBadge(c2.name)) : h("span.t-hint", "nobody: click a row"),
+    follows ? h("span.tag.follows", { title: "The stat block follows the turn: Next shows the next monster" }, "follows the turn") : null,
+    h("div.spacer"),
+    m ? h("button.icon-btn.kebab.side-more", { type: "button", title: "Description, View in Creatures", "aria-label": "Stat block menu", "aria-haspopup": "menu", onclick: (e2) => popMenu(e2.currentTarget, [
+      m.description?.length ? ["Description", () => descriptionPop(box.querySelector(".side-more"), m)] : null,
+      ["View in Creatures", () => go7("library", m.id)]
+    ]) }, "\u22EE") : null,
+    h("button.icon-btn.drawer-close", { type: "button", title: "Close (Esc)", "aria-label": "Close the stat block and log", onclick: () => setDrawer(false) }, "\xD7")
+  );
+}
+function descriptionPop(anchor, m) {
+  const paras = m.description.map((e2) => h("p", { html: `${e2.name ? `<strong><em>${esc(e2.name)}.</em></strong> ` : ""}${glossify(condify(spellify(richText(e2.text))))}` }));
+  infoPop(anchor, h("div.run-desc", paras), { title: m.name });
+}
+function combatOrder(sb, c2, groupBadge) {
+  const kids = [...sb.children];
+  const label = (k) => k.matches(".sb-prop") ? k.querySelector(".sb-label")?.textContent : null;
+  const prop = (name) => kids.find((k) => label(k) === name);
+  const pinned = h("div.sb-pinned");
+  const box = (short, node, value) => {
+    const v = value || h("span.sb-pin-v", [...node.childNodes].slice(1));
+    pinned.append(h("div.sb-pin" + (v.textContent.trim().length > 16 ? ".wide" : ""), h("span.sb-label", short), v));
+  };
+  const ac = prop("Armor Class"), hp = prop("Hit Points"), speed2 = prop("Speed"), init2 = prop("Initiative"), saves = prop("Saving Throws");
+  const acText = ac?.textContent.replace(/^\s*Armor Class\s*/, "").match(/^(\S+)\s*\((.*)\)$/);
+  if (acText) box("AC", null, h("span.sb-pin-v", acText[1], h("span.sb-pin-sub", acText[2])));
+  else if (ac) box("AC", ac);
+  const hpNow = isGroup(c2) ? c2.group === "minion" ? `${standing(c2).length} / ${c2.members.length} left` : `${totalHp(c2)} / ${c2.maxHp * c2.members.length}` : `${c2.hp ?? "\u2014"} / ${c2.maxHp ?? "\u2014"}`;
+  box("HP", null, h("span.sb-pin-v", hpNow, c2.tempHp ? h("span.sb-pin-temp", ` +${c2.tempHp}`) : null));
+  if (speed2) box("Speed", speed2);
+  if (init2) box("Init", init2);
+  if (saves) box("Saves", saves);
+  const first = kids.findIndex((k) => k.matches(".sb-section"));
+  const source = kids.find((k) => k.matches(".sb-source"));
+  const fight = first >= 0 ? kids.slice(first).filter((k) => k !== source) : [];
+  const before = first >= 0 ? kids.slice(0, first) : kids.filter((k) => k !== source);
+  const keep2 = /* @__PURE__ */ new Set(["Damage Vulnerabilities", "Damage Resistances", "Damage Immunities", "Condition Immunities"]);
+  const head = before.filter((k) => k.matches(".sb-name, .sb-meta"));
+  const defences = before.filter((k) => keep2.has(label(k)));
+  const traits = before.filter((k) => k.matches(".sb-entries"));
+  const rest = before.filter((k) => !head.includes(k) && !defences.includes(k) && !traits.includes(k) && ![ac, speed2, init2, saves].includes(k) && !k.matches(".sb-bar"));
+  const actions = fight.find((k) => k.matches(".sb-section"));
+  if (groupBadge && actions) actions.append(groupBadge);
+  let open3 = false;
+  try {
+    open3 = localStorage.getItem(DETAILS_KEY) === "1";
+  } catch {
+  }
+  const details = h(
+    "details.sb-details",
+    { open: open3, ontoggle: (e2) => {
+      try {
+        localStorage.setItem(DETAILS_KEY, e2.currentTarget.open ? "1" : "0");
+      } catch {
+      }
+    } },
+    h("summary", h("span.ri.ri-chev"), "Details", h("span.sb-details-hint", [traits.length ? "traits" : null, "abilities", "senses", "skills", "languages", "challenge"].filter(Boolean).join(" \xB7 "))),
+    traits.length ? [h("div.sb-section", "Traits"), ...traits] : null,
+    rest.filter((k) => k.matches(".sb-abils")),
+    rest.filter((k) => !k.matches(".sb-abils")),
+    source
+  );
+  sb.replaceChildren(...head, h("div.sb-bar"), pinned, ...defences, ...fight, details);
+  sb.classList.add("combat-order");
+  return sb;
+}
 function renderBlock() {
   const box = el10.querySelector("#run-block");
   if (!box) return;
   const c2 = C().combatants.find((x) => x.key === C().selectedKey);
+  const m = c2 && (c2.kind === "monster" || c2.form) ? findMonster(statRef(c2)) : null;
+  renderShowing(c2, m);
   if (!c2) return fill(box, h("div.empty", "Click a creature to see its stat block. Click any bonus or dice in it to roll."));
   if (c2.kind === "monster" || c2.form) {
-    const m = findMonster(statRef(c2));
     const tracker = {
       get: (k) => C().combatants.find((x) => x.key === c2.key)?.used?.[k] || 0,
       set: (k, n) => act((s) => {
@@ -67700,6 +68874,7 @@ function renderBlock() {
     };
     const group = isGroup(c2) ? { attack: (entry) => groupAttack2(c2.key, entry) } : null;
     const pc2 = c2.kind === "pc" ? findCharacter(c2.refId) : null;
+    const groupBadge = m && isGroup(c2) ? h("span.sb-alt", { title: `Alt-click a to-hit: all ${standing(c2).length} standing roll against a target AC, then click its damage to roll it for every hit (Esc cancels). Alt-click a damage to type how many hit.` }, `Alt-click: group roll (${standing(c2).length})`) : null;
     fill(
       box,
       c2.form ? h(
@@ -67709,44 +68884,60 @@ function renderBlock() {
           revertShape(find(s, c2.key));
         }) }, "Back to own shape")
       ) : null,
-      m ? h(
-        "div.block-tools",
-        m.description?.length ? h("button.outline", { dataset: { desc: m.id }, title: "Hover to read it; click to pin it open" }, "Description") : null,
-        h("button.outline", { onclick: () => go7("library", m.id) }, "View in Creatures")
-      ) : null,
-      m && isGroup(c2) ? h("div.hint.group-roll-hint", `Alt-click a to-hit: all ${standing(c2).length} standing roll against a target AC, then click its damage to roll it for every hit (Esc cancels). Alt-click a damage to type how many hit.`) : null,
-      m ? statBlock(m, { who: c2.name, description: false, tracker, recharge, group }) : h("div.empty", `${c2.name} has no stat block (manual entry or deleted from the library).`),
+      m ? combatOrder(statBlock(m, { who: c2.name, description: false, tracker, recharge, group }), c2, groupBadge) : h("div.empty", `${c2.name} has no stat block (manual entry or deleted from the library).`),
       pc2?.sheet ? h("details.own-sheet", h("summary", `${pc2.name}'s own sheet`), characterSheet(pc2, { hp: c2.hp, compact: true })) : null
     );
     drawGroupBadge();
     return;
   }
   const pc = findCharacter(c2.refId);
+  const sheet = pc?.sheet ? characterSheet(pc, { hp: c2.hp, tempHp: c2.tempHp, ac: c2.ac, combat: true }) : null;
+  const details = sheet?.querySelector(".sb-details");
+  if (details) {
+    try {
+      details.open = localStorage.getItem(DETAILS_KEY) === "1";
+    } catch {
+    }
+    details.addEventListener("toggle", () => {
+      try {
+        localStorage.setItem(DETAILS_KEY, details.open ? "1" : "0");
+      } catch {
+      }
+    });
+  }
   fill(
     box,
-    h("div.pc-card", avatarFor(c2, "lg"), h(
+    h("div.pc-card" + (sheet ? ".pc-compact" : ""), avatarFor(c2, sheet ? "md" : "lg"), h(
       "div",
       h("div.sb-name", c2.name),
       h("div.sb-meta", [pc?.className, pc && `Level ${pc.level}`, pc?.player && `played by ${pc.player}`].filter(Boolean).join(" \xB7 ")),
-      h("div.pc-stats", `AC ${c2.ac ?? "\u2014"} \xB7 HP ${c2.hp ?? "\u2014"}/${c2.maxHp ?? "\u2014"}${c2.tempHp ? ` (+${c2.tempHp} temp)` : ""} \xB7 Speed ${pc?.speed ?? 30} ft \xB7 Passive Perception ${pc?.passivePerception ?? "\u2014"}`)
+      sheet ? null : h("div.pc-stats", `AC ${c2.ac ?? "\u2014"} \xB7 HP ${c2.hp ?? "\u2014"}/${c2.maxHp ?? "\u2014"}${c2.tempHp ? ` (+${c2.tempHp} temp)` : ""} \xB7 Speed ${pc?.speed ?? 30} ft \xB7 Passive Perception ${pc?.passivePerception ?? "\u2014"}`)
     )),
-    pc?.sheet ? characterSheet(pc, { hp: c2.hp, compact: true }) : null
+    sheet
   );
 }
 function renderLog() {
   const box = el10.querySelector("#run-log");
   if (!box) return;
-  fill(box, h("h3", "Roll log"), rollLog.length ? h("div.log-list", rollLog.slice(0, 40).map((r) => h(
-    "div.log-row" + (r.natural20 ? ".crit" : r.natural1 ? ".fumble" : ""),
-    h("div.log-what", h("strong", r.who), ` ${r.label}`),
-    h("div.log-detail", `${r.expr}: ${r.detail}${r.mode !== "normal" ? ` (${r.mode})` : ""}`),
-    h("div.log-total", r.total)
-  ))) : h("div.empty", "Rolls show here. Click dice in a stat block; Shift-click rolls with advantage, Ctrl-click with disadvantage."));
+  fill(
+    box,
+    h("div.log-head", h("h3", "Roll log"), h("span.t-hint", "newest first")),
+    rollLog.length ? h("div.log-list", rollLog.slice(0, 40).map(logLine)) : h("div.empty", "Rolls show here."),
+    h("div.log-hint", "Click any dice to roll \xB7 ", h("b", "Shift"), " advantage \xB7 ", h("b", "Ctrl"), " disadvantage \xB7 ", h("b", "Alt"), " group roll")
+  );
+  const last = el10.querySelector("#run-last");
+  if (last) {
+    const r = rollLog[0];
+    last.hidden = !r;
+    if (r) fill(last, h("span.t-label", "Last roll"), h("span.lr-what", h("b", r.who), r.label ? ` \xB7 ${r.label}` : ""), h("span.lr-detail", `${r.expr}: ${r.detail}`), h("b.lr-total" + (r.natural20 ? ".crit" : r.natural1 ? ".fumble" : ""), r.total));
+  }
 }
-var el10, go7, enc, sameInit, UNDO_LIMIT, undoStacks, undoStack, live, liveEncounter, undoneAt, justUndone, tokenVitalsNow, tokenArt, artOf, condIcon, closePop, spellPop, heightPop, roundsPop, setupCombat2, C, ordered2, PICKS, pick4, SHORTCUTS, conSave2, find, numberInput, groupPending, lastGroupAc, toHitLabel, damageLabel, linker, messenger, messageItem, hiddenTag, NOT_LINKED, linkTag, shapeTag, activeParty, partyUndo, companionKey, warnedTwice, linking, unlinkedByHand, sceneTokens, companionTokens, single, HP_MARKS;
+var el10, go7, enc, sameInit, defeatedOpen, UNDO_LIMIT, undoStacks, undoStack, live, liveEncounter, undoneAt, justUndone, tokenVitalsNow, tokenArt, artOf, PARTY_HELP, condIcon, closePop, popX, spellPop, roundsPop, COMMON, setupCombat2, C, ordered2, SETUP_HELP, PICKS, pick4, SHORTCUTS, drawerOpen, LOG_H_KEY, DETAILS_KEY, D20, difficultyText, toParty, drawerShown, LOG_MIN, SUFFIX, memberBar, concWait, concSeq, conSave2, wordChange, keyOf3, hpText, find, numberInput, groupPending, lastGroupAc, toHitLabel, damageLabel, linker, messenger, messageItem, hiddenTag, NOT_LINKED, linkTag, shapeTag, activeParty, partyUndo, companionKey, warnedTwice, linking, unlinkedByHand, sceneTokens, companionTokens, single, HP_MARKS, logLine;
 var init_runner = __esm({
   "src/tabs/runner.js"() {
     init_ui();
+    init_spells();
+    init_glossary();
     init_group_roll();
     init_store();
     init_statblock();
@@ -67767,6 +68958,7 @@ var init_runner = __esm({
     init_groups();
     enc = null;
     sameInit = true;
+    defeatedOpen = false;
     UNDO_LIMIT = 100;
     undoStacks = /* @__PURE__ */ new Map();
     undoStack = () => {
@@ -67784,23 +68976,27 @@ var init_runner = __esm({
     tokenVitalsNow = () => trackedCombatants().flatMap(tokenVitals);
     tokenArt = /* @__PURE__ */ new Map();
     artOf = (c2) => tokensOf(c2).map((id) => tokenArt.get(id)).find(Boolean);
+    PARTY_HELP = "Their HP, conditions and linked token carry into every encounter you run, and back out again. Companions and summons (added in the Party tab) join them when In play.\n\nHover a row for its + (condition, spell, height). Click hit points to damage or heal.";
     condIcon = (name) => {
       const src = iconSrc(name, store.conditions, 64);
       return src ? h("img.cond-icon", { src, alt: "" }) : h("span.cond-badge", iconLetters(name));
     };
     closePop = () => {
     };
+    popX = (close2) => h("button.icon-btn.pop-x", { type: "button", title: "Close (Esc)", "aria-label": "Close", onclick: () => close2("cancel") }, "\xD7");
     spellPop = (anchor, has2, onPick) => findPop(anchor, CREATURE_SPELLS.filter((s) => !has2.includes(s)), onPick, { placeholder: "Search spells", none: "No spell by that name." });
-    heightPop = (anchor, now, onEnter) => numberPop(anchor, { title: "Height (feet)", hint: "Feet above the ground, e.g. 30 for flying. Below it (burrowing, under water): a minus number. 0 removes it.", value: now || "", min: null, placeholder: "Feet", onEnter: (n) => onEnter(cleanHeight(n)) });
     roundsPop = (anchor, cond, now, onEnter) => numberPop(anchor, { title: `${cond}: rounds`, hint: "0 = until removed. Otherwise it counts down at the end of each of their turns.", value: now, onEnter });
+    COMMON = ["Prone", "Grappled", "Frightened", "Restrained", "Poisoned", "Blinded", "Charmed", "Concentrating"];
     setupCombat2 = (e2) => setupCombat(e2, { character: findCharacter, monster: findMonster, asGroup: runsAsGroup });
     C = () => enc.combat;
     ordered2 = () => ordered(C());
+    SETUP_HELP = "Type each initiative, or roll. Players usually roll their own; monsters can be rolled here. Anyone left without one rolls automatically when you start.\n\nEnter or Tab moves to the next empty initiative. Remove someone from the fight from their \u22EE (or a right-click); Undo brings them back.";
     PICKS = { damage: "Damage", heal: "Heal", summon: "Summon for", link: "Link a token to" };
     pick4 = null;
     SHORTCUTS = [
       ["Space", "Next turn"],
       ["Ctrl+Z", "Undo"],
+      ["Double-click an initiative", "Change it (Enter keeps it, Esc puts it back)"],
       ["Ctrl+D, then click", "Damage: type the amount, Enter applies"],
       ["Ctrl+H, then click", "Heal: the same"],
       ["Ctrl+Shift+D", "Damage several: click each, Enter, the amount, Enter"],
@@ -67812,7 +69008,28 @@ var init_runner = __esm({
       ["Esc", "Stop picking, or cancel a waiting group roll"],
       ["Ctrl+K", "Search everything (any tab)"]
     ];
+    drawerOpen = false;
+    LOG_H_KEY = "runLogHeight";
+    DETAILS_KEY = "runStatDetails";
+    D20 = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 21 7v10l-9 5-9-5V7z"/><path d="M12 6.5 17 15H7z"/><path d="M12 2v4.5M3 7l4 8M21 7l-4 8M7 15l-4 2M17 15l4 2M7 15l5 7 5-7"/></svg>';
+    difficultyText = (r) => `${r.difficulty} \xB7 ${r.total.toLocaleString()} XP total \xB7 ${r.perPlayer.toLocaleString()} XP per player`;
+    toParty = ["Active party", () => {
+      enc = null;
+      render4();
+    }, "", { title: "The active party and the fights in progress (this fight stays as it is)" }];
+    drawerShown = () => drawerOpen && !!el10.querySelector(".run-side.open") && getComputedStyle(el10.querySelector(".run-side")).position === "absolute";
+    LOG_MIN = 140;
+    SUFFIX = /\s\(([A-Z]\d*|\d+)\)$/;
+    memberBar = (c2) => h("span.hp-bar.segs", c2.members.map((mem) => h(`i.hp-fill.${mem.hp <= 0 ? "x" : c2.group === "minion" ? "ok" : hpState(mem.hp, c2.maxHp)}`)));
+    concWait = [];
+    concSeq = 0;
     conSave2 = (c2) => conSave(c2, c2.kind === "monster" ? findMonster(statRef(c2)) : null, c2.kind === "pc" ? findCharacter(c2.refId) : null);
+    wordChange = (a2, b2) => {
+      const was = hpWord(a2), now = hpWord(b2);
+      return now ? now === was ? `still ${now}` : `now ${now}` : was ? `no longer ${was}` : "";
+    };
+    keyOf3 = (text) => h("span.key", text);
+    hpText = (x) => `${x.hp ?? "\u2014"}${x.tempHp ? ` +${x.tempHp}` : ""}`;
     find = (s, key3) => s.combatants.find((z) => z.key === key3);
     numberInput = (value, min, max) => h("input", { type: "number", min, max, value });
     groupPending = null;
@@ -67822,7 +69039,7 @@ var init_runner = __esm({
     linker = null;
     messenger = null;
     messageItem = (charId, name) => messenger ? [["Send message\u2026", () => messenger.compose({ charId, character: name })]] : [];
-    hiddenTag = (c2) => c2.hidden ? h("span.tag.unseen", { title: "Hidden from the players" }, "Hidden") : null;
+    hiddenTag = (c2) => c2.hidden ? h("span.tag.unseen", { title: "Hidden from the players" }, h("span.ri.ri-eyeoff"), "Hidden") : null;
     NOT_LINKED = 'Not linked to Owlbear. In Owlbear, open the Encounter Builder panel and press "Open / reconnect GM window".';
     linkTag = (c2) => {
       const n = tokensOf(c2).length;
@@ -67842,6 +69059,12 @@ var init_runner = __esm({
     };
     single = (comp) => (comp.count || 1) === 1;
     HP_MARKS = /* @__PURE__ */ new Set([BLOODIED, "Unconscious", "Dead"]);
+    logLine = (r) => h(
+      "div.log-row" + (r.natural20 ? ".crit" : r.natural1 ? ".fumble" : ""),
+      h("div.log-what", h("strong", r.who), r.label ? ` \xB7 ${r.label}` : ""),
+      h("div.log-detail", `${r.expr}: ${r.detail}${r.mode !== "normal" ? ` (${r.mode})` : ""}`),
+      h("div.log-total", r.total)
+    );
   }
 });
 
@@ -67974,8 +69197,8 @@ function draw() {
     ))) : null,
     t ? h(
       "div.chat-tools",
-      h("button.link", { disabled: !t.messages.length, onclick: () => confirmBox(`Clear the messages with ${t.character}? This clears them here; the player keeps their own copy.`, "Clear history", () => clearThread(open2)) }, "Clear history"),
-      h("button.link.danger-text", { onclick: () => confirmBox(`Delete the chat with ${t.character}? It leaves your Messages until you write to them again; the player keeps their own copy.`, "Delete chat", () => deleteThread(open2)) }, "Delete chat")
+      h("button.link", { disabled: !t.messages.length, onclick: () => confirmBox(`Clear the messages with ${t.character}? This clears them here; the player keeps their own copy.`, "Clear history", () => clearThread(open2), "Clear history?") }, "Clear history"),
+      h("button.link.danger-text", { onclick: () => confirmBox(`Delete the chat with ${t.character}? It leaves your Messages until you write to them again; the player keeps their own copy.`, "Delete chat", () => deleteThread(open2), "Delete chat?") }, "Delete chat")
     ) : null,
     list,
     t ? h("div.chat-send", h("label", "From", from), h("div.chat-row", text, h("button.primary", { onclick: go9 }, "Send"))) : null
@@ -68408,7 +69631,7 @@ var textParts = (s) => [...String(s).matchAll(/(^|>)([^<]+)/g)].map((x) => ({ te
 function findIssues(m, checker2, ignore = []) {
   const skip = new Set(ignore.map((w) => w.toLowerCase()));
   const byWord2 = /* @__PURE__ */ new Map();
-  for (const [field, get] of fields(m)) {
+  for (const [field2, get] of fields(m)) {
     const value = get();
     for (const part of textParts(value)) {
       for (const x of part.text.matchAll(WORD)) {
@@ -68417,7 +69640,7 @@ function findIssues(m, checker2, ignore = []) {
         if (!byWord2.has(w)) byWord2.set(w, { word: w, count: 0, places: [] });
         const issue = byWord2.get(w);
         issue.count++;
-        if (issue.places.length < 4) issue.places.push({ field, before: part.text.slice(Math.max(0, x.index - 40), x.index), after: part.text.slice(x.index + w.length, x.index + w.length + 40) });
+        if (issue.places.length < 4) issue.places.push({ field: field2, before: part.text.slice(Math.max(0, x.index - 40), x.index), after: part.text.slice(x.index + w.length, x.index + w.length + 40) });
       }
     }
   }
@@ -68840,15 +70063,23 @@ function mountMaker(root, navigate) {
   el = root;
   go = navigate;
   el.append(
-    h(
-      "div.page-head.view-head",
-      h("div", h("h1", "Maker"), h("div.page-sub#mk-sub")),
-      h("div.view-switch", Object.keys(MODES).map((m) => h(`button#mk-mode-${m}`, { onclick: () => setMode(m) }, MODES[m].button)))
-    ),
+    pageHeader({
+      title: "Maker",
+      sub: "Turn a screenshot or pasted text into a creature, item, spell or condition.",
+      helpTitle: "The Maker",
+      help: "Paste or drop a screenshot (or paste the text) and read it. Text read from a screenshot appears in the box, so you can fix mistakes and read it again.\n\nWhat it reads is saved to your library straight away, and keeps saving as you change it in the review.\n\nAuto works out whether it is a creature, item, spell or condition. Pick a type at the top of the card to choose it yourself."
+    }),
     h(
       "div.maker-grid",
       h(
         "div.card.maker-input",
+        // the type picker sits on the card it applies to (4.7)
+        h(
+          "div.maker-type",
+          h("span.t-label", "Read as"),
+          h("div.view-switch", { role: "group", "aria-label": "Read as" }, Object.keys(MODES).map((m) => h(`button#mk-mode-${m}`, { onclick: () => setMode(m) }, MODES[m].button)))
+        ),
+        h("p.t-hint.maker-mode-hint#mk-sub"),
         h("h2", h("span.step", "1"), h("span#mk-step1", " Stat block")),
         h(
           "div.drop#mk-drop",
@@ -68944,7 +70175,7 @@ function showMaker(arg) {
 var MODES = {
   auto: {
     button: "Auto",
-    sub: "Paste a screenshot or text of a stat block, item, spell or condition. It works out which, reads it and saves it to your library. Pick a type on the right to choose it yourself.",
+    sub: "A stat block, item, spell or condition: it works out which, reads it and saves it to your library. Pick a type to choose it yourself.",
     step: " Screenshot or text",
     label: "Text",
     hint: "Bigger screenshots read better. A long card can be several screenshots, in order.",
@@ -68995,7 +70226,10 @@ function setMode(m) {
   $("#mk-drop-hint").textContent = t.hint;
   $("#mk-text").placeholder = t.placeholder;
   $("#mk-art").hidden = m !== "monster" && m !== "auto";
-  for (const k of Object.keys(MODES)) $(`#mk-mode-${k}`).classList.toggle("on", m === k);
+  for (const k of Object.keys(MODES)) {
+    $(`#mk-mode-${k}`).classList.toggle("on", m === k);
+    $(`#mk-mode-${k}`).setAttribute("aria-pressed", String(m === k));
+  }
 }
 function wireDrop(zone, onFiles) {
   zone.addEventListener("dragover", (e2) => {
@@ -69027,6 +70261,7 @@ function renderThumbs() {
     renderThumbs();
   })));
   $("#mk-ocr").hidden = !state.images.length;
+  $("#mk-parse").classList.toggle("primary", !state.images.length);
 }
 function setAvatar(url) {
   state.avatar = url;
@@ -69100,7 +70335,7 @@ function readAny(unsure) {
   const text = $("#mk-text").value.trim();
   if (mode2 === "auto" && text) {
     const found = detectKind(text);
-    if (!found) return status2("#mk-parse-status", "Couldn\u2019t tell what this is. Pick Creature, Item, Spell or Condition at the top right, and it reads it as that.", "error");
+    if (!found) return status2("#mk-parse-status", "Couldn\u2019t tell what this is. Pick Creature, Item, Spell or Condition at the top of this card, and it reads it as that.", "error");
     if (found !== kind) {
       Object.assign(state, { monster: null, card: null });
       $("#mk-review").hidden = true;
@@ -69131,10 +70366,15 @@ function readText(unsure) {
     state.unsure = unsure;
     status2("#mk-parse-status", "");
     renderReview();
+    showReview($("#mk-review"));
     changed(`${prev ? "Updated in your library." : "Saved to your library."} Fighting preference guessed as ${STYLES2[monster.fightingStyle]} (change it in Creatures).`);
   } catch (e2) {
     status2("#mk-parse-status", `Could not read the text: ${e2.message || e2}`, "error");
   }
+}
+function showReview(card2) {
+  const top = card2.getBoundingClientRect().top;
+  if (top > window.innerHeight - 80) card2.scrollIntoView({ block: "start", behavior: "smooth" });
 }
 function changed(message) {
   save("monsters", state.monster);
@@ -69183,6 +70423,7 @@ function readCard() {
     $("#mk-card-open").textContent = `Open in ${c2.place}`;
     $("#mk-card-new").textContent = `New ${kind}`;
     renderCard();
+    showReview($("#mk-card-review"));
     cardChanged(`${prev ? "Updated" : "Saved"} to ${c2.place}.`);
   } catch (e2) {
     status2("#mk-parse-status", `Could not read the text: ${e2.message || e2}`, "error");
@@ -69213,6 +70454,36 @@ function renderCard() {
 
 // src/tabs/items.js
 init_ui();
+
+// src/tabs/lib-tools.js
+init_ui();
+init_encounters();
+function libToolbar({ noun, onNew, onShot, shotTitle, filterId, onFilters, onSpelling, spellingTitle }) {
+  return h(
+    "div.lib-toolbar.wrap-row",
+    h("button.primary.keep", { onclick: onNew }, `New ${noun}`),
+    onShot ? h("button.keep", { title: shotTitle, onclick: onShot }, "From screenshot") : null,
+    onFilters ? h(`button.keep.push.filter-btn#${filterId}`, { "aria-expanded": "false", onclick: onFilters }, filterLabel(0, false)) : null,
+    onSpelling ? h("button.keep" + (onFilters ? "" : ".push"), { title: spellingTitle, onclick: onSpelling }, "Spelling") : null
+  );
+}
+var filterLabel = (n, open3) => `Filters${n ? ` (${n})` : ""} ${open3 ? "\u25B4" : "\u25BE"}`;
+function showFilterButton(btn, n, open3) {
+  btn.textContent = filterLabel(n, open3);
+  btn.classList.toggle("on", open3 || n > 0);
+  btn.setAttribute("aria-expanded", String(open3));
+}
+function libGrid(listPane, editPane, sidePane) {
+  return h("div.lib-grid", listPane, h("div.lib-detail", editPane, sidePane));
+}
+function sideHas(grid, has2) {
+  grid?.classList.toggle("no-side", !has2);
+}
+function editorMore(items) {
+  return h("button.icon-btn.kebab", { title: "More", "aria-label": "More actions", "aria-haspopup": "menu", onclick: (e2) => popMenu(e2.currentTarget, items) }, "\u22EE");
+}
+
+// src/tabs/items.js
 init_store();
 
 // src/spell-dialog.js
@@ -69258,7 +70529,10 @@ async function spellingDialog(monsters, { title: title2 = "Spelling", kind: kind
       h("p.muted", list.length ? `${list.length} word${list.length === 1 ? "" : "s"} the dictionary doesn't know${many ? ` in ${new Set(list.flatMap((w) => w.monsters.map((x) => x.m.id))).size} of your ${monsters.length} ${noun}s` : ""}. Words used in the SRD (game terms, monster and spell names) already count as correct. Fixing a word changes it everywhere it's listed.` : `No spelling problems found${many ? ` in your ${monsters.length} ${noun}s` : ""}.`),
       list.slice(0, shown4).map((w) => {
         const own = h("input.spell-own", { type: "text", placeholder: "Your spelling", onkeydown: (e2) => {
-          if (e2.key === "Enter") fix(w, e2.target.value);
+          if (e2.key === "Enter") {
+            e2.preventDefault();
+            fix(w, e2.target.value);
+          }
         } });
         const isOpen = open3.has(w.word);
         return h(
@@ -69406,36 +70680,46 @@ var mine = (x) => store.items.includes(x);
 function mountItems(root, navigate) {
   el2 = root;
   go2 = navigate;
+  el2.classList.add("lib-tab");
   el2.append(
-    h("div.page-head", h("h1", "Items"), h("div.page-sub", "The SRD 5.2.1 equipment and magic items, and your own (make them here or from a screenshot in the Maker). Your items can drop as loot.")),
+    pageHeader({
+      title: "Items",
+      sub: "The SRD 5.2.1 equipment and magic items, and your own.",
+      help: 'Your own items can be edited here and save automatically. SRD items are read-only: copy one to your items to change it.\n\nMake a new one here, or from a screenshot or pasted text in the Maker (From screenshot).\n\nYour items can drop as loot (Run Encounter > Loot) unless you turn off "Can drop as loot".'
+    }),
     h(
-      "div.lib-grid",
-      h(
-        "div.card.list-pane",
+      "div.lib-view",
+      libToolbar({
+        noun: "item",
+        onNew: newItem,
+        onShot: () => go2("maker", "item"),
+        shotTitle: "Make an item from a screenshot or pasted text",
+        filterId: "it-filter-btn",
+        onFilters: () => {
+          filtersOpen = !filtersOpen;
+          renderFilters();
+        },
+        onSpelling: () => spellingDialog(store.items, { title: "Spelling in your items", kind: "items", onOpen: (x) => showItems(x.id), onChanged: () => {
+          renderList();
+          renderEdit();
+        } }),
+        spellingTitle: "Check the spelling of all your items"
+      }),
+      libGrid(
         h(
-          "div.list-tools",
+          "div.card.list-pane",
           h("input.search#it-q", { type: "search", placeholder: "Search items", oninput: (e2) => {
             filter.q = e2.target.value;
             shown = 200;
             renderList();
           } }),
-          h("button#it-filter-btn", { onclick: () => {
-            filtersOpen = !filtersOpen;
-            renderFilters();
-          } }, "Filters"),
-          h("button", { title: "Check the spelling of all your items", onclick: () => spellingDialog(store.items, { title: "Spelling in your items", kind: "items", onOpen: (x) => showItems(x.id), onChanged: () => {
-            renderList();
-            renderEdit();
-          } }) }, "Spelling"),
-          h("button", { title: "Make an item from a screenshot or pasted text", onclick: () => go2("maker", "item") }, "From screenshot"),
-          h("button.primary", { onclick: newItem }, "New")
+          h("div.lib-filters#it-filters", { hidden: true }),
+          h("div.list-count#it-count"),
+          h("div.list#it-list")
         ),
-        h("div.lib-filters#it-filters", { hidden: true }),
-        h("div.list-count#it-count"),
-        h("div.list#it-list")
-      ),
-      h("div.card.edit-pane#it-edit"),
-      h("div.card.preview-pane#it-card")
+        h("div.card.edit-pane#it-edit"),
+        h("div.card.preview-pane#it-card")
+      )
     )
   );
   onChange((kind2) => {
@@ -69459,8 +70743,7 @@ function showItems(id) {
 function renderFilters() {
   const box = el2.querySelector("#it-filters");
   const n = [filter.category, filter.rarity, filter.source, filter.review].filter(Boolean).length;
-  el2.querySelector("#it-filter-btn").textContent = n ? `Filters (${n})` : "Filters";
-  el2.querySelector("#it-filter-btn").classList.toggle("on", filtersOpen || n > 0);
+  showFilterButton(el2.querySelector("#it-filter-btn"), n, filtersOpen);
   box.hidden = !filtersOpen;
   if (!filtersOpen) return;
   const changed3 = () => {
@@ -69509,7 +70792,7 @@ function renderList() {
     } },
     h(
       "div.list-main",
-      h("div.list-name", x.name, mine(x) ? null : h("span.tag", x.source === "Built-in" ? "BUILT-IN" : "SRD"), x.loot === false ? h("span.tag", { title: "Never drops as loot" }, "NO LOOT") : null, needsReview(x) ? h("span.tag.check", { title: REVIEW_TIP }, "CHECK") : null),
+      h("div.list-name", x.name, mine(x) ? null : tagFor(x.source === "Built-in" ? "builtin" : "srd"), x.loot === false ? tagFor("noLoot") : null, needsReview(x) ? tagFor("review", REVIEW_TIP) : null),
       h("div.list-sub", itemTypeLine(x))
     )
   ));
@@ -69520,7 +70803,7 @@ function renderList() {
   fill(el2.querySelector("#it-list"), ...rows.length ? rows : [h("div.empty", "No items match.")]);
 }
 function newItem() {
-  if (!store.libraryPath) return alert("Choose a library folder first (top right).");
+  if (!store.libraryPath) return notice("Choose a library folder first: use \u201CChoose a folder\u2026\u201D in the line under the header.", "error");
   const it = { ...blankItem(), id: newId("new-item") };
   save("items", it, { delay: 0 });
   selectedId = it.id;
@@ -69528,7 +70811,7 @@ function newItem() {
   el2.querySelector("#it-edit input")?.select();
 }
 function duplicate(x) {
-  if (!store.libraryPath) return alert("Choose a library folder first (top right).");
+  if (!store.libraryPath) return notice("Choose a library folder first: use \u201CChoose a folder\u2026\u201D in the line under the header.", "error");
   const copy = { ...structuredClone(x), id: newId(x.name), source: "Homebrew", basedOn: x.source || "SRD 5.2.1" };
   delete copy.created;
   save("items", copy, { delay: 0 });
@@ -69540,8 +70823,14 @@ var refreshCard = debounce((x) => fill(el2.querySelector("#it-card"), h("div.con
 function renderEdit() {
   const pane = el2.querySelector("#it-edit"), card2 = el2.querySelector("#it-card");
   const x = findItem(selectedId);
+  sideHas(el2.querySelector(".lib-grid"), !!x);
   if (!x) {
-    fill(pane, h("div.empty", `Pick an item, click New, or make one from a screenshot. ${store.srdItems.length} SRD items, ${store.items.length} of yours.`));
+    fill(pane, h(
+      "div.lib-about",
+      h("h2", "Items"),
+      h("p", `${store.srdItems.length} SRD items and ${store.items.length} of yours.`),
+      h("p.muted", "Pick one on the left to read it, click New item, or make one from a screenshot.")
+    ));
     card2.replaceChildren();
     return;
   }
@@ -69568,11 +70857,11 @@ function renderEdit() {
       "div.row-gap",
       ddbButton(x),
       h("button", { onclick: () => duplicate(x) }, "Duplicate"),
-      h("button.danger", { onclick: () => confirmBox(`Delete ${x.name}? The file goes to the Recycle Bin.`, "Delete", async () => {
+      editorMore([["Delete item\u2026", () => confirmBox(`Delete ${x.name}? The file goes to the Recycle Bin.`, "Delete", async () => {
         await remove("items", x);
         selectedId = null;
         showItems();
-      }) }, "Delete")
+      }, "Delete item?"), "danger"]])
     )),
     x.warnings?.length ? h("div.warn-box", h("ul.warnings", x.warnings.map((w) => h("li", w))), h("button.link", { onclick: (e2) => {
       delete x.warnings;
@@ -69592,6 +70881,8 @@ function ddbButton(x) {
 
 // src/tabs/party.js
 init_ui();
+init_combat();
+init_encounters();
 init_store();
 init_monster_picker();
 
@@ -69641,7 +70932,7 @@ function formsEditor(x, changed3) {
             list().splice(i, 1);
             changed3();
             draw2();
-          }) }, "\xD7")
+          }, "Remove shape?") }, "\xD7")
         );
       })) : null,
       h("button.outline.shifter-add", { onclick: () => pickMonster({
@@ -69720,7 +71011,7 @@ function parseDdbSheet(fields2) {
     const label = key3[0].toUpperCase() + key3.slice(1);
     return { ability: ab2, bonus: bonusNum(get(`ST ${label}`)) ?? 0, proficient: !!getI(`${ab2[0]}${ab2.slice(1).toLowerCase()}Prof`) };
   });
-  const skills = SKILLS3.map(([field, name, ab2]) => ({ name, ability: ab2, bonus: bonusNum(getI(field)) ?? 0, proficiency: { P: "proficient", E: "expertise", H: "half" }[getI(`${field}Prof`)] || "" }));
+  const skills = SKILLS3.map(([field2, name, ab2]) => ({ name, ability: ab2, bonus: bonusNum(getI(field2)) ?? 0, proficiency: { P: "proficient", E: "expertise", H: "half" }[getI(`${field2}Prof`)] || "" }));
   const attacks = [];
   for (let i = 1; i <= 20; i++) {
     const name = get(i === 1 ? "Wpn Name" : `Wpn Name ${i}`);
@@ -69982,7 +71273,7 @@ function read2024(fields2) {
     personality: { backstory: T(97) }
   };
 }
-var coins = (rows, get) => rows.filter(([field]) => get(field)).map(([field, label]) => `${label} \xD7${get(field)}`);
+var coins = (rows, get) => rows.filter(([field2]) => get(field2)).map(([field2, label]) => `${label} \xD7${get(field2)}`);
 var ALIASES = {
   name: ["charactername", "charname", "pcname", "name", "character"],
   classText: ["classlevel", "classandlevel", "classlvl", "class", "classes"],
@@ -70124,7 +71415,7 @@ function sheetEditor(c2, changed3) {
     set2(e2.target.value);
     touch();
   } }));
-  const field = (key3, label, attrs) => text(label, () => s[key3], (v) => {
+  const field2 = (key3, label, attrs) => text(label, () => s[key3], (v) => {
     s[key3] = v;
   }, attrs);
   const inMap = (map, key3, label) => text(label, () => map[key3], (v) => {
@@ -70269,13 +71560,13 @@ function sheetEditor(c2, changed3) {
     "div.sheet-editor",
     h(
       "div.form-grid",
-      field("classText", "Classes and levels", { placeholder: "Fighter 2 / Wizard 1" }),
-      field("species", "Species"),
-      field("background", "Background"),
-      field("hitDice", "Hit dice", { placeholder: "3d10" }),
+      field2("classText", "Classes and levels", { placeholder: "Fighter 2 / Wizard 1" }),
+      field2("species", "Species"),
+      field2("background", "Background"),
+      field2("hitDice", "Hit dice", { placeholder: "3d10" }),
       h("label", "Proficiency bonus", profBonus2),
-      field("senses", "Senses", { placeholder: "Darkvision 60 ft." }),
-      field("defenses", "Defenses", { placeholder: "Resistant to fire" })
+      field2("senses", "Senses", { placeholder: "Darkvision 60 ft." }),
+      field2("defenses", "Defenses", { placeholder: "Resistant to fire" })
     ),
     h("div.sh-section", "Ability scores"),
     abilities,
@@ -70317,6 +71608,7 @@ function sheetEditor(c2, changed3) {
 
 // src/tabs/party.js
 var el3;
+var fileInput;
 var selectedId2 = null;
 var editingSheet = null;
 function blankCharacter() {
@@ -70324,30 +71616,38 @@ function blankCharacter() {
 }
 function mountParty(root) {
   el3 = root;
-  const fileInput = h("input", { type: "file", accept: ".pdf,application/pdf", multiple: true, hidden: true, onchange: (e2) => {
+  fileInput = h("input", { type: "file", accept: ".pdf,application/pdf", multiple: true, hidden: true, onchange: (e2) => {
     importPdfs([...e2.target.files]);
     e2.target.value = "";
   } });
+  const pdfTip = "A D&D Beyond export (character page > Export to PDF), a filled-in official 2014 or 2024 sheet, or a fillable form like them";
   el3.append(
-    h("div.page-head", h("h1", "Party"), h("div.page-sub", "Player characters. Add them to encounters in the builder; the runner uses their AC, HP and initiative bonus. Drop character sheet PDFs anywhere here to add or update characters: D&D Beyond exports, the official fillable sheets, and forms like them.")),
+    pageHeader({
+      title: "Party",
+      sub: "Your player characters. Drop character sheet PDFs anywhere here to add or update them.",
+      help: "Add your characters to encounters in the builder; Run uses their AC, HP and initiative bonus.\n\nDrop character sheet PDFs anywhere on this tab to add or update characters: D&D Beyond exports, the official fillable sheets, and forms like them.",
+      helpTitle: "Party",
+      actions: [h("button", { onclick: () => fileInput.click(), title: pdfTip }, "Import PDF"), h("button.primary#pt-add", { onclick: addCharacter }, "New character")]
+    }),
+    fileInput,
+    // 3.7: with no characters, one empty state (a drop zone) instead of two empty panes
     h(
-      "div.split",
+      "div.card.party-empty#pt-empty",
+      { hidden: true },
       h(
-        "div.card.list-pane",
-        h("div.list-tools", h("button.primary#pt-add", "Add character"), h("button", { onclick: () => fileInput.click(), title: "A D&D Beyond export (character page > Export to PDF), a filled-in official 2014 or 2024 sheet, or a fillable form like them" }, "Import PDF"), fileInput),
-        h("div.list#pt-list")
+        "div.drop-zone",
+        h("div.t-head", "Drop character sheet PDFs here"),
+        h("div.t-sub", "D&D Beyond exports, the official fillable 2014 or 2024 sheets, and forms like them."),
+        h("div.wrap-row.drop-acts", h("button", { onclick: () => fileInput.click(), title: pdfTip }, "Choose PDFs\u2026"), h("span.muted", "or"), h("button", { onclick: addCharacter }, "Type one in"))
       ),
+      h("p.t-hint", "Next: build an encounter for them on the Encounters tab.")
+    ),
+    h(
+      "div.split#pt-split",
+      h("div.card.list-pane", h("div.list#pt-list")),
       h("div.card.edit-pane#pt-edit")
     )
   );
-  el3.querySelector("#pt-add").onclick = () => {
-    if (!store.libraryPath) return alert("Choose a library folder first (top right).");
-    const c2 = blankCharacter();
-    save("party", c2, { delay: 0 });
-    selectedId2 = c2.id;
-    render2();
-    el3.querySelector("#pt-edit input")?.select();
-  };
   el3.addEventListener("dragover", (e2) => {
     if ([...e2.dataTransfer.items].some((i) => i.kind === "file")) {
       e2.preventDefault();
@@ -70370,6 +71670,14 @@ function mountParty(root) {
   pasteToPicture(el3);
   render2();
 }
+function addCharacter() {
+  if (!store.libraryPath) return notice("Choose a library folder first (top right).", "error");
+  const c2 = blankCharacter();
+  save("party", c2, { delay: 0 });
+  selectedId2 = c2.id;
+  render2();
+  el3.querySelector("#pt-edit input")?.select();
+}
 function showParty(id) {
   if (id) selectedId2 = id;
   render2();
@@ -70379,18 +71687,41 @@ function render2() {
   renderEdit2();
 }
 function renderList2() {
+  const none = !store.party.length;
+  el3.querySelector("#pt-empty").hidden = !none;
+  el3.querySelector("#pt-split").hidden = none;
   const list = [...store.party].sort((a2, b2) => a2.name.localeCompare(b2.name));
-  fill(el3.querySelector("#pt-list"), ...list.length ? list.map((c2) => h("button.list-row" + (c2.id === selectedId2 ? ".active" : ""), {
+  fill(el3.querySelector("#pt-list"), list.map((c2) => h("button.list-row" + (c2.id === selectedId2 ? ".active" : ""), {
     onclick: () => {
       selectedId2 = c2.id;
       render2();
     }
-  }, avatar(c2.avatar, c2.name, "sm"), h("div.list-main", h("div.list-name", c2.name, c2.sheet ? h("span.tag", "SHEET") : null), h("div.list-sub", [`Level ${c2.level}`, (c2.power ?? 1) !== 1 && `power \xD7${Number(Number(c2.power).toFixed(2))}`, c2.className, c2.player && `played by ${c2.player}`].filter(Boolean).join(" \xB7 "))))) : [h("div.empty", "No characters yet. Add one, or drop character sheet PDFs here.")]);
+  }, avatar(c2.avatar, c2.name, "sm"), h(
+    "div.list-main",
+    h("div.list-name", c2.name, c2.sheet ? tagFor("sheet") : null),
+    h("div.list-sub", [`Level ${c2.level}`, (c2.power ?? 1) !== 1 && `power \xD7${Number(Number(c2.power).toFixed(2))}`, c2.className, c2.player && `played by ${c2.player}`].filter(Boolean).join(" \xB7 ")),
+    c2.active ? activeLine(c2) : null
+  ))));
+}
+function activeLine(c2) {
+  const pc = partyCombatant(c2);
+  const down3 = pc.hp != null && pc.hp <= 0;
+  return h(
+    "div.pt-active",
+    tag("Active", "In the active party (Run tab)", "ok"),
+    h(
+      "span.pt-hp" + (down3 ? ".down" : ""),
+      { title: "Current hit points in the active party" },
+      `HP ${pc.hp ?? "\u2014"} / ${pc.maxHp ?? "\u2014"}`,
+      pc.tempHp ? ` (+${pc.tempHp} temp)` : "",
+      down3 ? " \xB7 down" : ""
+    )
+  );
 }
 function renderEdit2() {
   const pane = el3.querySelector("#pt-edit");
   const c2 = store.party.find((x) => x.id === selectedId2);
-  if (!c2) return fill(pane, h("div.empty", store.party.length ? "Select a character." : "Add your party's characters here, or import their character sheet PDFs."));
+  if (!c2) return fill(pane, h("div.empty", "Pick a character in the list to see and edit it."));
   const sheetBox = h("div");
   const set2 = (k, num) => (e2) => {
     c2[k] = num ? Number(e2.target.value) || 0 : e2.target.value;
@@ -70401,7 +71732,7 @@ function renderEdit2() {
     save("party", c2);
     if (k === "name" || k === "level" || k === "className" || k === "player") renderList2();
   };
-  const field = (label, k, num, attrs = {}) => h("label", label, h("input", { type: num ? "number" : "text", value: c2[k] ?? "", oninput: set2(k, num), ...attrs }));
+  const field2 = (label, k, num, attrs = {}) => h("label", label, h("input", { type: num ? "number" : "text", value: c2[k] ?? "", oninput: set2(k, num), ...attrs }));
   const pic = pictureDrop({
     src: c2.avatar,
     name: c2.name,
@@ -70418,22 +71749,25 @@ function renderEdit2() {
   });
   fill(
     pane,
-    h("div.edit-head", h("h2", c2.name), h("button.danger", { onclick: () => confirmBox(`Delete ${c2.name}? The file goes to the Recycle Bin.`, "Delete", async () => {
-      await remove("party", c2);
-      selectedId2 = null;
-      render2();
-    }) }, "Delete")),
+    // 3.4: Delete sits in the ⋮ menu, and its confirm says what it deletes
+    h("div.edit-head", h("h2", c2.name), h("button.icon-btn.kebab", { title: "More", "aria-label": "More actions", onclick: (e2) => popMenu(e2.currentTarget, [
+      ["Delete character\u2026", () => confirmBox(`Delete ${c2.name}? The file goes to the Recycle Bin.`, "Delete", async () => {
+        await remove("party", c2);
+        selectedId2 = null;
+        render2();
+      }, "Delete character?"), "danger"]
+    ]) }, "\u22EE")),
     h(
       "div.form-grid",
-      field("Name", "name"),
-      field("Player", "player"),
-      field("Class", "className", false, { placeholder: "e.g. Fighter 3" }),
-      field("Level", "level", true, { min: 1, max: 20 }),
-      field("Armor Class", "armorClass", true),
-      field("Max HP", "maxHp", true),
-      field("Speed (ft.)", "speed", true),
-      field("Passive Perception", "passivePerception", true),
-      field("Initiative bonus", "initiativeBonus", true),
+      field2("Name", "name"),
+      field2("Player", "player"),
+      field2("Class", "className", false, { placeholder: "e.g. Fighter 3" }),
+      field2("Level", "level", true, { min: 1, max: 20 }),
+      field2("Armor Class", "armorClass", true),
+      field2("Max HP", "maxHp", true),
+      field2("Speed (ft.)", "speed", true),
+      field2("Passive Perception", "passivePerception", true),
+      field2("Initiative bonus", "initiativeBonus", true),
       h("label", "Power multiplier", h("input", { type: "number", step: 0.05, min: 0.25, max: 3, value: c2.power ?? 1, oninput: (e2) => {
         const v = Number(e2.target.value);
         if (Number.isFinite(v) && v > 0) {
@@ -70453,13 +71787,13 @@ function renderEdit2() {
       c2.sheet ? h("button.link", { onclick: () => {
         editingSheet = editingSheet === c2.id ? null : c2.id;
         render2();
-      } }, editingSheet === c2.id ? "Done" : "Edit sheet") : h("button.outline", { onclick: () => addSheet(c2) }, "Add a sheet by hand"),
+      } }, editingSheet === c2.id ? "Done" : "Edit sheet") : h("button", { onclick: () => addSheet(c2) }, "Add a sheet by hand"),
       c2.sheet ? h("button.link", { onclick: () => confirmBox(`Remove ${c2.name}'s sheet? The basics above stay.`, "Remove", () => {
         delete c2.sheet;
         editingSheet = null;
         save("party", c2);
         render2();
-      }) }, "Remove sheet") : null
+      }, "Remove sheet?") }, "Remove sheet") : null
     )),
     h("div.hint", sheetHint(c2)),
     fill(sheetBox, editingSheet === c2.id && c2.sheet ? sheetEditor(c2, () => save("party", c2)) : characterSheet(c2))
@@ -70490,7 +71824,7 @@ function companionsEditor(c2) {
     h(
       "div.sheet-head",
       h("h3", "Companions & summons"),
-      h("button.outline", { onclick: () => pickMonster({ title: `A companion or summon for ${c2.name}`, hint: "Pick its stat block. Make your own (a Steel Defender with your numbers, say) in the Maker or the Creatures tab.", onPick: (m) => {
+      h("button", { onclick: () => pickMonster({ title: `A companion or summon for ${c2.name}`, hint: "Pick its stat block. Make your own (a Steel Defender with your numbers, say) in the Maker or the Creatures tab.", onPick: (m) => {
         list().push({ id: newId(m.name), monsterId: m.id, type: "companion", count: 1, on: true });
         changed3();
       } }) }, "Add")
@@ -70527,10 +71861,10 @@ function companionsEditor(c2) {
             } }))
           )
         ),
-        h("button.icon-btn", { title: "Remove", onclick: () => confirmBox(`Remove ${x.name || m?.name || "this creature"} from ${c2.name}?`, "Remove", () => {
+        h("button.icon-btn", { title: "Remove", "aria-label": `Remove ${x.name || m?.name || "this creature"}`, onclick: () => confirmBox(`Remove ${x.name || m?.name || "this creature"} from ${c2.name}?`, "Remove", () => {
           list().splice(i, 1);
           changed3();
-        }) }, "\xD7")
+        }, "Remove companion?") }, "\xD7")
       );
     })) : null
   );
@@ -70559,7 +71893,7 @@ function findMatch(name) {
 async function importPdfs(files) {
   files = files.filter(isPdf);
   if (!files.length) return;
-  if (!store.libraryPath) return alert("Choose a library folder first (top right).");
+  if (!store.libraryPath) return notice("Choose a library folder first (top right).", "error");
   const lib = await loadPdfjs();
   const results = [];
   for (const f of files) {
@@ -70706,26 +72040,21 @@ var TYPE_ROW = "types";
 function mountLootTables(root, onOpenMonster) {
   el4 = root;
   openMonster = onOpenMonster;
-  el4.append(
+  const grid = libGrid(
     h(
-      "div.lib-grid.cond-grid",
-      h(
-        "div.card.list-pane",
-        h(
-          "div.list-tools",
-          h("input.search", { type: "search", placeholder: "Search themes or keywords", oninput: (e2) => {
-            query = e2.target.value;
-            renderList3();
-          } }),
-          h("button.primary", { onclick: addTheme }, "New")
-        ),
-        h("div.list#lt-list"),
-        h("div#lt-restore")
-      ),
-      h("div.card.edit-pane#lt-edit"),
-      h("div.card.preview-pane#lt-side")
-    )
+      "div.card.list-pane",
+      h("input.search", { type: "search", placeholder: "Search themes or keywords", oninput: (e2) => {
+        query = e2.target.value;
+        renderList3();
+      } }),
+      h("div.list#lt-list"),
+      h("div#lt-restore")
+    ),
+    h("div.card.edit-pane#lt-edit"),
+    h("div.card.preview-pane#lt-side")
   );
+  grid.classList.add("cond-grid");
+  el4.append(libToolbar({ noun: "theme", onNew: addTheme }), grid);
   onChange((kind2) => {
     if (!el4.hidden && (kind2 === "all" || kind2 === "loot")) renderList3();
   });
@@ -70767,7 +72096,7 @@ function renderList3() {
         { onclick: () => select(t.id) },
         h(
           "div.list-main",
-          h("div.list-name", t.name, edited(t) ? h("span.tag", "EDITED") : null, !t.builtin ? h("span.tag", "CUSTOM") : null),
+          h("div.list-name", t.name, edited(t) ? tagFor("edited") : null, !t.builtin ? tagFor("custom") : null),
           h("div.list-sub", `${LOOT_LEVELS[t.loot]?.label || "?"} \xB7 ${t.items.length} items \xB7 ${t.harvest.length} harvestables \xB7 ${n} monster${n === 1 ? "" : "s"}`)
         )
       );
@@ -70789,7 +72118,7 @@ function select(id) {
   renderEdit3();
 }
 function addTheme() {
-  if (!store.libraryPath) return alert("Choose a library folder first (top right).");
+  if (!store.libraryPath) return notice("Choose a library folder first: use \u201CChoose a folder\u2026\u201D in the line under the header.", "error");
   const t = { id: newId("loot-theme"), name: "New theme", loot: "full", keywords: [], onlyTypes: [], items: [], harvest: [] };
   save("loot", t, { delay: 0 });
   select(t.id);
@@ -70804,7 +72133,7 @@ function renderEdit3() {
   const shown4 = currentTables().themes.find((t2) => t2.id === selectedId3);
   if (!shown4) {
     fill(pane, h(
-      "div.cond-ref-body",
+      "div.cond-ref-body.lib-about",
       h("div.cond-name", "Loot tables"),
       h("p", "The loot generator (Run Encounter > Loot) uses these themes to decide what each enemy carries and what can be harvested from it."),
       h("p", 'A creature uses the theme of the earliest keyword in its name ("Bandit Captain" > Bandit), or else the theme of its creature type (see ', h("strong", "Creature types"), "). A homebrew monster can also pick its theme in its own editor."),
@@ -70883,8 +72212,8 @@ function renderEdit3() {
       original ? h("button", { title: "Undo your changes to this theme", disabled: !edited(t), onclick: () => confirmBox(`Put "${original.name}" back the way it came?`, "Reset", async () => {
         await remove("loot", t);
         showLootTables();
-      }) }, "Reset to original") : null,
-      h("button.danger", { onclick: () => confirmBox(`Delete "${t.name}"?${original ? " You can restore deleted originals from the list." : " The file goes to the Recycle Bin."}`, "Delete", async () => {
+      }, "Reset theme?") }, "Reset to original") : null,
+      editorMore([["Delete theme\u2026", () => confirmBox(`Delete "${t.name}"?${original ? " You can restore deleted originals from the list." : " The file goes to the Recycle Bin."}`, "Delete", async () => {
         if (original) {
           for (const k of Object.keys(t)) if (k !== "id") delete t[k];
           t.deleted = true;
@@ -70892,7 +72221,7 @@ function renderEdit3() {
         } else await remove("loot", t);
         selectedId3 = null;
         showLootTables();
-      }) }, "Delete")
+      }, "Delete theme?"), "danger"]])
     )),
     h(
       "div.form-grid",
@@ -70943,8 +72272,8 @@ function typeEditor(pane) {
     h("div.edit-head", h("h2", "Creature types"), h("button", { disabled: !record(TYPE_MAP_ID), onclick: () => confirmBox("Put every creature type back on its original theme?", "Reset", async () => {
       await remove("loot", record(TYPE_MAP_ID));
       showLootTables();
-    }) }, "Reset to original")),
-    h("p.muted", "The theme a creature uses when no keyword in its name picks one."),
+    }, "Reset creature types?") }, "Reset to original")),
+    h("p.muted", "The theme a creature uses when no keyword in its name picks one. Pick a theme on the left to see which monsters use it."),
     h("div.form-grid", TYPES.map((ty) => h("label", ty, h(
       "select",
       { onchange: (e2) => {
@@ -70964,7 +72293,8 @@ function renderSide() {
   if (!side) return;
   const tables = currentTables();
   const t = tables.themes.find((x) => x.id === selectedId3);
-  if (!t) return fill(side, h("h3", "Loot tables"), h("p.muted", selectedId3 === TYPE_ROW ? "Pick a theme on the left to see which monsters use it." : "Pick a theme to see which monsters use it and roll a sample."));
+  sideHas(el4.querySelector(".lib-grid"), !!t);
+  if (!t) return side.replaceChildren();
   const users = usage(tables).get(t.id) || [];
   const out = h("div.loot-sample");
   const sample = () => {
@@ -71032,54 +72362,74 @@ var sortKey = "name";
 function mountLibrary(root, navigate) {
   el5 = root;
   go3 = navigate;
-  const lootBox = h("div#lb-loot");
+  el5.classList.add("lib-tab");
+  const lootBox = h("div.lib-view#lb-loot");
   el5.append(
-    h(
-      "div.page-head.view-head",
-      h("div", h("h1", "Creatures"), h("div.page-sub#lb-sub")),
-      h("div.view-switch", h("button#lb-view-monsters", { onclick: () => setView("monsters") }, "Creatures"), h("button#lb-view-loot", { onclick: () => setView("loot") }, "Loot tables"))
-    ),
+    h("div#lb-head"),
     lootBox,
     h(
-      "div.lib-grid#lb-monsters",
-      h(
-        "div.card.list-pane",
+      "div.lib-view#lb-monsters",
+      libToolbar({
+        noun: "creature",
+        onNew: newMonster,
+        onShot: () => go3("maker", "monster"),
+        shotTitle: "Make a creature from a screenshot or pasted text",
+        filterId: "lb-filter-btn",
+        onFilters: () => {
+          filtersOpen2 = !filtersOpen2;
+          renderFilters2();
+        },
+        onSpelling: () => spellingDialog(store.monsters, { title: "Spelling in your creatures", onOpen: (m) => showLibrary(m.id), onChanged: () => {
+          renderList4();
+          renderEdit4();
+        } }),
+        spellingTitle: "Check the spelling of all your creatures"
+      }),
+      libGrid(
         h(
-          "div.list-tools",
+          "div.card.list-pane",
           h("input.search#lb-q", { type: "search", placeholder: "Search name, type or race", oninput: (e2) => {
             filter2.q = e2.target.value;
             shown2 = 150;
             renderList4();
           } }),
-          h("button#lb-filter-btn", { onclick: () => {
-            filtersOpen2 = !filtersOpen2;
-            renderFilters2();
-          } }, "Filters"),
-          h("button", { title: "Check the spelling of all your creatures", onclick: () => spellingDialog(store.monsters, { title: "Spelling in your creatures", onOpen: (m) => showLibrary(m.id), onChanged: () => {
-            renderList4();
-            renderEdit4();
-          } }) }, "Spelling"),
-          h("button", { title: "Make a creature from a screenshot or pasted text", onclick: () => go3("maker", "monster") }, "From screenshot"),
-          h("button.primary", { onclick: newMonster }, "New")
+          h("div.lib-filters#lb-filters", { hidden: true }),
+          h("div.list-count#lb-count"),
+          h("div.list#lb-list")
         ),
-        h("div.lib-filters#lb-filters", { hidden: true }),
-        h("div.list-count#lb-count"),
-        h("div.list#lb-list")
-      ),
-      h("div.card.edit-pane#lb-edit"),
-      h("div.card.preview-pane#lb-preview")
+        h("div.card.edit-pane#lb-edit"),
+        h("div.card.preview-pane#lb-preview")
+      )
     )
   );
+  renderHead();
   mountLootTables(lootBox, (id) => showLibrary(id));
   onChange((kind2) => {
     if (kind2 === "all" || kind2 === "monsters") renderList4();
   });
   pasteToPicture(el5);
 }
-var SUBS = {
-  monsters: "The SRD 5.2.1 creatures and your own (make them here or from a screenshot in the Maker). Click one to view it; your own can be edited and save automatically.",
-  loot: "What enemies carry and what can be harvested from them, for the loot generator (Run Encounter > Loot). Change a theme, add your own, or choose which theme each creature type uses."
+var HEADS = {
+  monsters: {
+    title: "Creatures",
+    sub: "The SRD 5.2.1 creatures and your own. Click one to see its stat block.",
+    help: "Your own creatures can be edited here and save automatically. SRD creatures are read-only: copy one to your creatures to change it (for example to reskin or retune it).\n\nMake a new one here, or from a screenshot or pasted text in the Maker (From screenshot).\n\nThe dice in a stat block are clickable: click one to roll it."
+  },
+  loot: {
+    title: "Loot tables",
+    sub: "What enemies carry, and what can be harvested from them.",
+    help: "The loot generator (Run Encounter > Loot) uses these themes. Change a theme, add your own, or choose which theme each creature type uses."
+  }
 };
+function renderHead() {
+  const t = HEADS[view];
+  el5.querySelector("#lb-head").replaceWith(h("div#lb-head", pageHeader({ title: t.title, sub: t.sub, help: t.help, actions: h(
+    "div.view-switch",
+    { role: "group", "aria-label": "Show" },
+    h("button#lb-view-monsters" + (view === "monsters" ? ".on" : ""), { "aria-pressed": String(view === "monsters"), onclick: () => setView("monsters") }, "Creatures"),
+    h("button#lb-view-loot" + (view === "loot" ? ".on" : ""), { "aria-pressed": String(view === "loot"), onclick: () => setView("loot") }, "Loot tables")
+  ) })));
+}
 function setView(v) {
   view = v;
   try {
@@ -71089,10 +72439,11 @@ function setView(v) {
   showLibrary();
 }
 function showLibrary(id) {
-  if (id) view = "monsters";
-  el5.querySelector("#lb-sub").textContent = SUBS[view];
-  el5.querySelector("#lb-view-monsters").classList.toggle("on", view === "monsters");
-  el5.querySelector("#lb-view-loot").classList.toggle("on", view === "loot");
+  if (id === "loot") {
+    view = "loot";
+    id = null;
+  } else if (id) view = "monsters";
+  renderHead();
   el5.querySelector("#lb-monsters").hidden = view !== "monsters";
   el5.querySelector("#lb-loot").hidden = view !== "loot";
   if (view === "loot") return showLootTables();
@@ -71104,15 +72455,16 @@ function showLibrary(id) {
   renderFilters2();
   renderList4();
   renderEdit4();
+  if (id) el5.querySelector("#lb-list .active")?.scrollIntoView({ block: "center" });
 }
 function newMonster() {
-  if (!store.libraryPath) return alert("Choose a library folder first (top right).");
+  if (!store.libraryPath) return notice("Choose a library folder first: use \u201CChoose a folder\u2026\u201D in the line under the header.", "error");
   const m = { ...blankMonster(), id: newId("new-monster"), source: "Homebrew" };
   save("monsters", m, { delay: 0 });
   showLibrary(m.id);
 }
 function duplicate2(m) {
-  if (!store.libraryPath) return alert("Choose a library folder first (top right).");
+  if (!store.libraryPath) return notice("Choose a library folder first: use \u201CChoose a folder\u2026\u201D in the line under the header.", "error");
   const copy = { ...structuredClone(m), id: newId(m.name), source: "Homebrew", basedOn: m.source, name: `${m.name}` };
   delete copy.created;
   save("monsters", copy, { delay: 0 });
@@ -71121,8 +72473,7 @@ function duplicate2(m) {
 function renderFilters2() {
   const box = el5.querySelector("#lb-filters");
   const n = activeFilters(filter2);
-  el5.querySelector("#lb-filter-btn").textContent = n ? `Filters (${n})` : "Filters";
-  el5.querySelector("#lb-filter-btn").classList.toggle("on", filtersOpen2 || n > 0);
+  showFilterButton(el5.querySelector("#lb-filter-btn"), n, filtersOpen2);
   box.hidden = !filtersOpen2;
   if (!filtersOpen2) return;
   const changed3 = () => {
@@ -71172,7 +72523,7 @@ function renderList4() {
       renderEdit4();
     } },
     avatar(m.avatar, m.name, "sm"),
-    h("div.list-main", h("div.list-name", m.name, isHomebrew(m) ? null : h("span.tag", "SRD"), needsReview(m) ? h("span.tag.check", { title: REVIEW_TIP }, "CHECK") : null), h("div.list-sub", `CR ${m.challengeRating} \xB7 ${m.size} ${(m.monsterType || "").toLowerCase()}`))
+    h("div.list-main", h("div.list-name", m.name, isHomebrew(m) ? null : tagFor("srd"), needsReview(m) ? tagFor("review", REVIEW_TIP) : null), h("div.list-sub", `CR ${m.challengeRating} \xB7 ${m.size} ${(m.monsterType || "").toLowerCase()}`))
   ));
   if (list.length > shown2) rows.push(h("button.load-more", { onclick: () => {
     shown2 += 150;
@@ -71184,8 +72535,14 @@ var refreshPreview = debounce((m) => fill(el5.querySelector("#lb-preview"), stat
 function renderEdit4() {
   const pane = el5.querySelector("#lb-edit"), preview = el5.querySelector("#lb-preview");
   const m = findMonster(selectedId4);
+  sideHas(el5.querySelector("#lb-monsters .lib-grid"), !!m);
   if (!m) {
-    fill(pane, h("div.empty", `Pick a creature, click New, or make one from a screenshot. ${store.srd.length} SRD creatures, ${store.monsters.length} of yours.`));
+    fill(pane, h(
+      "div.lib-about",
+      h("h2", "Creatures"),
+      h("p", `${store.srd.length} SRD creatures and ${store.monsters.length} of yours.`),
+      h("p.muted", "Pick one on the left to see its stat block, click New creature, or make one from a screenshot.")
+    ));
     preview.replaceChildren();
     return;
   }
@@ -71299,11 +72656,11 @@ function editor(m) {
         renderEdit4();
       } }) }, "Check spelling"),
       h("button", { onclick: () => duplicate2(m) }, "Duplicate"),
-      h("button.danger", { onclick: () => confirmBox(`Delete ${m.name}? The file goes to the Recycle Bin.`, "Delete", async () => {
+      editorMore([["Delete creature\u2026", () => confirmBox(`Delete ${m.name}? The file goes to the Recycle Bin.`, "Delete", async () => {
         await remove("monsters", m);
         selectedId4 = null;
         renderEdit4();
-      }) }, "Delete")
+      }, "Delete creature?"), "danger"]])
     )),
     m.warnings?.length ? h("div.warn-box", h("ul.warnings", m.warnings.map((w) => h("li", w))), h("button.link", { onclick: (e2) => {
       delete m.warnings;
@@ -71492,36 +72849,48 @@ var filter3 = noFilter2();
 function mountConditions(root, navigate) {
   el6 = root;
   go4 = navigate;
-  el6.append(
-    h("div.page-head", h("h1", "Conditions"), h("div.page-sub", "The conditions stat blocks link to: the SRD 5.2.1 conditions and your own. Change a description, or the keywords a condition is found by; every monster picks up the change right away. Make new ones here or from a screenshot in the Maker.")),
+  el6.classList.add("lib-tab");
+  const grid = libGrid(
     h(
-      "div.lib-grid.cond-grid",
-      h(
-        "div.card.list-pane",
-        h(
-          "div.list-tools",
-          h("input.search#cd-q", { type: "search", placeholder: "Search conditions", oninput: (e2) => {
-            filter3.q = e2.target.value;
-            renderList5();
-          } }),
-          h("button#cd-filter-btn", { onclick: () => {
-            filtersOpen3 = !filtersOpen3;
-            renderFilters3();
-          } }, "Filters"),
-          h("button", { title: "Check the spelling of all your conditions", onclick: () => spellingDialog(store.conditions, { title: "Spelling in your conditions", kind: "conditions", onOpen: (c2) => showConditions(c2.id), onChanged: () => {
-            renderList5();
-            renderEdit5();
-          } }) }, "Spelling"),
-          h("button", { title: "Make a condition from a screenshot or pasted text", onclick: () => go4("maker", "condition") }, "From screenshot"),
-          h("button.primary", { onclick: addCondition }, "New")
-        ),
-        h("div.lib-filters#cd-filters", { hidden: true }),
-        h("div.list-count#cd-count"),
-        h("div.list#cd-list"),
-        h("div#cd-restore")
-      ),
-      h("div.card.edit-pane#cd-edit"),
-      h("div.card.preview-pane#cd-side")
+      "div.card.list-pane",
+      h("input.search#cd-q", { type: "search", placeholder: "Search conditions", oninput: (e2) => {
+        filter3.q = e2.target.value;
+        renderList5();
+      } }),
+      h("div.lib-filters#cd-filters", { hidden: true }),
+      h("div.list-count#cd-count"),
+      h("div.list#cd-list"),
+      h("div#cd-restore")
+    ),
+    h("div.card.edit-pane#cd-edit"),
+    h("div.card.preview-pane#cd-side")
+  );
+  grid.classList.add("cond-grid");
+  el6.append(
+    pageHeader({
+      title: "Conditions",
+      sub: "The conditions stat blocks link to: the SRD 5.2.1 ones and your own.",
+      help: 'Change a description, or the keywords a condition is found by: every monster picks up the change right away.\n\nMake a new one here, or from a screenshot or pasted text in the Maker (From screenshot).\n\n"Try it" shows which words in a piece of stat block text link to a condition.'
+    }),
+    h(
+      "div.lib-view",
+      libToolbar({
+        noun: "condition",
+        onNew: addCondition,
+        onShot: () => go4("maker", "condition"),
+        shotTitle: "Make a condition from a screenshot or pasted text",
+        filterId: "cd-filter-btn",
+        onFilters: () => {
+          filtersOpen3 = !filtersOpen3;
+          renderFilters3();
+        },
+        onSpelling: () => spellingDialog(store.conditions, { title: "Spelling in your conditions", kind: "conditions", onOpen: (c2) => showConditions(c2.id), onChanged: () => {
+          renderList5();
+          renderEdit5();
+        } }),
+        spellingTitle: "Check the spelling of all your conditions"
+      }),
+      grid
     )
   );
   onChange((kind2) => {
@@ -71545,8 +72914,7 @@ function showConditions(id) {
 function renderFilters3() {
   const box = el6.querySelector("#cd-filters");
   const n = [filter3.source, filter3.review].filter(Boolean).length;
-  el6.querySelector("#cd-filter-btn").textContent = n ? `Filters (${n})` : "Filters";
-  el6.querySelector("#cd-filter-btn").classList.toggle("on", filtersOpen3 || n > 0);
+  showFilterButton(el6.querySelector("#cd-filter-btn"), n, filtersOpen3);
   box.hidden = !filtersOpen3;
   if (!filtersOpen3) return;
   const changed3 = () => {
@@ -71610,6 +72978,7 @@ function renderList5() {
     } }, h("div.list-main", h("div.list-name", "About conditions"))),
     list.map((c2) => {
       const n = usage2.get(c2.id)?.length || 0;
+      const other = c2.keywords.map((k) => k.text).filter((k) => k.trim().toLowerCase() !== c2.name.trim().toLowerCase());
       return h(
         "button.list-row" + (c2.id === selectedId5 ? ".active" : ""),
         { onclick: () => {
@@ -71619,8 +72988,8 @@ function renderList5() {
         } },
         h(
           "div.list-main",
-          h("div.list-name", c2.name, c2.builtin ? h("span.tag", "SRD") : null, edited2(c2) ? h("span.tag", "EDITED") : null, needsReview(c2) ? h("span.tag.check", { title: REVIEW_TIP }, "CHECK") : null),
-          h("div.list-sub", c2.keywords.length ? `${n ? `In ${n} monster${n === 1 ? "" : "s"}` : "Not found in any monster"} \xB7 ${c2.keywords.map((k) => k.text).join(", ")}` : "Reference only (no keywords)")
+          h("div.list-name", c2.name, c2.builtin ? tagFor("srd") : null, edited2(c2) ? tagFor("edited") : null, needsReview(c2) ? tagFor("review", REVIEW_TIP) : null),
+          h("div.list-sub", c2.keywords.length ? `${n ? `In ${n} monster${n === 1 ? "" : "s"}` : "Not found in any monster"}${other.length ? ` \xB7 ${other.join(", ")}` : ""}` : "Reference only (no keywords)")
         )
       );
     })
@@ -71640,7 +73009,7 @@ function addCondition() {
   el6.querySelector("#cd-edit input")?.select();
 }
 function duplicate3(c2) {
-  if (!store.libraryPath) return alert("Choose a library folder first (top right).");
+  if (!store.libraryPath) return notice("Choose a library folder first: use \u201CChoose a folder\u2026\u201D in the line under the header.", "error");
   const copy = { ...structuredClone(c2), id: newId(c2.name), name: `${c2.name} (copy)`, keywords: [] };
   for (const k of ["builtin", "srd", "created", "updated", "warnings"]) delete copy[k];
   save("conditions", copy, { delay: 0 });
@@ -71652,7 +73021,7 @@ function renderEdit5() {
   const pane = el6.querySelector("#cd-edit");
   const c2 = store.conditions.find((x) => x.id === selectedId5);
   if (!c2) {
-    fill(pane, h("div.cond-ref-body", { html: `<div class="cond-name">Conditions</div>${markupHtml(CONDITIONS_INTRO_TEXT)}` }));
+    fill(pane, h("div.cond-ref-body", { html: `<div class="cond-name">Conditions</div>${markupHtml(CONDITIONS_INTRO_TEXT)}` }), tryIt());
     return renderSide2();
   }
   const changed3 = ({ renamed } = {}) => {
@@ -71680,14 +73049,14 @@ function renderEdit5() {
           Object.assign(c2, structuredClone(original));
           save("conditions", c2, { delay: 0 });
           showConditions();
-        });
+        }, "Reset condition?");
       } }, "Reset to original") : null,
       h("button", { title: "Copy it as a new condition. The copy starts with no keywords, so it doesn\u2019t take over this one\u2019s links.", onclick: () => duplicate3(c2) }, "Duplicate"),
-      h("button.danger", { onclick: () => confirmBox(`Delete "${c2.name}"? The file goes to the Recycle Bin.${original ? " You can restore deleted originals from the list." : ""}`, "Delete", async () => {
+      editorMore([["Delete condition\u2026", () => confirmBox(`Delete "${c2.name}"? The file goes to the Recycle Bin.${original ? " You can restore deleted originals from the list." : ""}`, "Delete", async () => {
         await remove("conditions", c2);
         selectedId5 = null;
         showConditions();
-      }) }, "Delete")
+      }, "Delete condition?"), "danger"]])
     )),
     c2.warnings?.length ? h("div.warn-box", h("ul.warnings", c2.warnings.map((w) => h("li", w))), h("button.link", { onclick: (e2) => {
       delete c2.warnings;
@@ -71701,26 +73070,38 @@ function renderEdit5() {
   renderSide2();
 }
 var testText = "The target must succeed on a DC 13 Constitution saving throw or be poisoned for 1 minute, and is knocked prone. A Bloodied target gains the Bleeding (1d6) condition. It wields a Hidden Dagger and some burning oil.";
-function renderSide2() {
-  const side = el6.querySelector("#cd-side");
+var tryOpen = false;
+function tryIt() {
   const out = h("div.test-out");
   const draw2 = () => {
     out.innerHTML = condify(esc(testText)) || "&nbsp;";
   };
   draw2();
-  const c2 = store.conditions.find((x) => x.id === selectedId5);
-  const uses = c2 ? usage2.get(c2.id) || [] : [];
-  fill(
-    side,
-    h("h3", "Try it"),
+  return h(
+    "details.edit-section.try-it",
+    { open: tryOpen, ontoggle: (e2) => {
+      tryOpen = e2.target.open;
+    } },
+    h("summary", "Try it"),
     h("div.hint", "Type or paste stat block text. Linked words use the keywords as they are now; hover them to check."),
     h("textarea", { rows: 5, value: testText, oninput: (e2) => {
       testText = e2.target.value;
       draw2();
     } }),
-    out,
-    c2 ? h("h3.uses-head", c2.keywords.length ? `Found in ${uses.length} monster${uses.length === 1 ? "" : "s"}` : "Not linked (no keywords)") : null,
-    c2 && uses.length ? h(
+    out
+  );
+}
+function renderSide2() {
+  const side = el6.querySelector("#cd-side");
+  const c2 = store.conditions.find((x) => x.id === selectedId5);
+  sideHas(el6.querySelector(".lib-grid"), !!c2);
+  if (!c2) return side.replaceChildren();
+  const uses = usage2.get(c2.id) || [];
+  fill(
+    side,
+    tryIt(),
+    h("h3.uses-head", c2.keywords.length ? `Found in ${uses.length} monster${uses.length === 1 ? "" : "s"}` : "Not linked (no keywords)"),
+    uses.length ? h(
       "div.uses",
       uses.slice(0, 60).map((u) => h(
         "button.use-row",
@@ -71752,35 +73133,45 @@ var mine2 = (s) => store.spells.includes(s);
 function mountSpells(root, navigate) {
   el7 = root;
   go5 = navigate;
+  el7.classList.add("lib-tab");
   el7.append(
-    h("div.page-head", h("h1", "Spells"), h("div.page-sub", "The SRD 5.2.1 spells and your own (make them here or from a screenshot in the Maker). Spell names in stat blocks link here: hover one to read it, click to pin it open. A spell of yours wins over an SRD spell of the same name.")),
+    pageHeader({
+      title: "Spells",
+      sub: "The SRD 5.2.1 spells and your own. Click one to read it.",
+      help: "Your own spells can be edited here and save automatically. SRD spells are read-only: copy one to your spells to change it.\n\nMake a new one here, or from a screenshot or pasted text in the Maker (From screenshot).\n\nSpell names in stat blocks link here: hover one to read it, click to pin it open. A spell of yours wins over an SRD spell of the same name."
+    }),
     h(
-      "div.lib-grid",
-      h(
-        "div.card.list-pane",
+      "div.lib-view",
+      libToolbar({
+        noun: "spell",
+        onNew: newSpell,
+        onShot: () => go5("maker", "spell"),
+        shotTitle: "Make a spell from a screenshot or pasted text",
+        filterId: "sp-filter-btn",
+        onFilters: () => {
+          filtersOpen4 = !filtersOpen4;
+          renderFilters4();
+        },
+        onSpelling: () => spellingDialog(store.spells, { title: "Spelling in your spells", kind: "spells", onOpen: (x) => showSpells(x.id), onChanged: () => {
+          renderList6();
+          renderEdit6();
+        } }),
+        spellingTitle: "Check the spelling of all your spells"
+      }),
+      libGrid(
         h(
-          "div.list-tools",
+          "div.card.list-pane",
           h("input.search#sp-q", { type: "search", placeholder: "Search spells", oninput: (e2) => {
             filter4.q = e2.target.value;
             renderList6();
           } }),
-          h("button#sp-filter-btn", { onclick: () => {
-            filtersOpen4 = !filtersOpen4;
-            renderFilters4();
-          } }, "Filters"),
-          h("button", { title: "Check the spelling of all your spells", onclick: () => spellingDialog(store.spells, { title: "Spelling in your spells", kind: "spells", onOpen: (x) => showSpells(x.id), onChanged: () => {
-            renderList6();
-            renderEdit6();
-          } }) }, "Spelling"),
-          h("button", { title: "Make a spell from a screenshot or pasted text", onclick: () => go5("maker", "spell") }, "From screenshot"),
-          h("button.primary", { onclick: newSpell }, "New")
+          h("div.lib-filters#sp-filters", { hidden: true }),
+          h("div.list-count#sp-count"),
+          h("div.list#sp-list")
         ),
-        h("div.lib-filters#sp-filters", { hidden: true }),
-        h("div.list-count#sp-count"),
-        h("div.list#sp-list")
-      ),
-      h("div.card.edit-pane#sp-edit"),
-      h("div.card.preview-pane#sp-view")
+        h("div.card.edit-pane#sp-edit"),
+        h("div.card.preview-pane#sp-view")
+      )
     )
   );
   onChange((kind2) => {
@@ -71811,8 +73202,7 @@ var uniq = (xs) => [...new Set(xs)].sort((a2, b2) => a2.localeCompare(b2));
 function renderFilters4() {
   const box = el7.querySelector("#sp-filters");
   const n = [filter4.level, filter4.school, filter4.cls, filter4.source, filter4.review, filter4.concentration, filter4.ritual].filter(Boolean).length;
-  el7.querySelector("#sp-filter-btn").textContent = n ? `Filters (${n})` : "Filters";
-  el7.querySelector("#sp-filter-btn").classList.toggle("on", filtersOpen4 || n > 0);
+  showFilterButton(el7.querySelector("#sp-filter-btn"), n, filtersOpen4);
   box.hidden = !filtersOpen4;
   if (!filtersOpen4) return;
   const changed3 = () => {
@@ -71869,13 +73259,13 @@ function renderList6() {
     } },
     h(
       "div.list-main",
-      h("div.list-name", s.name, mine2(s) ? null : h("span.tag", "SRD"), spellTags(s).map((t) => h("span.tag", { title: t }, t === "Concentration" ? "C" : "R")), needsReview(s) ? h("span.tag.check", { title: REVIEW_TIP }, "CHECK") : null),
+      h("div.list-name", s.name, mine2(s) ? null : tagFor("srd"), spellTags(s).map((t) => tagFor(t === "Concentration" ? "concentration" : "ritual")), needsReview(s) ? tagFor("review", REVIEW_TIP) : null),
       h("div.list-sub", spellLevelText(s).replace(/ \(.*\)$/, "") + (usage3.has(s.id) ? ` \xB7 In ${usesText(s)}` : ""))
     )
   )) : [h("div.empty", "No spells match.")]);
 }
 function newSpell() {
-  if (!store.libraryPath) return alert("Choose a library folder first (top right).");
+  if (!store.libraryPath) return notice("Choose a library folder first: use \u201CChoose a folder\u2026\u201D in the line under the header.", "error");
   const s = { ...blankSpell(), id: newId("new-spell") };
   save("spells", s, { delay: 0 });
   selectedId6 = s.id;
@@ -71883,7 +73273,7 @@ function newSpell() {
   el7.querySelector("#sp-edit input")?.select();
 }
 function duplicate4(s) {
-  if (!store.libraryPath) return alert("Choose a library folder first (top right).");
+  if (!store.libraryPath) return notice("Choose a library folder first: use \u201CChoose a folder\u2026\u201D in the line under the header.", "error");
   const copy = { ...structuredClone(s), id: newId(s.name), source: "Homebrew", basedOn: s.basedOn || s.source || "SRD 5.2.1" };
   delete copy.created;
   save("spells", copy, { delay: 0 });
@@ -71926,8 +73316,14 @@ var refreshCard2 = debounce((s) => {
 function renderEdit6() {
   const pane = el7.querySelector("#sp-edit"), card2 = el7.querySelector("#sp-view");
   const s = spellById(selectedId6);
+  sideHas(el7.querySelector(".lib-grid"), !!s);
   if (!s) {
-    fill(pane, h("div.empty", `Pick a spell, click New, or make one from a screenshot. ${store.srdSpells.length} SRD spells, ${store.spells.length} of yours.`));
+    fill(pane, h(
+      "div.lib-about",
+      h("h2", "Spells"),
+      h("p", `${store.srdSpells.length} SRD spells and ${store.spells.length} of yours.`),
+      h("p.muted", "Pick one on the left to read it, click New spell, or make one from a screenshot.")
+    ));
     card2.replaceChildren();
     return;
   }
@@ -71936,7 +73332,7 @@ function renderEdit6() {
   if (!mine2(s)) {
     fill(
       pane,
-      h("div.edit-head", h("h2", s.name), h("button.primary", { onclick: () => duplicate4(s) }, "Copy to my spells")),
+      h("div.edit-head", h("h2", s.name), h("button", { onclick: () => duplicate4(s) }, "Copy to my spells")),
       h("p.muted", "SRD spells are read-only. Copy one to your spells to change it. Your copy takes over this spell\u2019s name, so stat blocks link to it from then on.")
     );
     return;
@@ -71955,11 +73351,11 @@ function renderEdit6() {
       "div.row-gap",
       s.url ? h("a", { href: s.url, target: "_blank", rel: "noopener" }, "Full rules text") : null,
       h("button", { onclick: () => duplicate4(s) }, "Duplicate"),
-      h("button.danger", { onclick: () => confirmBox(`Delete ${s.name}? The file goes to the Recycle Bin.`, "Delete", async () => {
+      editorMore([["Delete spell\u2026", () => confirmBox(`Delete ${s.name}? The file goes to the Recycle Bin.`, "Delete", async () => {
         await remove("spells", s);
         selectedId6 = null;
         showSpells();
-      }) }, "Delete")
+      }, "Delete spell?"), "danger"]])
     )),
     s.warnings?.length ? h("div.warn-box", h("ul.warnings", s.warnings.map((w) => h("li", w))), h("button.link", { onclick: (e2) => {
       delete s.warnings;
@@ -72026,8 +73422,13 @@ function renderGenerator(root, options) {
   params.characterIds = params.characterIds.filter((id) => store.party.some((c2) => c2.id === id));
   fill(
     el8,
-    h("div.crumbs", h("button.link", { onclick: opts.back }, "My Encounters"), h("span", "\u203A"), h("span", "Encounter Generator")),
-    h("div.page-head", h("h1", "Encounter Generator"), h("div.page-sub", "Set what you want, press Generate, and regenerate until you like the mix. Nothing is saved until you choose Save as encounter or Open in the editor.")),
+    h("button.link.bd-back", { onclick: opts.back }, "\u2039 My Encounters"),
+    pageHeader({
+      title: "Encounter Generator",
+      sub: "Set what you want, then generate until you like the mix.",
+      help: "Set what you want, press Generate, and regenerate until you like the mix.\n\nNothing is saved until you choose Save as encounter or Open in the editor. Your settings are remembered on this computer, and the last 10 results stay while the app is open (Back and Forward).",
+      helpTitle: "Encounter Generator"
+    }),
     h("div.gen-grid", h("div.gen-params#gn-params"), h("div.gen-result#gn-result"))
   );
   renderParams();
@@ -72061,7 +73462,7 @@ function renderParams() {
   const box = el8.querySelector("#gn-params");
   if (!box) return;
   const p = params;
-  const sel = (label, key3, options, conv = (x) => x) => h("label", label, h(
+  const sel = (label, key3, options, conv = (x) => x, cls = "") => h("label" + cls, label, h(
     "select",
     { onchange: (e2) => set(key3, conv(e2.target.value)) },
     options.map(([value, text]) => h("option", { value, selected: String(p[key3]) === String(value) }, text))
@@ -72075,11 +73476,11 @@ function renderParams() {
     h(
       "div.card.gen-card",
       h("h3", "Party and difficulty"),
-      h("div.gen-party", h("span", levels2.length ? partyLabel(levels2) : "No characters picked"), h("button.dark", { onclick: () => manageCharactersDialog(p, () => {
+      h("div.gen-party", h("span", levels2.length ? partyText(levels2) : "No characters picked"), h("button", { onclick: () => manageCharactersDialog(p, () => {
         saveParams();
         renderParams();
         renderResult();
-      }) }, "Manage characters")),
+      }) }, "Manage characters\u2026")),
       h(
         "div.form-grid",
         sel("Rules", "rules", Object.keys(RULES).map((k) => [k, `${k} rules`]), (v) => {
@@ -72102,11 +73503,12 @@ function renderParams() {
       )),
       h(
         "div.form-grid",
-        sel("Source", "source", [["", "My monsters and SRD"], ["homebrew", "My monsters only"], ["srd", "SRD only"]]),
+        // 5.6: Source takes the full width, so its options are never cut off
+        sel("Source", "source", [["", "My monsters and SRD"], ["homebrew", "My monsters only"], ["srd", "SRD only"]], void 0, ".wide"),
         sel("Size", "size", [["", "Any"], ...SIZES.slice(0, 6).map((s) => [s, s])])
       ),
-      h("label", "Challenge rating of each creature", h("div.cr-range", crSel("crMin"), h("span", "to"), crSel("crMax"))),
-      h("label", "Creature types", h("div.toggle-chips", TYPES.map((t) => h("button.tchip" + (p.types.includes(t) ? ".on" : ""), { onclick: () => set("types", p.types.includes(t) ? p.types.filter((x) => x !== t) : [...p.types, t]) }, t)))),
+      h("label", "Challenge rating of each creature", h("div.cr-range", crSel("crMin"), h("span.cr-to", "to"), crSel("crMax"))),
+      h("label", "Creature types", h("div.toggle-chips", TYPES.map((t) => h("button.tchip" + (p.types.includes(t) ? ".on" : ""), { "aria-pressed": String(p.types.includes(t)), onclick: () => set("types", p.types.includes(t) ? p.types.filter((x) => x !== t) : [...p.types, t]) }, t)))),
       h("div.hint", p.types.length ? "" : "None picked = any type."),
       h("label", "Races / subtypes", chipPicker("races", "Add a race (e.g. elf, goblinoid)", raceOptions().map((o) => o.value), (v) => v.replace(/\b\w/g, (c2) => c2.toUpperCase()))),
       h("label.check-row", h("input", { type: "checkbox", checked: p.skipCr0, onchange: (e2) => set("skipCr0", e2.target.checked) }), "Skip CR 0 creatures")
@@ -72138,6 +73540,10 @@ function renderParams() {
     h("button.primary.big.gen-go", { onclick: () => run2() }, current() ? "Regenerate" : "Generate")
   );
 }
+var partyText = (levels2) => {
+  const avg = levels2.reduce((a2, b2) => a2 + b2, 0) / levels2.length;
+  return `${levels2.length} \xD7 level ${Number.isInteger(avg) ? avg : avg.toFixed(1)}`;
+};
 var current = () => history[at] || null;
 function run2(seed = newSeed()) {
   const prev = current();
@@ -72154,6 +73560,7 @@ function run2(seed = newSeed()) {
   expanded = null;
   renderParams();
   renderResult();
+  if (matchMedia("(max-width: 1100px)").matches) el8.querySelector(".gen-go")?.scrollIntoView({ block: "start" });
 }
 function renderResult() {
   const box = el8.querySelector("#gn-result");
@@ -72171,11 +73578,9 @@ function renderResult() {
       at++;
       status3 = "";
       renderResult();
-    } }, "Forward \u203A"),
-    h("div.spacer"),
-    h("button.primary", { onclick: () => run2() }, res ? "Regenerate" : "Generate")
+    } }, "Forward \u203A")
   );
-  if (!res) return fill(box, h("div.card.gen-empty", nav2, h("div.empty", "Set up the encounter on the left, then press Generate.")));
+  if (!res) return fill(box, h("div.card.gen-empty", nav2, h("div.next-step", h("span", "Set up the encounter, then press Generate."))));
   if (!res.ok) return fill(box, h("div.card", nav2, h("div.warn-box", res.error)));
   const party = encounterParty(params);
   const groups = res.groups.filter((g) => g.count > 0);
@@ -72203,7 +73608,7 @@ function renderResult() {
       h("div.spacer"),
       status3 ? h("span.gen-status", { html: status3 }) : null,
       h("button", { disabled: !groups.length, onclick: () => saveAs(false) }, "Save as encounter"),
-      h("button.primary", { disabled: !groups.length, onclick: () => saveAs(true) }, "Open in the editor")
+      h("button", { disabled: !groups.length, onclick: () => saveAs(true) }, "Open in the editor")
     )
   ));
 }
@@ -72224,18 +73629,18 @@ function row(res, g) {
       avatar(m.avatar, m.name, "sm"),
       h(
         "div.gen-name",
-        h("div.n", m.name, isHomebrew(m) ? null : h("span.tag", "SRD")),
+        h("div.n", m.name, isHomebrew(m) ? null : tagFor("srd")),
         h("div.s", h("span.style-chip", { title: m.fightingStyle ? "Fighting preference set on the monster" : "Fighting preference guessed from the stat block" }, STYLES2[style]), extraTags(m).map((t) => h("span.style-chip.extra", t)), ` ${m.size} ${(m.monsterType || "").toLowerCase()}`)
       ),
       h("div.gen-cr", h("div", "CR ", h("strong", m.challengeRating)), h("div.muted", `${monsterXp(m).toLocaleString()} XP each${isMinion(m) ? " (minion)" : ""}`)),
       h(
         "div.counter",
-        h("button", { title: "Add one", onclick: () => {
+        h("button", { title: "Add one", "aria-label": `Add one ${m.name}`, onclick: () => {
           g.count++;
           redraw();
         } }, "+"),
         h("div", g.count),
-        h("button", { title: "Remove one", onclick: () => {
+        h("button", { title: "Remove one", "aria-label": `Remove one ${m.name}`, onclick: () => {
           g.count--;
           redraw();
         } }, "\u2212")
@@ -72269,7 +73674,7 @@ function suggestedName(res) {
   return `${lead.m.name}${others ? ` and ${others} more` : ""} (${ev.difficulty})`;
 }
 function saveAs(openAfter) {
-  if (!store.libraryPath) return alert("Choose a library folder first (top right).");
+  if (!store.libraryPath) return notice("Choose a library folder first (top right).", "error");
   const res = current();
   const nameInput = h("input", { type: "text", value: suggestedName(res) });
   const make = () => {
@@ -72319,12 +73724,10 @@ function mountBuilder(root, navigate) {
   el9 = root;
   go6 = navigate;
   onChange((kind2) => {
+    if (kind2 === "all" && current2) current2 = store.encounters.find((e2) => e2.id === current2.id) || null;
     if (el9.hidden) return;
     if (view2 === "list") renderList7();
-    else if (kind2 === "all") {
-      current2 = store.encounters.find((e2) => e2.id === current2?.id) || null;
-      render3();
-    }
+    else if (kind2 === "all") render3();
   });
 }
 function showBuilder(id) {
@@ -72350,6 +73753,15 @@ function render3() {
     renderList7();
   }
 }
+var runEncounter = (e2) => go6("runner", e2.id);
+var deleteEncounter = (e2, after) => confirmBox(`Delete "${e2.name || "Untitled encounter"}"? The file goes to the Recycle Bin.`, "Delete", async () => {
+  await remove("encounters", e2);
+  after();
+}, "Delete encounter?");
+var openGenerator = () => {
+  view2 = "generator";
+  render3();
+};
 function renderList7() {
   const table = h("div.enc-table-wrap");
   const draw2 = () => fill(table, encounterTable({
@@ -72359,7 +73771,7 @@ function renderList7() {
       view2 = "edit";
       render3();
     },
-    onRun: (e2) => go6("runner", e2.id),
+    onRun: runEncounter,
     menu: (e2) => [
       ["Edit", () => {
         current2 = e2;
@@ -72372,29 +73784,53 @@ function renderList7() {
         save("encounters", c2, { delay: 0 });
         renderList7();
       }],
-      ["Delete", () => confirmBox(`Delete "${e2.name}"? The file goes to the Recycle Bin.`, "Delete", async () => {
-        await remove("encounters", e2);
-        renderList7();
-      }), "danger"]
+      ["Delete", () => deleteEncounter(e2, renderList7), "danger"]
     ]
   }));
   fill(
     el9,
-    h("div.crumbs", h("span", "My Encounters")),
-    h("div.page-head.with-action", h("h1", "My Encounters"), h("div.row-gap", h("button.outline.big", { title: "Generate an encounter from your monsters and the SRD", onclick: () => {
-      view2 = "generator";
-      render3();
-    } }, "Generate"), h("button.outline.big", { onclick: create }, "Create New"))),
-    h("div.list-tools", h("input.search", { type: "search", placeholder: "Search", value: listQuery, oninput: (e2) => {
+    pageHeader({
+      title: "My Encounters",
+      sub: "Build an encounter or generate one, then run it.",
+      actions: [
+        h("button", { title: "Generate an encounter from your monsters and the SRD", onclick: openGenerator }, "Generate"),
+        h("button.primary", { onclick: create }, "New encounter")
+      ]
+    }),
+    store.encounters.length ? [h("div.list-tools", h("input.search", { type: "search", placeholder: "Search", "aria-label": "Search encounters", value: listQuery, oninput: (e2) => {
       listQuery = e2.target.value;
       draw2();
-    } })),
-    table
+    } })), table] : firstSteps()
   );
-  draw2();
+  if (store.encounters.length) draw2();
+}
+function firstSteps() {
+  const n = store.party.length;
+  const step = (num, title2, text, ...buttons) => h("li.start-step", h("span.step-num", num), h("div.step-main", h("div.t-strong", title2), h("div.t-sub", text)), h("div.step-acts", buttons));
+  return h(
+    "div.card.next-steps",
+    h("h2", "Get started"),
+    h(
+      "ol.start-steps",
+      step(
+        "1",
+        "Add your party",
+        n ? `${n} character${n === 1 ? "" : "s"} so far. The difficulty is worked out for them.` : "The difficulty is worked out for your characters, so add them first.",
+        h("button", { onclick: () => go6("party") }, n ? "Open Party" : "Go to Party")
+      ),
+      step(
+        "2",
+        "Build or generate an encounter",
+        "Pick monsters yourself, or let the generator suggest a mix.",
+        h("button", { onclick: create }, "New encounter"),
+        h("button", { onclick: openGenerator }, "Generate")
+      ),
+      step("3", "Run it", "Run starts the fight: roll initiative, then take turns.")
+    )
+  );
 }
 function create() {
-  if (!store.libraryPath) return alert("Choose a library folder first (top right).");
+  if (!store.libraryPath) return notice("Choose a library folder first (top right).", "error");
   current2 = newEncounter();
   save("encounters", current2, { delay: 0 });
   view2 = "edit";
@@ -72406,69 +73842,83 @@ function changed2() {
   save("encounters", current2);
   renderSummary();
 }
+var avgText = (levels2) => {
+  const avg = levels2.reduce((a2, b2) => a2 + b2, 0) / levels2.length;
+  return Number.isInteger(avg) ? avg : avg.toFixed(1);
+};
+var partyText2 = (levels2) => levels2.length ? `${levels2.length} \xD7 level ${avgText(levels2)}` : "No characters";
 function renderEditor() {
   const e2 = current2;
   const levels2 = encounterLevels(e2);
-  const avg = levels2.length ? levels2.reduce((a2, b2) => a2 + b2, 0) / levels2.length : 0;
+  const back = () => {
+    view2 = "list";
+    render3();
+  };
+  const more = (ev) => popMenu(ev.currentTarget, [
+    ["Delete encounter\u2026", () => deleteEncounter(e2, () => {
+      current2 = null;
+      view2 = "list";
+      render3();
+    }), "danger"]
+  ]);
+  const subTab = (id, label) => h("button.subtab" + (tab === id ? ".active" : ""), { role: "tab", "aria-selected": String(tab === id), onclick: () => {
+    tab = id;
+    renderEditor();
+  } }, label);
   fill(
     el9,
     h(
       "div.builder",
       h(
         "div.builder-main",
-        h("div.crumbs", h("button.link", { onclick: () => {
-          view2 = "list";
-          render3();
-        } }, "My Encounters"), h("span", "\u203A"), h("span", "Encounter Builder")),
-        h("div.name-label", "Name your encounter"),
-        h("input.enc-title", { type: "text", value: e2.name, oninput: (ev) => {
-          e2.name = ev.target.value;
-          save("encounters", e2);
-        } }),
+        // 3.3: below 1250 px the summary drops under the list, so this bar keeps the difficulty in sight
+        h("div.diff-sticky#bd-sticky"),
+        h(
+          "div.bd-head",
+          h(
+            "div.bd-title-box",
+            h("button.link.bd-back", { onclick: back }, "\u2039 My Encounters"),
+            h(
+              "label.bd-title",
+              { title: "Click to rename" },
+              h("input.enc-title", { type: "text", value: e2.name, placeholder: "Untitled encounter", "aria-label": "Encounter name", oninput: (ev) => {
+                e2.name = ev.target.value;
+                save("encounters", e2);
+                renderSticky();
+              } }),
+              h("span.bd-pencil", { "aria-hidden": "true" }, "\u270E")
+            )
+          ),
+          // 3.4 + 3.2: Delete lives in ⋮, away from Done; Run (or Resume) is the one primary action
+          h(
+            "div.bd-actions",
+            h("button.icon-btn.kebab", { title: "More", "aria-label": "More actions", onclick: more }, "\u22EE"),
+            h("button", { onclick: back }, "Done"),
+            h("button.primary", { title: e2.combat ? "Back to the fight in Run" : "Start this encounter in Run", onclick: () => runEncounter(e2) }, e2.combat ? "\u25B6 Resume" : "\u25B6 Run")
+          )
+        ),
         h(
           "div.party-bar",
-          h("label.inline", "Rules", h(
+          h(
             "select",
-            { onchange: (ev) => {
+            { "aria-label": "Rules", title: "Rules", onchange: (ev) => {
               e2.rules = ev.target.value;
               setRulesDefault(e2.rules);
               changed2();
               renderMonsters();
             } },
             Object.entries(RULES).map(([k, v]) => h("option", { value: k, selected: (e2.rules || "2014") === k }, v))
-          )),
-          h("div.party-stat", "# of characters: ", h("strong", levels2.length)),
-          h("div.party-stat", "Average party level: ", h("strong", levels2.length ? Number.isInteger(avg) ? avg : avg.toFixed(1) : "\u2014")),
-          partyPower(e2) !== 1 ? h("div.party-stat", { title: "Average of the characters\u2019 power multipliers (set on the Party tab). Thresholds are scaled per character." }, "Party power: ", h("strong", powerText(partyPower(e2)))) : null,
-          h("button.dark", { onclick: manageCharacters }, "Manage characters")
+          ),
+          h("div.party-stat", { title: levels2.length ? `${levels2.length} character${levels2.length === 1 ? "" : "s"}, average level ${avgText(levels2)}` : "" }, h("span.muted", "Party "), h("strong", partyText2(levels2))),
+          partyPower(e2) !== 1 ? h("div.party-stat", { title: "Average of the characters\u2019 power multipliers (set on the Party tab). Thresholds are scaled per character." }, h("span.muted", "Party power "), h("strong", powerText(partyPower(e2)))) : null,
+          h("button", { onclick: manageCharacters }, "Manage characters\u2026")
         ),
-        h(
-          "div.builder-tabs",
-          h("button" + (tab === "monsters" ? ".active" : ""), { onclick: () => {
-            tab = "monsters";
-            renderEditor();
-          } }, "Monsters"),
-          h("button" + (tab === "summary" ? ".active" : ""), { onclick: () => {
-            tab = "summary";
-            renderEditor();
-          } }, "Summary"),
-          h("div.spacer"),
-          h("button.dark", { onclick: () => confirmBox(`Delete "${e2.name}"? The file goes to the Recycle Bin.`, "Delete", async () => {
-            await remove("encounters", e2);
-            current2 = null;
-            view2 = "list";
-            render3();
-          }) }, "Delete"),
-          h("button.primary", { onclick: () => {
-            view2 = "list";
-            render3();
-          } }, "Done")
-        ),
-        tab === "monsters" ? h("div.browser", filterPanel(), h("div.browser-main", h("input.search", { type: "search", placeholder: "Search", value: filters.q, oninput: (ev) => {
+        h("div.builder-tabs", { role: "tablist" }, subTab("monsters", "Monsters"), subTab("notes", "Notes")),
+        tab === "monsters" ? h("div.browser", filterPanel(), h("div.browser-main", h("input.search", { type: "search", placeholder: "Search monsters", "aria-label": "Search monsters", value: filters.q, oninput: (ev) => {
           filters.q = ev.target.value;
           shown3 = 40;
           renderMonsters();
-        } }), h("div#bd-monsters"))) : h("div.card.summary-tab", h("h2", "Short summary"), h("textarea", { rows: 12, value: e2.summary || "", placeholder: "Notes for this encounter: setting, tactics, treasure\u2026", oninput: (ev) => {
+        } }), h("div#bd-monsters"))) : h("div.card.notes-tab", h("h2", "Notes"), h("textarea", { rows: 12, value: e2.summary || "", placeholder: "Notes for this encounter: setting, tactics, treasure\u2026", "aria-label": "Notes", oninput: (ev) => {
           e2.summary = ev.target.value;
           save("encounters", e2);
         } }))
@@ -72504,7 +73954,7 @@ function filterPanel() {
     sel("Source", "source", [{ value: "homebrew", label: "My monsters" }, { value: "srd", label: "SRD 5.2.1" }]),
     h("h4", "Challenge rating"),
     h("div.cr-range", cr("crMin"), h("span", "to"), cr("crMax")),
-    h("button.outline", { onclick: () => {
+    h("button", { onclick: () => {
       Object.assign(filters, emptyFilter());
       renderEditor();
     } }, "Clear all filters")
@@ -72537,11 +73987,16 @@ function renderMonsters() {
       h(
         "div.mon-row",
         avatar(m.avatar, m.name, "sm"),
-        h("div.mon-name", h("div.n", m.name, isHomebrew(m) ? null : h("span.tag", "SRD")), h("div.s", isHomebrew(m) ? "My monsters" : m.source)),
+        h("div.mon-name", h("div.n", m.name, isHomebrew(m) ? null : tagFor("srd")), h(
+          "div.s",
+          isHomebrew(m) ? "My monsters" : m.source,
+          // in a narrow list the Type and Size columns fold into this line (CSS), rather than being hidden
+          h("span.mon-fold", ` \xB7 ${m.monsterType || "\u2014"} \xB7 ${m.size || "\u2014"}`)
+        )),
         h("div", m.monsterType),
         h("div", m.size),
         h("div", m.challengeRating),
-        h("div", { title: levels2.length ? `${r.difficulty} on its own for this party` : "Add characters to see difficulty" }, dots(r.rank, r.maxRank)),
+        h("div", difficultyDots(r, levels2.length)),
         h("button.add", { onclick: () => addMonster(m) }, "+ Add"),
         h("button.icon-btn.chev", { title: open3 ? "Hide stat block" : "Show stat block", onclick: () => {
           expanded2 = open3 ? null : m.id;
@@ -72560,6 +74015,13 @@ function renderMonsters() {
       renderMonsters();
     } }, "Load more") : null
   );
+}
+function difficultyDots(r, hasParty) {
+  const d = dots(r.rank, r.maxRank);
+  d.title = hasParty ? `${r.difficulty} on its own for this party (${r.rank} of ${r.maxRank})` : "Add characters to see the difficulty";
+  d.setAttribute("role", "img");
+  d.setAttribute("aria-label", d.title);
+  return d;
 }
 function addMonster(m) {
   const g = current2.groups.find((x) => x.monsterId === m.id);
@@ -72584,7 +74046,26 @@ function splitDialog(i) {
   ]);
   n.select();
 }
+var monsterCount = (e2) => e2.groups.reduce((n, g) => n + g.count, 0);
+function renderSticky() {
+  const box = el9.querySelector("#bd-sticky");
+  if (!box || !current2) return;
+  const e2 = current2;
+  const r = evaluateEncounter(e2);
+  const levels2 = encounterLevels(e2);
+  const top = r.steps[r.steps.length - 1].xp || 1;
+  const n = monsterCount(e2);
+  fill(
+    box,
+    h("div.ds-name", e2.name || "Untitled encounter"),
+    h(`div.ds-diff.${difficultyClass(r.difficulty)}`, { title: DIFF_HELP[r.difficulty] || "" }, levels2.length ? r.difficulty : "No party"),
+    h("div.bar.ds-bar", h(`div.bar-fill.${difficultyClass(r.difficulty)}`, { style: `width:${Math.min(100, r.adjusted / top * 100)}%` })),
+    h("div.ds-count", `${n} monster${n === 1 ? "" : "s"} \xB7 ${r.total.toLocaleString()} XP`),
+    h("button.link.ds-jump", { onclick: () => el9.querySelector("#bd-summary")?.scrollIntoView({ behavior: "smooth", block: "start" }) }, "Summary \u2193")
+  );
+}
 function renderSummary() {
+  renderSticky();
   const box = el9.querySelector("#bd-summary");
   if (!box) return;
   const e2 = current2;
@@ -72608,13 +74089,14 @@ function renderSummary() {
       ),
       h(
         "div.sum-right",
-        r.steps.map((s) => h(`div.th.${difficultyClass(s.name)}`, { title: DIFF_HELP[s.name] || "" }, h("span", `${s.name}:`), h("strong", `${s.xp.toLocaleString()} XP`))),
-        r.daily != null ? h("div.th", h("span", "Daily budget:"), h("strong", `${r.daily.toLocaleString()} XP`)) : null
+        r.steps.map((s) => h(`div.th.${difficultyClass(s.name)}`, { title: DIFF_HELP[s.name] || "" }, h("span", s.name), h("strong", `${s.xp.toLocaleString()} XP`))),
+        r.daily != null ? h("div.th", h("span", "Daily budget"), h("strong", `${r.daily.toLocaleString()} XP`)) : null
       )
     ),
     h("div.bar", h(`div.bar-fill.${difficultyClass(r.difficulty)}`, { style: `width:${pct}%` })),
     over ? h("div.over", `${over.toLocaleString()} XP over the High budget`) : null,
-    !levels2.length ? h("div.hint", "Add characters (Manage characters) to see the difficulty.") : null,
+    // 3.7: an empty part of the summary says what to do next, with the button for it
+    !levels2.length ? h("div.next-step", h("span", "Add characters to see the difficulty."), h("button", { onclick: manageCharacters }, "Manage characters\u2026")) : null,
     h(
       "div.sum-list",
       e2.groups.length ? e2.groups.map((g, i) => {
@@ -72625,7 +74107,7 @@ function renderSummary() {
           avatar(m?.avatar, g.name, "md"),
           h(
             "div.sm-main",
-            h("div.sm-name", m?.name || g.name, m && !isHomebrew(m) ? h("span.tag", "SRD") : null),
+            h("div.sm-name", m?.name || g.name, m && !isHomebrew(m) ? tagFor("srd") : null),
             h("div.sm-sub", m ? `${m.size} ${m.monsterType}` : "Not in your library any more"),
             // Run Encounter: one row for all of them (minions: a count; others: a pack whose damage rolls over)
             g.count > 1 ? h(
@@ -72647,33 +74129,70 @@ function renderSummary() {
               } }, "Merge") : null
             ) : null
           ),
-          h("div.sm-cr", h("div", "CR: ", h("strong", groupCr(g))), h("div", "XP: ", h("strong", (m ? monsterXp(m) : xpFor(groupCr(g))).toLocaleString()), m && isMinion(m) ? h("span.muted", " minion") : null)),
+          h("div.sm-cr", h("div", "CR ", h("strong", groupCr(g))), h("div", "XP ", h("strong", (m ? monsterXp(m) : xpFor(groupCr(g))).toLocaleString()), m && isMinion(m) ? h("span.muted", " minion") : null)),
           h(
             "div.counter",
-            h("button", { title: "Add one", onclick: () => {
+            h("button", { title: "Add one", "aria-label": `Add one ${g.name}`, onclick: () => {
               g.count++;
               changed2();
             } }, "+"),
             h("div", g.count),
-            h("button", { title: g.count > 1 ? "Remove one" : "Remove", onclick: () => {
+            h("button", { title: g.count > 1 ? "Remove one" : "Remove", "aria-label": `${g.count > 1 ? "Remove one" : "Remove"} ${g.name}`, onclick: () => {
               if (--g.count <= 0) e2.groups.splice(i, 1);
               changed2();
             } }, "\u2212")
           )
         );
-      }) : h("div.empty", "Add monsters from the list.")
+      }) : tab === "monsters" ? h("div.next-step", h("span", "No monsters yet. Add them with + Add in the list.")) : h("div.next-step", h("span", "No monsters yet."), h("button", { onclick: () => {
+        tab = "monsters";
+        renderEditor();
+      } }, "Show monsters"))
     ),
-    levels2.length ? h("div.sum-party", h("h3", "Characters"), partyChips(e2)) : null
+    partyStrip(e2)
   );
 }
-function partyChips(e2) {
-  const chars = (e2.characterIds || []).map(findCharacter).filter(Boolean);
+function partyStrip(e2) {
+  const ids = e2.characterIds || [];
+  const chars = ids.map(findCharacter).filter(Boolean);
+  const active2 = store.party.filter((c2) => c2.active);
+  const missing = active2.filter((c2) => !ids.includes(c2.id));
+  const extra = e2.extraPlayers?.count > 0;
+  if (!chars.length && !extra && !missing.length) return null;
+  const chip = (c2) => {
+    const on = !!c2.active;
+    const pc = on ? partyCombatant(c2) : null;
+    const down3 = on && pc.hp != null && pc.hp <= 0;
+    return h(
+      "span.chip.pc-chip" + (on ? ".in-party" : ""),
+      { title: `${c2.name}, level ${c2.level}${on ? ", in the active party" : ""}` },
+      avatar(c2.avatar, c2.name, "xs"),
+      h("span.pc-name", c2.name),
+      h("span.muted", `(${c2.level})`),
+      (c2.power ?? 1) !== 1 ? h("strong.power", powerText(c2.power)) : null,
+      on ? h("span.pc-hp" + (down3 ? ".down" : ""), { title: "Current HP in the active party" }, h("span.pc-dot", { "aria-hidden": "true" }), `${pc.hp ?? "\u2014"}/${pc.maxHp ?? "\u2014"}${down3 ? " down" : ""}`) : null
+    );
+  };
   return h(
-    "div.chips",
-    chars.map((c2) => h("span.chip", avatar(c2.avatar, c2.name, "xs"), `${c2.name} (${c2.level})`, (c2.power ?? 1) !== 1 ? h("strong.power", powerText(c2.power)) : null)),
-    e2.extraPlayers?.count > 0 ? h("span.chip", `${e2.extraPlayers.count} \xD7 level ${e2.extraPlayers.level}`) : null
+    "div.sum-party",
+    h("div.sum-party-head", h("h3", "Characters in this encounter"), active2.length ? h("span.t-hint", h("span.pc-dot", { "aria-hidden": "true" }), " in the active party \xB7 current HP") : null),
+    h(
+      "div.chips",
+      chars.map(chip),
+      extra ? h("span.chip", `${e2.extraPlayers.count} \xD7 level ${e2.extraPlayers.level}`) : null,
+      missing.map((c2) => h("span.chip.pc-chip.not-in", { title: `${c2.name} is in the active party but not in this encounter` }, avatar(c2.avatar, c2.name, "xs"), h("span.pc-name", c2.name), h("span.t-hint", "not in")))
+    ),
+    missing.length ? h(
+      "div.mismatch",
+      h("span", `The active party has ${active2.length}; this encounter has ${chars.length}. ${listNames(missing.map((c2) => c2.name))} ${missing.length === 1 ? "is" : "are"} not included.`),
+      h("button", { onclick: () => {
+        e2.characterIds = [...ids, ...missing.map((c2) => c2.id)];
+        changed2();
+        renderEditor();
+      } }, "Add to encounter")
+    ) : null
   );
 }
+var listNames = (names) => names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 function manageCharacters() {
   manageCharactersDialog(current2, () => {
     changed2();
@@ -72695,13 +74214,16 @@ init_rules();
 init_encounters();
 var card = (html) => h("div.cond-ref-body.spell-card", { html });
 var SOURCES = [
-  { label: "Creature", tab: "library", list: allMonsters, sub: (m) => `CR ${m.challengeRating} \xB7 ${m.size} ${(m.monsterType || "").toLowerCase()}`, view: (m) => statBlock(m) },
+  { label: "Creature", tab: "library", list: allMonsters, sub: (m) => `CR ${m.challengeRating} \xB7 ${m.size} ${(m.monsterType || "").toLowerCase()}`, view: (m) => h("div.card.search-card", statBlock(m)) },
+  // the Creatures tab's card around it
   { label: "Spell", tab: "spells", list: allSpells, sub: (s) => spellLevelText(s).replace(/ \(.*\)$/, ""), view: (s) => card(spellHtml(s)) },
   { label: "Item", tab: "items", list: allItems, sub: itemTypeLine, view: (x) => card(itemHtml(x)) },
   { label: "Condition", tab: "conditions", list: () => store.conditions, sub: (c2) => c2.builtin ? "SRD 5.2.1" : "Yours", view: (c2) => card(conditionHtml(c2)) },
   { label: "Rule", list: () => store.rules, sub: (r) => r.tag || "Rules Glossary", view: (r) => card(`<div class="cond-name">${r.name}</div>${markupHtml(r.text)}`) },
   { label: "Character", tab: "party", list: () => store.party, sub: (c2) => [`Level ${c2.level}`, c2.className].filter(Boolean).join(" \xB7 ") },
-  { label: "Encounter", tab: "builder", list: () => store.encounters, sub: (e2) => partyLabel(encounterLevels(e2)) }
+  { label: "Encounter", tab: "builder", list: () => store.encounters, sub: (e2) => partyLabel(encounterLevels(e2)) },
+  // pages that live inside another tab, so they can be found by name (Loot tables is a view of Creatures)
+  { label: "Page", tab: "loot", list: () => [{ name: "Loot tables" }], sub: () => "What enemies carry and what can be harvested from them" }
 ];
 var PER_KIND = 8;
 function searchAll(query2) {
@@ -72869,55 +74391,112 @@ init_fight_settings();
 init_owlbear_settings();
 
 // src/obr/manifest.json
-var version2 = "1.16.7";
+var version2 = "1.17.0";
 
 // src/app.js
 var TABS = [
-  { id: "maker", group: "Prep", label: "Maker", mount: mountMaker, show: showMaker },
   { id: "party", group: "Prep", label: "Party", mount: mountParty, show: showParty },
   { id: "builder", group: "Prep", label: "Encounters", mount: mountBuilder, show: showBuilder },
+  { id: "maker", group: "Prep", label: "Maker", mount: mountMaker, show: showMaker },
   { id: "library", group: "Library", label: "Creatures", mount: mountLibrary, show: showLibrary },
   { id: "spells", group: "Library", label: "Spells", mount: mountSpells, show: showSpells },
   { id: "items", group: "Library", label: "Items", mount: mountItems, show: showItems },
   { id: "conditions", group: "Library", label: "Conditions", mount: mountConditions, show: showConditions },
+  { id: "loot", group: "Library", label: "Loot", title: "Loot tables", host: "library" },
   { id: "runner", group: "Play", label: "Run", mount: mountRunner, show: showRunner }
 ];
-var nav = h("nav.tabs");
+var START_TAB = "builder";
+var ICONS = {
+  search: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>',
+  folder: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M2.5 6A1.5 1.5 0 0 1 4 4.5h5.2l2.2 2.5H20A1.5 1.5 0 0 1 21.5 8.5v10A1.5 1.5 0 0 1 20 20H4a1.5 1.5 0 0 1-1.5-1.5z"/></svg>',
+  help: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.6"/><circle cx="12" cy="16.9" r=".4" fill="currentColor"/></svg>',
+  // a gear: the teeth are a dashed ring
+  gear: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="7.6" stroke-width="3.6" stroke-dasharray="3 2.97"/><circle cx="12" cy="12" r="5.6" stroke-width="2.6"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg>',
+  down: '<svg viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.5 6 7.5 9 4.5"/></svg>'
+};
+var icon = (name) => h("span.h-icon", { html: ICONS[name] });
+var nav = h("nav.tabs", { "aria-label": "Pages" });
 var main = h("main");
-var saveStatus = h("span.save-status");
-var libButton = h("button.lib-btn", { onclick: (e2) => libraryMenu(e2.currentTarget) });
-var searchButton = h("button.search-btn", { title: "Search everything (Ctrl+K)" }, "\u2315 Search", h("kbd", "Ctrl+K"));
-var settingsButton = h("button.icon-btn.settings-btn", { title: "Settings", onclick: () => settings() }, "\u2699");
+var saveStatus = h("span.save-status", { role: "status" });
+var libButton = h("button.hbtn.lib-btn", { onclick: (e2) => libraryMenu(e2.currentTarget) });
+var searchButton = h("button.hbtn.search-btn", { title: "Search everything (Ctrl+K)", "aria-label": "Search everything (Ctrl+K)" }, icon("search"), h("span.hl", "Search"), h("span.key.hl", "Ctrl K"));
+var helpButtonTop = h("button.hbtn.sq.help-top", {
+  title: "Gestures and shortcuts",
+  "aria-label": "Gestures and shortcuts",
+  "aria-expanded": "false",
+  onclick: (e2) => {
+    e2.stopPropagation();
+    infoPop(helpButtonTop, cheatSheet(), { title: "Gestures and shortcuts" });
+  }
+}, icon("help"));
+var settingsButton = h("button.hbtn.sq.settings-btn", { title: "Settings", "aria-label": "Settings", onclick: () => settings() }, icon("gear"));
+var noLibraryBanner = h(
+  "div.no-library",
+  { hidden: true, role: "status" },
+  h("span", h("strong", "Your work isn\u2019t being saved."), " Choose a library folder to keep monsters, party and encounters."),
+  h("button.small", { onclick: () => pickLibrary() }, "Choose a folder\u2026")
+);
+var libFold = h(
+  "button.lib-fold",
+  { "aria-haspopup": "menu", onclick: (e2) => popMenu(e2.currentTarget, TABS.filter((t) => t.group === "Library").map((t) => [t.title || t.label, () => go8(t.id), t.button.classList.contains("active") ? "nav-cur" : ""])) },
+  "Library",
+  icon("down")
+);
+var runDot = h("span.live-dot", { hidden: true, title: "A fight is in progress" });
 var active = null;
+var tabOf = (id) => TABS.find((t) => t.id === id);
+var libraryView = () => document.querySelector("#lb-loot")?.hidden === false ? "loot" : "monsters";
 function go8(id, arg) {
+  const t = tabOf(id) || tabOf(START_TAB);
+  id = t.id;
+  const host = tabOf(t.host || id);
   active = id;
   try {
     localStorage.setItem("tab", id);
   } catch {
   }
-  for (const t of TABS) {
-    t.el.hidden = t.id !== id;
-    t.button.classList.toggle("active", t.id === id);
+  for (const x of TABS) if (x.el) x.el.hidden = x !== host;
+  host.show?.(arg);
+  if (host.id === "library") {
+    const want = id === "loot" ? "loot" : arg ? null : "monsters";
+    if (want && libraryView() !== want) document.querySelector(want === "loot" ? "#lb-view-loot" : "#lb-view-monsters")?.click();
   }
-  TABS.find((t) => t.id === id)?.show?.(arg);
+  syncNav();
+  renderBanner();
   main.scrollTop = 0;
 }
+function syncNav() {
+  let on = active;
+  if (on === "library" || on === "loot") on = libraryView() === "loot" ? "loot" : "library";
+  if (on !== active) {
+    active = on;
+    try {
+      localStorage.setItem("tab", on);
+    } catch {
+    }
+  }
+  for (const t of TABS) t.button?.classList.toggle("active", t.id === on);
+  libFold.classList.toggle("active", tabOf(on)?.group === "Library");
+  runDot.hidden = !store.encounters.some((e2) => e2.combat?.phase === "active");
+}
 var WEB = !!window.desktop.web;
+var testWeb = false;
+var isWeb = () => WEB || testWeb;
 function libraryMenu(anchor) {
   popMenu(anchor, [
     ...WEB ? [] : [["Change library folder\u2026", pickLibrary]],
     ...store.libraryPath && !WEB ? [["Open folder in Explorer", () => window.desktop.openLibrary()]] : [],
-    ...store.libraryPath ? [["Export library\u2026", exportLibrary], ["Import library\u2026", chooseImport], ["GitHub library\u2026", githubDialog]] : [],
-    ["About & licenses", about]
+    ...store.libraryPath ? [["Export library\u2026", exportLibrary], ["Import library\u2026", chooseImport], ["GitHub library\u2026", githubDialog]] : []
   ]);
 }
-var ghButton = h("button.gh-status", { hidden: true, onclick: () => ghSettings().dirty ? githubSave() : githubDialog() });
+var ghButton = h("button.hbtn.gh-status", { hidden: true, onclick: () => ghSettings().dirty ? githubSave() : githubDialog() });
 var ghBusy = false;
 var ghTimer = null;
+var ghChanges = 0;
 function renderGhButton() {
   const s = ghSettings();
   ghButton.hidden = !ghReady(s);
-  ghButton.textContent = ghBusy ? "\u2601 Saving\u2026" : s.dirty ? "\u2601 Unsaved" : "\u2601 Saved";
+  ghButton.replaceChildren(h("span.gh-cloud", "\u2601"), h("span.hl", ghBusy ? "Saving\u2026" : s.dirty ? "Unsaved" : "Saved"));
   ghButton.classList.toggle("dirty", !!s.dirty && !ghBusy);
   ghButton.title = s.dirty ? `Changes not saved to GitHub (${s.repo}). Click to save now.${s.auto ? " Autosave is on." : ""}` : `Library saved to GitHub (${s.repo})${s.savedAt ? `, ${new Date(s.savedAt).toLocaleString()}` : ""}. Click for the GitHub library settings.`;
 }
@@ -72925,6 +74504,7 @@ var USER_KINDS = /* @__PURE__ */ new Set(["monsters", "party", "encounters", "co
 function watchGithub() {
   onChange((kind2) => {
     if (!USER_KINDS.has(kind2) || !ghReady()) return;
+    ghChanges++;
     const s = ghSettings();
     if (!s.dirty) setGhSettings({ ...s, dirty: true });
     renderGhButton();
@@ -72935,7 +74515,14 @@ function watchGithub() {
 }
 async function githubSave({ auto = false, overwrite = false } = {}) {
   const s = ghSettings();
-  if (!ghReady(s) || ghBusy) return;
+  if (!ghReady(s)) return;
+  if (ghBusy) {
+    if (auto) {
+      clearTimeout(ghTimer);
+      ghTimer = setTimeout(() => githubSave({ auto: true }), 6e4);
+    }
+    return;
+  }
   ghBusy = true;
   renderGhButton();
   try {
@@ -72954,9 +74541,10 @@ async function githubSave({ auto = false, overwrite = false } = {}) {
       ]);
     }
     await flushSaves();
+    const at2 = ghChanges;
     const pack = makePack(store);
     const sha = await ghSave(JSON.stringify(pack), remote, `Library: ${countText(pack)} (${(/* @__PURE__ */ new Date()).toLocaleString()})`, s);
-    setGhSettings({ ...ghSettings(), sha, savedAt: Date.now(), dirty: false });
+    setGhSettings({ ...ghSettings(), sha, savedAt: Date.now(), dirty: ghChanges !== at2 });
     if (!auto) notice(`Saved to GitHub: ${countText(pack)}.`);
   } catch (e2) {
     notice(`Not saved to GitHub: ${e2.message}`, "error", 1e4);
@@ -73157,7 +74745,7 @@ async function importLibrary(text, fileName, { onDone } = {}) {
     for (const k of PACK_KINDS) for (const x of items[k]) save(k, x, { delay: 0, touch: false });
     await flushSaves();
     await loadLibrary();
-    go8(active || "maker");
+    go8(active || START_TAB);
     modal("Library imported", h("p", `Imported ${countText(items)}.${n(removed) ? ` Deleted ${countText(removed)}.` : ""}`), [["OK", () => {
     }, "primary"]]);
     onDone?.({ mode: mode3, localNewer: localOnly || mode3 !== "all" && n(older) > 0 });
@@ -73185,13 +74773,18 @@ async function importLibrary(text, fileName, { onDone } = {}) {
 }
 async function pickLibrary() {
   const p = await chooseLibrary();
-  if (p) go8(active || "maker");
+  if (p) go8(active || START_TAB);
 }
 function renderLibButton() {
   const name = store.libraryPath ? store.libraryPath.split(/[\\/]/).filter(Boolean).pop() : "Choose library folder";
-  libButton.replaceChildren(h("span.lib-icon", "\u{1F4C1}"), name);
-  libButton.title = WEB ? "Your library is kept in this browser. Export it now and then as a backup." : store.libraryPath || "Choose where monsters, party and encounters are saved";
+  libButton.replaceChildren(icon("folder"), h("span.hl.lib-name", name));
+  libButton.title = WEB ? `Library: ${name}. It is kept in this browser: export it now and then as a backup.` : store.libraryPath ? `Library: ${store.libraryPath}` : "Choose where monsters, party and encounters are saved";
+  libButton.setAttribute("aria-label", `Library: ${name}`);
   libButton.classList.toggle("warn", !store.libraryPath);
+  renderBanner();
+}
+function renderBanner() {
+  noLibraryBanner.hidden = WEB || !!store.libraryPath;
 }
 function welcome() {
   modal("Choose a library folder", h(
@@ -73209,9 +74802,128 @@ function welcome() {
 var POSITIONS = [["bottom-left", "Bottom left"], ["bottom-right", "Bottom right"], ["top-left", "Top left"], ["top-right", "Top right"]];
 var SIZES2 = [[1, "Small (1\xD7)"], [1.5, "Medium (1.5\xD7)"], [2, "Large (2\xD7)"], [2.5, "Extra large (2.5\xD7)"], [3, "Huge (3\xD7)"]];
 var SECONDS = [[3, "3 seconds"], [5, "5 seconds"], [8, "8 seconds"], [12, "12 seconds"]];
-function settings() {
+var SECTIONS = [
+  { id: "game", label: "Game", sub: "Bloodied, loot generosity", body: () => gameSection() },
+  { id: "owlbear", label: "Owlbear", sub: "Room switches, token effects", body: () => owlbearSection(), web: true },
+  { id: "dice", label: "Dice & pop-ups", sub: "3D dice, colours, roll cards", body: () => diceSection() },
+  { id: "addons", label: "Add-ons", sub: "D&D Beyond and other sites", body: () => addonsSection() },
+  { id: "about", label: "About", sub: `Version ${version2}, licences`, body: () => aboutSection() }
+];
+var settingsAt = "game";
+var switchRow = ({ label, hint = "", checked, disabled = false, indent = false, onchange }) => h(
+  `label.switch-row${indent ? ".indent" : ""}${disabled ? ".off" : ""}`,
+  h("input.switch", { type: "checkbox", checked: !!checked, disabled, onchange }),
+  h("span.switch-text", h("span.switch-label", label), hint ? h("span.t-hint.switch-hint", hint) : null)
+);
+var field = (label, control, hint = "", wide = false) => h(`label.set-field${wide ? ".wide" : ""}`, h("span.set-field-label", label), control, hint ? h("span.t-hint", hint) : null);
+var sectionHead = (title2, lede) => [h("h2.set-title", title2), lede ? h("p.set-lede", lede) : null];
+function settings(at2 = settingsAt) {
+  const shown4 = SECTIONS.filter((x) => !x.web || isWeb());
+  if (!shown4.some((x) => x.id === at2)) at2 = shown4[0].id;
+  const pane = h("div.set-pane", { role: "tabpanel", tabindex: -1 });
+  const side = h("div.set-side", { role: "tablist", "aria-orientation": "vertical", "aria-label": "Settings sections" });
+  const open3 = (id, focus = false) => {
+    settingsAt = id;
+    for (const b2 of side.querySelectorAll(".set-sec")) {
+      const on = b2.dataset.id === id;
+      b2.classList.toggle("on", on);
+      b2.setAttribute("aria-selected", String(on));
+      b2.tabIndex = on ? 0 : -1;
+    }
+    fill(pane, shown4.find((x) => x.id === id).body());
+    pane.scrollTop = 0;
+    if (focus) side.querySelector(".set-sec.on")?.focus();
+  };
+  fill(
+    side,
+    shown4.map((x) => h(
+      "button.set-sec",
+      { type: "button", role: "tab", dataset: { id: x.id }, onclick: () => open3(x.id) },
+      h("span.set-sec-name", x.label),
+      h("span.set-sec-sub", x.sub)
+    )),
+    isWeb() ? h("div.set-link", "Owlbear room", h("br"), owlbearLinked() ? h("span.ok-text", "\u25CF Linked") : h("span.muted", "\u25CB Not linked")) : null
+  );
+  side.addEventListener("keydown", (e2) => {
+    if (e2.key !== "ArrowDown" && e2.key !== "ArrowUp") return;
+    e2.preventDefault();
+    const i = shown4.findIndex((x) => x.id === settingsAt);
+    open3(shown4[(i + (e2.key === "ArrowDown" ? 1 : shown4.length - 1)) % shown4.length].id, true);
+  });
+  const close2 = modal("Settings", h("div.settings-shell", side, pane), [
+    ["Reset all settings\u2026", () => {
+      resetSettings(() => {
+        close2();
+        settings(settingsAt);
+      });
+      return false;
+    }, "link.reset-all"],
+    ["Done", () => {
+    }, "primary"]
+  ]);
+  const foot = [...document.querySelectorAll(".modal")].pop()?.querySelector(".modal-foot");
+  const done = foot?.querySelector("button.primary");
+  if (done) {
+    done.append(" ", h("span.key", "Enter"));
+    done.before(h("span.t-hint.set-saved", "Saved as you change them"));
+  }
+  open3(at2);
+}
+function resetSettings(after) {
+  modal("Reset all settings?", h(
+    "div",
+    h("p", "These go back to how they came:"),
+    h(
+      "ul.reset-list",
+      h("li", "Roll pop-ups: position, size and how long they stay"),
+      h("li", "Dice: 3D dice, embers and sparks, their colours, size, time between rolls and the number font"),
+      h("li", "Loot generosity"),
+      h("li", `Bloodied (back to ${BLOODIED_DEFAULT}%)`),
+      isWeb() ? h("li", "Token effects in Owlbear") : null
+    ),
+    h("p.muted", isWeb() ? "The Owlbear room\u2019s switches and the add-ons stay as they are." : "The add-ons stay as they are.")
+  ), [
+    ["Cancel", () => {
+    }],
+    ["Reset all settings", () => {
+      setToastSettings({ ...TOAST_DEFAULTS });
+      setDiceSettings({ ...DICE_DEFAULTS });
+      setLootSettings({ ...LOOT_DEFAULTS });
+      setBloodiedAt(BLOODIED_DEFAULT);
+      setFxSettings({ ...FX_DEFAULTS });
+      after();
+    }, "danger"]
+  ]);
+}
+function gameSection() {
+  return [
+    ...sectionHead("Game", "How fights play out. Saved on this computer."),
+    h("h4", "Bloodied"),
+    h("div.set-fields", field(
+      "Bloodied at or below (% of max HP)",
+      h("input", { type: "number", min: 0, max: 100, value: bloodiedAt(), onchange: (e2) => {
+        setBloodiedAt(e2.target.value);
+        e2.target.value = bloodiedAt();
+      } }),
+      `A creature or character at this share of its hit points or fewer shows Bloodied, in the fight and on its Owlbear token. Healing it above that removes it. ${BLOODIED_DEFAULT}% is the 2024 rule; 0 turns it off.`,
+      true
+    )),
+    h("h4", "Loot"),
+    h("div.set-fields", field(
+      "Generosity",
+      h(
+        "select",
+        { onchange: (e2) => setLootSettings({ ...lootSettings(), generosity: Number(e2.target.value) }) },
+        GENEROSITY.stops.map(([g, name]) => h("option", { value: g, selected: lootSettings().generosity === g }, `${name} (${g}\xD7)`))
+      ),
+      "Where the generosity slider starts when you roll loot (Run > Loot). You can still move it for each fight.",
+      true
+    ))
+  ];
+}
+function diceSection() {
   const s = toastSettings(), d = diceSettings();
-  const pick5 = (label, key3, options) => h("label", label, h(
+  const pick5 = (label, key3, options) => field(label, h(
     "select",
     { onchange: (e2) => {
       s[key3] = key3 === "position" ? e2.target.value : Number(e2.target.value);
@@ -73219,7 +74931,7 @@ function settings() {
     } },
     options.map(([value, text]) => h("option", { value, selected: s[key3] === value }, text))
   ));
-  const dicePick = (label, key3, options, conv = (x) => x) => h("label", label, h(
+  const dicePick = (label, key3, options, conv = (x) => x) => field(label, h(
     "select",
     { onchange: (e2) => {
       d[key3] = conv(e2.target.value);
@@ -73302,85 +75014,132 @@ function settings() {
     })));
   };
   drawEmbers();
-  const body2 = h(
-    "div.settings",
+  return [
+    ...sectionHead("Dice & pop-ups", "How rolls look on this computer."),
     h("h4", "Roll pop-ups"),
-    h("p.muted", "The result card that appears when you click a dice roll."),
-    h("div.form-grid", pick5("Position", "position", POSITIONS), pick5("Size", "size", SIZES2), pick5("Stays for", "seconds", SECONDS)),
+    h("p.set-note", "The result card that appears when you click a dice roll."),
+    h("div.set-fields", pick5("Position", "position", POSITIONS), pick5("Size", "size", SIZES2), pick5("Stays for", "seconds", SECONDS)),
     h("h4", "Dice"),
-    h("p.muted", "3D dice roll across the window and land on the result. Rolls for a whole table at once (initiative) never show dice."),
-    h("label.check-row", h("input", { type: "checkbox", checked: d.animate, onchange: (e2) => {
+    switchRow({ label: "Show 3D dice", hint: "3D dice roll across the window and land on the result. Rolls for a whole table at once (initiative) never show dice.", checked: d.animate, onchange: (e2) => {
       d.animate = e2.target.checked;
       setDiceSettings(d);
-    } }), "Show 3D dice"),
+    } }),
+    switchRow({ label: "Embers", checked: d.embers, onchange: (e2) => {
+      d.embers = e2.target.checked;
+      setDiceSettings(d);
+    } }),
+    switchRow({ label: "Sparks", checked: d.sparks, onchange: (e2) => {
+      d.sparks = e2.target.checked;
+      setDiceSettings(d);
+    } }),
+    h("div.set-sub", "Ember and spark colour"),
+    h("div.ember-colours", emberSwatches, emberAny),
+    h("div.set-sub", "Colours"),
+    h("div.dice-colours", swatches, h("div.t-hint", `Pick up to ${MAX_THEMES}, in any styles. With more than one, each roll uses one of them at random.`)),
     h(
-      "div.dice-effects-row",
-      h("label.check-row", h("input", { type: "checkbox", checked: d.embers, onchange: (e2) => {
-        d.embers = e2.target.checked;
-        setDiceSettings(d);
-      } }), "Embers"),
-      h("label.check-row", h("input", { type: "checkbox", checked: d.sparks, onchange: (e2) => {
-        d.sparks = e2.target.checked;
-        setDiceSettings(d);
-      } }), "Sparks")
-    ),
-    h("div.ember-colours", h("div.dice-colours-head", "Ember and spark colour"), emberSwatches, emberAny),
-    h("div.dice-colours", h("div.dice-colours-head", "Colours"), swatches, h("div.hint", `Pick up to ${MAX_THEMES}, in any styles. With more than one, each roll uses one of them at random.`)),
-    h(
-      "div.form-grid",
+      "div.set-fields",
       dicePick("Size", "scale", [["small", "Small"], ["medium", "Medium"], ["large", "Large"]]),
-      dicePick("Time between rolls", "cooldown", [[0, "No wait"], [1, "1 second"], [2, "2 seconds"], [3, "3 seconds"], [5, "5 seconds"]], Number),
-      h("label", "Font for the numbers", fontSel)
+      field(
+        "Time between rolls",
+        h(
+          "select",
+          { onchange: (e2) => {
+            d.cooldown = Number(e2.target.value);
+            setDiceSettings(d);
+          } },
+          [[0, "No wait"], [1, "1 second"], [2, "2 seconds"], [3, "3 seconds"], [5, "5 seconds"]].map(([value, text]) => h("option", { value, selected: String(d.cooldown) === String(value) }, text))
+        ),
+        "While the dice are on, a roll clicked sooner is ignored (the button flashes). With dice off, rolls are never held back."
+      ),
+      field("Font for the numbers", fontSel)
     ),
     preview,
-    h("div.hint", "Time between rolls: while the dice are on, a roll clicked sooner is ignored (the button flashes). With dice off, rolls are never held back."),
     h(
       "div.row-gap",
       h("button", { onclick: () => doRoll("1d20+5", { who: "Test", label: "roll" }) }, "Test roll"),
-      h("button", { onclick: () => doRoll("1d4+1d6+1d8+1d10+1d12+1d20+1d100", { who: "Test", label: "every die" }) }, "Roll one of each"),
-      h("button.link", { onclick: () => {
-        setToastSettings({ ...TOAST_DEFAULTS });
-        setDiceSettings({ ...DICE_DEFAULTS });
-        setLootSettings({ ...LOOT_DEFAULTS });
-        setBloodiedAt(BLOODIED_DEFAULT);
-        setFxSettings({ ...FX_DEFAULTS });
-        close2();
-        settings();
-      } }, "Reset to defaults")
-    ),
-    h("h4", "Loot"),
-    h("p.muted", "Where the generosity slider starts when you roll loot (Run Encounter > Loot). You can still move it for each fight."),
-    h("div.form-grid", h("label", "Generosity", h(
-      "select",
-      { onchange: (e2) => setLootSettings({ ...lootSettings(), generosity: Number(e2.target.value) }) },
-      GENEROSITY.stops.map(([g, name]) => h("option", { value: g, selected: lootSettings().generosity === g }, `${name} (${g}\xD7)`))
-    ))),
-    h("h4", "Bloodied"),
-    h("p.muted", "A creature or character at this share of its hit points or fewer shows Bloodied, in the fight and on its Owlbear token. Healing it above that removes it."),
-    h("div.form-grid", h("label", "Bloodied at or below (% of max HP)", h("input", { type: "number", min: 0, max: 100, value: bloodiedAt(), onchange: (e2) => {
-      setBloodiedAt(e2.target.value);
-      e2.target.value = bloodiedAt();
-    } }))),
-    h("div.hint", `${BLOODIED_DEFAULT}% is the 2024 rule. 0 turns it off.`),
-    effectsSection(),
-    owlbearSection(),
-    addonsSection()
-  );
-  const close2 = modal("Settings", body2, [["Done", () => {
-  }, "primary"]]);
+      h("button", { onclick: () => doRoll("1d4+1d6+1d8+1d10+1d12+1d20+1d100", { who: "Test", label: "every die" }) }, "Roll one of each")
+    )
+  ];
+}
+function owlbearSection() {
+  const out = [...sectionHead("Owlbear", "The room\u2019s settings. They apply to everyone in the room straight away.")];
+  if (!owlbearLinked()) out.push(h("p.set-note", "Link this window to Owlbear (open the Encounter Builder panel there) to change the room\u2019s settings here."));
+  else {
+    const box = h("div.owlbear-switches");
+    const draw2 = () => {
+      const s = owlbearSettings();
+      const choice = playerConditions(s);
+      fill(
+        box,
+        OWLBEAR_SWITCHES.map(([key3, label, , hint]) => {
+          const under = key3 === "stopAtSpeed";
+          return switchRow({
+            label,
+            hint,
+            indent: under,
+            checked: switchOn(s, key3),
+            disabled: under && !switchOn(s, "trackMovement"),
+            onchange: (e2) => {
+              setOwlbearSettings({ [key3]: e2.target.checked });
+              draw2();
+            }
+          });
+        }),
+        // what players may change on their own characters from Owlbear's right-click menu (src/obr/player-asks.js)
+        h(
+          "div.set-choice",
+          h(
+            "div.switch-text",
+            h("span.switch-label", { id: "set-player-asks" }, "Players add their own conditions, spells and height"),
+            h("span.t-hint.switch-hint", "Players right-click their own linked token for Add condition, Add spell and Set height. Allow: it goes on straight away, with a note here. Ask me first: you say yes or no to each. Off also takes Set height off their unlinked tokens.")
+          ),
+          h("div.seg", { role: "radiogroup", "aria-labelledby": "set-player-asks" }, PLAYER_CONDITION_CHOICES.map(([value, text]) => h(`button${choice === value ? ".on" : ""}`, {
+            type: "button",
+            role: "radio",
+            "aria-checked": String(choice === value),
+            onclick: () => {
+              setOwlbearSettings({ playerConditions: value });
+              draw2();
+            }
+          }, text)))
+        ),
+        // the turn d20 for everyone: each player picks spinning or still in their panel, or the GM makes it still for all
+        h("div.set-fields", field(
+          "Turn d20",
+          h(
+            "select",
+            { onchange: (e2) => {
+              setOwlbearSettings({ turnDieStyle: e2.target.value });
+              draw2();
+            } },
+            TURN_DIE_CHOICES.map(([value, text]) => h("option", { value, selected: turnDieStyle(s) === value }, text))
+          ),
+          'Still shows the d20 behind whoever\u2019s turn it is as a glowing picture that doesn\u2019t turn: easier on slower screens. With "Players choose", each player picks in their Encounter Builder panel in Owlbear.',
+          true
+        ))
+      );
+    };
+    draw2();
+    out.push(box);
+  }
+  out.push(effectsSection());
+  return out;
 }
 function effectsSection() {
-  if (!WEB) return null;
   const fx = fxSettings();
   const change = (patch) => setFxSettings({ ...fxSettings(), ...patch });
   const shown4 = h("span.fx-shake-value", `${fx.shake}%`);
   return [
     h("h4", "Token effects"),
-    h("p.muted", "When a linked token takes damage it shakes and flashes red; when it is healed it glows, with a swirl around it. Everyone in the room sees them, unless a player turns them off for their own screen in the tracker panel. Switching them off here turns them off for everyone."),
-    h("label.check-row", h("input", { type: "checkbox", checked: fx.on, onchange: (e2) => change({ on: e2.target.checked }) }), "Play effects on tokens"),
+    switchRow({
+      label: "Play effects on tokens",
+      checked: fx.on,
+      onchange: (e2) => change({ on: e2.target.checked }),
+      hint: "When a linked token takes damage it shakes and flashes red; when it is healed it glows, with a swirl around it. Everyone in the room sees them, unless a player turns them off for their own screen in the tracker panel. Switching them off here turns them off for everyone."
+    }),
     h(
-      "div.form-grid",
-      h("label", "Shake intensity", h("div.fx-shake", h("input.loot-slider", {
+      "div.set-fields",
+      field("Shake intensity", h("div.fx-shake", h("input.loot-slider", {
         type: "range",
         min: 0,
         max: 200,
@@ -73390,59 +75149,14 @@ function effectsSection() {
           shown4.textContent = `${e2.target.value}%`;
         },
         onchange: (e2) => change({ shake: Number(e2.target.value) })
-      }), shown4)),
-      h("label", "Healing effect", h(
+      }), shown4), "0% shake only flashes red."),
+      field("Healing effect", h(
         "select",
         { onchange: (e2) => change({ heal: e2.target.value }) },
         Object.entries(HEAL_STYLES).map(([value, text]) => h("option", { value, selected: fx.heal === value }, text))
       ))
-    ),
-    h("div.hint", "0% shake only flashes red.")
+    )
   ];
-}
-function owlbearSection() {
-  if (!WEB) return null;
-  if (!owlbearLinked()) return [h("h4", "Owlbear"), h("p.muted", "Link this window to Owlbear (open the Encounter Builder panel there) to change the room\u2019s settings here.")];
-  const box = h("div.owlbear-switches");
-  const draw2 = () => {
-    const s = owlbearSettings();
-    fill(
-      box,
-      OWLBEAR_SWITCHES.map(([key3, label, , hint]) => {
-        const under = key3 === "stopAtSpeed";
-        return h(
-          `label.check-row${under ? ".indent" : ""}`,
-          { title: hint },
-          h("input", {
-            type: "checkbox",
-            checked: switchOn(s, key3),
-            disabled: under && !switchOn(s, "trackMovement"),
-            onchange: (e2) => {
-              setOwlbearSettings({ [key3]: e2.target.checked });
-              draw2();
-            }
-          }),
-          label
-        );
-      }),
-      // what players may change on their own characters from Owlbear's right-click menu (src/obr/player-asks.js)
-      h("div.form-grid", h(
-        "label",
-        { title: "Players right-click their own linked token for Add condition, Add spell and Set height. Allow: it goes on straight away, with a note here. Ask me first: you say yes or no to each. Off also takes Set height off their unlinked tokens." },
-        "Players add their own conditions, spells and height",
-        h(
-          "select",
-          { onchange: (e2) => {
-            setOwlbearSettings({ playerConditions: e2.target.value });
-            draw2();
-          } },
-          PLAYER_CONDITION_CHOICES.map(([value, text]) => h("option", { value, selected: playerConditions(s) === value }, text))
-        )
-      ))
-    );
-  };
-  draw2();
-  return [h("h4", "Owlbear"), h("p.muted", "The room\u2019s settings. They apply to everyone in the room straight away."), box];
 }
 function addonsSection() {
   const box = h("div.addon-box");
@@ -73450,29 +75164,30 @@ function addonsSection() {
     const s = addonSettings(), v = ddbAddonVersion();
     const ddb = !s.ddb ? null : h(
       "div.addon-detail",
-      h("p.muted", v ? `The D&D Beyond add-on is running in this browser (version ${v}). Send to D&D Beyond, on one of your items in the Items tab, opens D&D Beyond\u2019s Create a Magic Item page and fills it in. If D&D Beyond asks you to log in, log in there: the item is filled in afterwards.` : WEB ? "The D&D Beyond add-on isn\u2019t running in this browser, so the button on your items copies the item instead: paste it into the add-on\u2019s panel on D&D Beyond (Ctrl+V). Install the add-on to send items in one click:" : "In the desktop app, the button on your items copies the item and opens D&D Beyond: paste it into the add-on\u2019s panel there (Ctrl+V). With the web version open in the same browser as the add-on, it sends the item in one click. To install the add-on:"),
+      h("p.set-note", v ? `The D&D Beyond add-on is running in this browser (version ${v}). Send to D&D Beyond, on one of your items in the Items tab, opens D&D Beyond\u2019s Create a Magic Item page and fills it in. If D&D Beyond asks you to log in, log in there: the item is filled in afterwards.` : isWeb() ? "The D&D Beyond add-on isn\u2019t running in this browser, so the button on your items copies the item instead: paste it into the add-on\u2019s panel on D&D Beyond (Ctrl+V). Install the add-on to send items in one click:" : "In the desktop app, the button on your items copies the item and opens D&D Beyond: paste it into the add-on\u2019s panel there (Ctrl+V). With the web version open in the same browser as the add-on, it sends the item in one click. To install the add-on:"),
       v ? null : addonSteps()
     );
     fill(
       box,
-      h("label.check-row", h("input", { type: "checkbox", checked: s.on, onchange: (e2) => {
+      switchRow({ label: "Turn on add-on features", checked: s.on, onchange: (e2) => {
         setAddonSettings({ on: e2.target.checked });
         draw2();
-      } }), "Turn on add-on features"),
-      s.on ? h(
-        "label.check-row.indent",
-        { title: "A Send to D&D Beyond button on your own items (Items tab)" },
-        h("input", { type: "checkbox", checked: s.ddb, onchange: (e2) => {
+      } }),
+      s.on ? switchRow({
+        label: "D&D Beyond: send your items to D&D Beyond\u2019s homebrew magic items",
+        hint: "A Send to D&D Beyond button on your own items (Items tab).",
+        indent: true,
+        checked: s.ddb,
+        onchange: (e2) => {
           setAddonSettings({ ddb: e2.target.checked });
           draw2();
-        } }),
-        "D&D Beyond: send your items to D&D Beyond\u2019s homebrew magic items"
-      ) : null,
+        }
+      }) : null,
       s.on ? ddb : null
     );
   };
   draw2();
-  return [h("h4", "Add-on features"), h("p.muted", "Optional extras that work with other sites. They stay off unless you turn them on here."), box];
+  return [...sectionHead("Add-on features", "Optional extras that work with other sites. They stay off unless you turn them on here."), box];
 }
 function addonSteps() {
   const copyPath = async () => {
@@ -73482,7 +75197,7 @@ function addonSteps() {
   };
   return h(
     "ol.addon-steps",
-    WEB ? h("li", "Get the add-on\u2019s folder: addons\\dndbeyond, in the Encounter Builder\u2019s project folder (the desktop version). It is built by its usual start-up.") : h("li", "The add-on is the folder addons\\dndbeyond, built each time the app starts. ", h("button.link", { onclick: () => window.desktop.openAddonFolder() }, "Open it"), " or ", h("button.link", { onclick: copyPath }, "copy its path"), "."),
+    isWeb() ? h("li", "Get the add-on\u2019s folder: addons\\dndbeyond, in the Encounter Builder\u2019s project folder (the desktop version). It is built by its usual start-up.") : h("li", "The add-on is the folder addons\\dndbeyond, built each time the app starts. ", h("button.link", { onclick: () => window.desktop.openAddonFolder() }, "Open it"), " or ", h("button.link", { onclick: copyPath }, "copy its path"), "."),
     h("li", "In Brave, Chrome or Edge, type brave://extensions, chrome://extensions or edge://extensions in the address bar."),
     h("li", "Turn on Developer mode (top right; in Edge it is on the left)."),
     h("li", "Click Load unpacked and choose the add-on\u2019s folder (paste the copied path into the folder picker\u2019s address bar)."),
@@ -73554,81 +75269,144 @@ var COMMON_FONTS = [
   "Trebuchet MS",
   "Verdana"
 ];
-function about() {
-  modal("About", h(
-    "div.about",
-    h("p", h("strong", "Kimble's Encounter Manager 5/5.5e"), h("span.muted", ` \xB7 version ${version2}`), h("br"), "Monster, item, spell and condition maker, party, creatures, conditions, spells, items, encounter builder, combat tracker and loot."),
-    h("p", "Encounter difficulty uses the 2014 XP thresholds and multipliers, or the 2024 XP budgets."),
+function aboutSection() {
+  return [
+    ...sectionHead("About"),
     h(
-      "p.license",
-      "This work includes material from the System Reference Document 5.2.1 (\u201CSRD 5.2.1\u201D) by Wizards of the Coast LLC, available at ",
-      h("a", { href: "https://www.dndbeyond.com/srd", target: "_blank" }, "https://www.dndbeyond.com/srd"),
-      ". The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at ",
-      h("a", { href: "https://creativecommons.org/licenses/by/4.0/legalcode", target: "_blank" }, "https://creativecommons.org/licenses/by/4.0/legalcode"),
-      "."
-    ),
-    h("p.muted", "3D dice: three.js (MIT) and cannon-es (MIT). Text recognition: Tesseract.js (Apache 2.0). Spelling: nspell (MIT) with the SCOWL English dictionary (MIT/BSD). Full licence texts are in THIRD-PARTY-NOTICES.md.")
-  ));
+      "div.about",
+      h("p", h("strong", "Kimble's Encounter Manager 5/5.5e"), h("span.muted", ` \xB7 version ${version2}`), h("br"), "Monster, item, spell and condition maker, party, creatures, conditions, spells, items, encounter builder, combat tracker and loot."),
+      h("p", "Encounter difficulty uses the 2014 XP thresholds and multipliers, or the 2024 XP budgets."),
+      h("h4", "Licences"),
+      h(
+        "p.license",
+        "This work includes material from the System Reference Document 5.2.1 (\u201CSRD 5.2.1\u201D) by Wizards of the Coast LLC, available at ",
+        h("a", { href: "https://www.dndbeyond.com/srd", target: "_blank" }, "https://www.dndbeyond.com/srd"),
+        ". The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at ",
+        h("a", { href: "https://creativecommons.org/licenses/by/4.0/legalcode", target: "_blank" }, "https://creativecommons.org/licenses/by/4.0/legalcode"),
+        "."
+      ),
+      h("p.muted", "3D dice: three.js (MIT) and cannon-es (MIT). Text recognition: Tesseract.js (Apache 2.0). Spelling: nspell (MIT) with the SCOWL English dictionary (MIT/BSD). Full licence texts are in THIRD-PARTY-NOTICES.md.")
+    )
+  ];
+}
+function cheatSheet() {
+  const k = (text) => h("span.key", text);
+  const row2 = (keys, what) => h("div.cheat-row", h("span.cheat-keys", keys), h("span.cheat-what", what));
+  return h(
+    "div.cheat",
+    h("h4", "Anywhere"),
+    row2(k("Ctrl K"), "Search everything: creatures, spells, items, conditions, rules, characters, encounters, loot tables"),
+    row2(["Click a dice roll"], "Roll it. Shift-click: advantage. Ctrl-click: disadvantage"),
+    row2(["Hover a linked word"], "See its card (a condition, spell, rule or item). Click the word to pin the card open"),
+    row2(k("Esc"), "Close a dialog, menu or card"),
+    row2(k("Enter"), "In a dialog\u2019s field: press its main button"),
+    h("h4", "Files and pictures"),
+    row2(["Drop PDFs on Party"], "Add or update characters from their sheets"),
+    row2(["Drop or ", k("Ctrl V"), " on the Maker"], "Read a stat block from a screenshot"),
+    row2(k("Ctrl V"), "Paste a picture onto the creature or character being edited"),
+    h("h4", "In a fight (Run)"),
+    row2(k("Space"), "Next turn"),
+    row2(k("Ctrl Z"), "Undo"),
+    row2([k("Ctrl D"), " ", k("Ctrl H")], "Then click a creature: damage or heal it"),
+    row2([k("Ctrl Shift D"), " ", k("Ctrl Shift H")], "Damage or heal several: click each, Enter, the amount, Enter"),
+    row2(["Click the HP"], "Enter: damage. Shift+Enter: heal. Ctrl+Enter: temporary HP"),
+    row2(["Alt-click a to-hit"], "A whole group attacks a target AC; then click the damage to roll it for each hit"),
+    row2(["Right-click a row"], "Its menu, the same as its \u22EE: turn, token, Owlbear, creature, remove"),
+    row2(["Right-click a condition"], "Change the rounds left"),
+    h("p.t-hint", "Shortcuts, in the fight bar\u2019s \u22EE, lists every fight shortcut.")
+  );
 }
 async function init() {
   document.body.append(
-    h("header.top", h("div.brand", { title: "Kimble's Encounter Manager 5/5.5e" }, h("img.brand-mark", {
-      src: "logo/logo.png",
-      alt: "",
-      draggable: false,
-      // Kimble's logo; it spins while hovered
-      onmouseenter: (e2) => {
-        e2.target.src = "logo/logo-animated.webp";
-      },
-      onmouseleave: (e2) => {
-        e2.target.src = "logo/logo.png";
-      }
-    }), h("span.brand-text", h("span.brand-top", "Kimble's \xB7 5/5.5e"), h("span.brand-main", "Encounter Manager"))), nav, h("div.top-right", saveStatus, searchButton, ghButton, libButton, settingsButton)),
+    h(
+      "header.top",
+      h("div.brand", { title: "Kimble's Encounter Manager 5/5.5e" }, h("img.brand-mark", {
+        src: "logo/logo.png",
+        alt: "",
+        draggable: false,
+        // Kimble's logo; it spins while hovered
+        onmouseenter: (e2) => {
+          e2.target.src = "logo/logo-animated.webp";
+        },
+        onmouseleave: (e2) => {
+          e2.target.src = "logo/logo.png";
+        }
+      }), h("span.brand-text", h("span.brand-top", "Kimble's \xB7 5/5.5e"), h("span.brand-main", "Encounter Manager"))),
+      nav,
+      h("div.top-right", saveStatus, searchButton, ghButton, libButton, helpButtonTop, settingsButton)
+    ),
+    noLibraryBanner,
     main,
-    h("div.app-version", { title: "This window's version. Owlbear may keep an older copy of its own part for up to 10 minutes after a publish." }, `v${version2}`)
+    h("button.app-version", { type: "button", title: "This window's version: click for About and licences. Owlbear may keep an older copy of its own part for up to 10 minutes after a publish.", onclick: () => settings("about") }, `v${version2}`)
   );
-  const ribbon = document.querySelector("header.top");
-  ribbon.addEventListener("wheel", (e2) => {
-    if (ribbon.scrollWidth <= ribbon.clientWidth || Math.abs(e2.deltaX) > Math.abs(e2.deltaY)) return;
-    ribbon.scrollLeft += e2.deltaY;
+  nav.addEventListener("wheel", (e2) => {
+    if (nav.scrollWidth <= nav.clientWidth || Math.abs(e2.deltaX) > Math.abs(e2.deltaY)) return;
+    nav.scrollLeft += e2.deltaY;
     e2.preventDefault();
   }, { passive: false });
   for (const t of TABS) {
-    t.el = h(`section.tab.tab-${t.id}`, { hidden: true });
-    t.button = h("button", { onclick: () => go8(t.id) }, t.label);
-    main.append(t.el);
+    if (!t.host) {
+      t.el = h(`section.tab.tab-${t.id}`, { hidden: true });
+      main.append(t.el);
+    }
+    t.button = h("button", { type: "button", title: t.title || null, onclick: () => go8(t.id) }, t.label, t.id === "runner" ? runDot : null);
   }
   for (const group of new Set(TABS.map((t) => t.group))) {
-    nav.append(h("div.tab-group", h("div.tab-group-name", group), h("div.tab-group-tabs", TABS.filter((t) => t.group === group).map((t) => t.button))));
+    const tabs = TABS.filter((t) => t.group === group).map((t) => t.button);
+    nav.append(h(`div.tab-group.group-${group.toLowerCase()}`, { role: "group", "aria-label": group }, h("div.tab-group-tabs", tabs, group === "Library" ? libFold : null)));
   }
   onSaveStatus((s) => {
+    const bad = /^Could not|No library/.test(s);
     saveStatus.textContent = s;
-    saveStatus.classList.toggle("error", /^Could not|No library/.test(s));
+    saveStatus.title = s;
+    saveStatus.classList.toggle("error", bad);
   });
   watchGithub();
   window.desktop.onBeforeClose(flushSaves);
   onChange((kind2) => {
     if (kind2 === "all") renderLibButton();
+    if (kind2 === "all" || kind2 === "encounters") syncNav();
   });
   await loadLibrary();
-  for (const t of TABS) t.mount(t.el, go8);
+  for (const t of TABS) t.mount?.(t.el, go8);
+  tabOf("library").el.addEventListener("click", () => setTimeout(syncNav, 0));
   setSpellOpener((id) => go8("spells", id));
   setItemOpener((id) => go8("items", id));
   mountDiceTray();
   searchButton.onclick = mountSearch(go8);
   renderLibButton();
   if (store.errors.length) modal("Some files could not be read", h("ul.warnings", store.errors.map((e2) => h("li", e2))));
-  let start2 = "maker";
+  let start2 = START_TAB;
   try {
-    start2 = localStorage.getItem("tab") || "maker";
+    start2 = localStorage.getItem("tab") || START_TAB;
   } catch {
   }
-  go8(TABS.some((t) => t.id === start2) ? start2 : "maker");
+  go8(start2);
   if (!store.libraryPath) welcome();
 }
 if (location.search.includes("test")) {
   Promise.all([Promise.resolve().then(() => (init_ocr(), ocr_exports)), Promise.resolve().then(() => (init_parse(), parse_exports)), Promise.resolve().then(() => (init_store(), store_exports)), Promise.resolve().then(() => (init_conditions(), conditions_exports)), Promise.resolve().then(() => (init_spells(), spells_exports)), Promise.resolve().then(() => (init_snapshot(), snapshot_exports)), Promise.resolve().then(() => (init_chat(), chat_exports)), Promise.resolve().then(() => (init_runner(), runner_exports)), Promise.resolve().then(() => (init_owlbear_settings(), owlbear_settings_exports))]).then(([ocr, parse, st, cond, sp, snap, chat2, runner, obs]) => {
-    window.__eb = { ocrImage: ocr.ocrImage, parseStatBlock: parse.parseStatBlock, store: st.store, save: st.save, remove: st.remove, condify: cond.condify, spellify: sp.spellify, go: go8, importLibrary, flushSaves: st.flushSaves, elementPng: snap.elementPng, initChat: chat2.initChat, runner, owlbearSettings: obs };
+    window.__eb = {
+      ocrImage: ocr.ocrImage,
+      parseStatBlock: parse.parseStatBlock,
+      store: st.store,
+      save: st.save,
+      remove: st.remove,
+      condify: cond.condify,
+      spellify: sp.spellify,
+      go: go8,
+      importLibrary,
+      flushSaves: st.flushSaves,
+      elementPng: snap.elementPng,
+      initChat: chat2.initChat,
+      runner,
+      owlbearSettings: obs,
+      // Settings as the web version shows it (the Owlbear section), for checking it in the desktop app
+      settings,
+      webSettings: (on = true) => {
+        testWeb = on;
+      }
+    };
   });
 }
 init();
@@ -73646,7 +75424,7 @@ init_combat();
 init_groups();
 var STATE_VERSION = 1;
 var MAX_BYTES = 12e3;
-function publicState(enc2, { showPartyHp = false, mark: mark2 = (n) => ({ n }), party = [], speed: speed2 = () => null, companions = () => [], bloodied = 50 } = {}) {
+function publicState(enc2, { showPartyHp = false, mark: mark2 = (n) => ({ n }), party = [], speed: speed2 = () => null, companions = () => [], bloodied = 50, maxBytes } = {}) {
   const s = enc2?.combat;
   if (!s) return null;
   const all = ordered(s);
@@ -73662,7 +75440,7 @@ function publicState(enc2, { showPartyHp = false, mark: mark2 = (n) => ({ n }), 
   if (extra.length) state2.tmExtra = Object.fromEntries(extra.map((x) => [x.token, x.marks.map(mark2)]));
   const lifted = party.flatMap((ch) => [partyCombatant(ch), ...companions(ch)]).filter((c2) => !inFight.has(c2.key) && c2.height).flatMap((c2) => tokensOf(c2).map((t) => [t, c2.height]));
   if (lifted.length) state2.htExtra = Object.fromEntries(lifted);
-  return fit(state2);
+  return fit(state2, maxBytes);
 }
 function publicTurn(s, order) {
   const at2 = order.findIndex((c2) => c2.key === s.turnKey);
@@ -73675,10 +75453,10 @@ function publicTurn(s, order) {
   }
   return { round: s.round, turn: null };
 }
-function partyState(characters, { showPartyHp = false, mark: mark2 = (n) => ({ n }), companions = () => [], bloodied = 50 } = {}) {
+function partyState(characters, { showPartyHp = false, mark: mark2 = (n) => ({ n }), companions = () => [], bloodied = 50, maxBytes } = {}) {
   if (!characters?.length) return null;
   const rows = [...characters].sort((a2, b2) => a2.name.localeCompare(b2.name)).flatMap((ch) => [partyCombatant(ch), ...companions(ch)]).map((c2) => rowOf(c2, showPartyHp, mark2, void 0, bloodied));
-  return fit({ v: STATE_VERSION, phase: "party", name: "Party", showPartyHp: !!showPartyHp, order: rows });
+  return fit({ v: STATE_VERSION, phase: "party", name: "Party", showPartyHp: !!showPartyHp, order: rows }, maxBytes);
 }
 function rowOf(c2, showPartyHp, mark2, speed2 = () => null, bloodied = 50) {
   const row2 = { key: c2.key, name: isGroup(c2) ? `${c2.name} \xD7${standing(c2).length}` : c2.form ? `${c2.name} (${c2.form.name})` : c2.name, kind: c2.ally ? "ally" : c2.kind };
@@ -73706,11 +75484,13 @@ function rowOf(c2, showPartyHp, mark2, speed2 = () => null, bloodied = 50) {
   return row2;
 }
 var ROOM_LIMIT = 16 * 1024;
+var trackerBudget = ({ others = 0, limit = ROOM_LIMIT } = {}) => Math.max(2048, Math.min(MAX_BYTES, limit - others - 1024));
 var stateBytes = (state2) => new TextEncoder().encode(JSON.stringify(state2)).length;
-function fit(state2) {
-  if (stateBytes(state2) > MAX_BYTES) for (const r of state2.order) r.name = r.name.slice(0, 24);
+function fit(state2, maxBytes) {
+  const most = Math.min(MAX_BYTES, Number(maxBytes) || MAX_BYTES);
+  if (stateBytes(state2) > most) for (const r of state2.order) r.name = r.name.slice(0, 24);
   const keep2 = (r) => r.key === state2.turn || r.during && r.with === state2.turn;
-  while (stateBytes(state2) > MAX_BYTES) {
+  while (stateBytes(state2) > most) {
     const i = state2.order.findLastIndex((r) => !keep2(r));
     if (i < 0) break;
     state2.order.splice(i, 1);
@@ -73744,6 +75524,7 @@ function setMeter({ total, ours, others, limit }) {
   meter.title = `Owlbear room data: ${kb(total)} of about ${kb(limit)} (${pct}%). This tracker: ${kb(ours)}; other extensions: ${kb(others)}.
 It counts the turn order, conditions and spells on creatures, linked tokens and the room\u2019s settings. Zone spells, animations, badges and tokens are kept with the scene, so they don\u2019t count.` + (pct >= 90 ? "\nNearly full: the tracker leaves out rows from the end of the order to stay inside it." : "");
 }
+var budget;
 var refused = "";
 function setBadge() {
   badge.textContent = refused ? "\u26A0 Owlbear" : bridge ? "\u25CF Owlbear" : "\u25CB Owlbear";
@@ -73797,7 +75578,7 @@ var speed = (c2) => {
 };
 function publish(force = false) {
   if (!bridge) return;
-  const e2 = liveEncounter(), opts2 = { showPartyHp: !!settings2.showPartyHp, mark, party: activeParty(), speed, companions: companionCombatants, bloodied: bloodiedAt() };
+  const e2 = liveEncounter(), opts2 = { showPartyHp: !!settings2.showPartyHp, mark, party: activeParty(), speed, companions: companionCombatants, bloodied: bloodiedAt(), maxBytes: budget };
   const state2 = e2?.combat ? publicState(e2, opts2) : partyState(opts2.party, opts2);
   const text = JSON.stringify(state2);
   if (!force && text === lastSent) return;
@@ -73841,8 +75622,19 @@ window.addEventListener("message", (e2) => {
     vitals = null;
     playEffects();
   } else if (m.type === "pong") lastPong = Date.now();
-  else if (m.type === "roomUsage") setMeter(m);
-  else if (m.type === "selection") tokenSelected(m.ids || []);
+  else if (m.type === "ping") {
+    if (e2.source === bridge) {
+      lastPong = Date.now();
+      post(bridge, { type: "pong" });
+    }
+  } else if (m.type === "roomUsage") {
+    setMeter(m);
+    const b2 = trackerBudget(m);
+    if (b2 !== budget) {
+      budget = b2;
+      publish();
+    }
+  } else if (m.type === "selection") tokenSelected(m.ids || []);
   else if (m.type === "playerAsk") {
     const back = e2.source;
     playerAsk(m, (answer) => post(back, { type: "playerAnswer", id: m.id, ...answer }));
@@ -73902,8 +75694,8 @@ setTokenLinker({
   rename: (items) => {
     if (items.length) post(bridge, { type: "rename", items });
   },
-  setVisible: (ids, visible) => {
-    if (ids.length) post(bridge, { type: "setVisible", ids, visible });
+  setVisible: (ids, visible2) => {
+    if (ids.length) post(bridge, { type: "setVisible", ids, visible: visible2 });
   },
   addTokens(list, onDone) {
     const id = `load-${Date.now().toString(36)}-${++pickCount}`;
@@ -73911,6 +75703,12 @@ setTokenLinker({
     post(bridge, { type: "addTokens", id, list });
   }
 });
+function dropPending() {
+  for (const p of picks.values()) p.onDone("lost");
+  picks.clear();
+  for (const done of loads.values()) done({ error: "The link to Owlbear dropped before the tokens were loaded. Check the scene, then try again." });
+  loads.clear();
+}
 setInterval(() => {
   if (bridge && Date.now() - lastPong < 8e3) {
     post(bridge, { type: "ping" });
@@ -73919,6 +75717,7 @@ setInterval(() => {
   if (bridge) {
     bridge = null;
     setBadge();
+    dropPending();
   }
   hello();
 }, 3e3);

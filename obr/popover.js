@@ -3575,6 +3575,26 @@ function softwareDrawing() {
   }
   return software;
 }
+var TURN_DIE_KEY = "kem-turn-d20";
+var turnDieChoice = () => {
+  try {
+    const v = localStorage.getItem(TURN_DIE_KEY);
+    return v === "spin" || v === "still" ? v : null;
+  } catch {
+    return null;
+  }
+};
+function setTurnDie(v) {
+  try {
+    localStorage.setItem(TURN_DIE_KEY, v);
+  } catch {
+  }
+}
+var turnDieMoves = (roomStill, roomAnimationsOn) => {
+  if (roomStill) return false;
+  const c = turnDieChoice();
+  return c ? c === "spin" : roomAnimationsOn && effectsOn("spells");
+};
 var savedChoice = (kind) => {
   try {
     return localStorage.getItem(KEYS[kind]);
@@ -3607,6 +3627,7 @@ var switchOn = (settings2, key) => {
   const s = OWLBEAR_SWITCHES.find((x) => x[0] === key);
   return settings2[key] ?? s?.[2] ?? false;
 };
+var turnDieStyle = (settings2) => settings2?.turnDieStyle === "still" ? "still" : "choose";
 
 // src/condition-icon.js
 var slug = (name) => String(name).split("/")[0].toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
@@ -3689,6 +3710,7 @@ async function ownedOf(ids) {
   const myId = await lib_default.player.getId();
   return new Set((await lib_default.scene.items.getItems(ids)).filter((i) => i.createdUserId === myId).map((i) => i.id));
 }
+var menuJob = Promise.resolve();
 function openInitiative(count) {
   lib_default.modal.open({ id: INIT_MODAL, url: new URL("init.html", location.href).href, width: 320, height: Math.min(420, 150 + 52 * count), hideBackdrop: true }).catch(() => {
   });
@@ -3868,9 +3890,28 @@ function animationSwitches() {
     {},
     one("spells", "Spell animations", "Spells and zones on the map, on your screen only. Turn off if Owlbear stutters or freezes. Conditions still show.", roomOff),
     one("hits", "Hit and heal effects", "The shake when a token is hit and the glow when it is healed, on your screen only.", false),
+    turnDieSelect(),
     roomOff ? h("div.status", {}, "The GM has turned spell animations off for everyone.") : null,
     auto ? h("div.status", {}, "Started off: this browser draws without graphics acceleration, and the animations could freeze Owlbear.") : null
   );
+}
+function turnDieSelect() {
+  const forced = turnDieStyle(settings) === "still";
+  const now = forced ? "still" : turnDieChoice() || (turnDieMoves(false, switchOn(settings, "spellAnimations")) ? "spin" : "still");
+  const sel = h(
+    "select",
+    {
+      disabled: forced,
+      title: forced ? "The GM shows the turn d20 still for everyone." : "Still: the d20 behind whoever\u2019s turn it is stays put, glowing, instead of turning. Easier on slower screens.",
+      onchange: (e) => {
+        setTurnDie(e.target.value);
+        render();
+      }
+    },
+    h("option", { value: "spin", selected: now === "spin" }, "Spinning"),
+    h("option", { value: "still", selected: now === "still" }, "Still (glowing)")
+  );
+  return h("label.pref-select", {}, "Turn d20", sel, forced ? h("span.status", {}, " Still for everyone (the GM\u2019s choice)") : null);
 }
 function render() {
   root.replaceChildren(...tracker(), role === "GM" ? gmControls() : "", animationSwitches());

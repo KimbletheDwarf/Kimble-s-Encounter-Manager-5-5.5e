@@ -4078,6 +4078,8 @@ var EXT = "com.encounter-builder";
 var TRACKER_KEY = `${EXT}/tracker`;
 var SETTINGS_KEY = `${EXT}/settings`;
 var EFFECTS = `${EXT}/effects`;
+var OVER_MOUNTS = 1e14;
+var isEffectZ = (z) => z >= OVER_MOUNTS / 10;
 var HEIGHT_KEY = `${EXT}/height`;
 var ZONE_KEY = `${EXT}/zone`;
 var LOCAL_FX = `${EXT}/spell-fx-pref`;
@@ -4097,6 +4099,67 @@ var WHISPER_REPLY = `${EXT}/whisper-reply`;
 var CHAT_UPDATED = `${EXT}/chat-updated`;
 var MESSAGE_MODAL = `${EXT}/message`;
 var chatKey = (thread) => `kem-chat:${thread}`;
+
+// src/owlbear-settings.js
+var OWLBEAR_SWITCHES = [
+  ["showPartyHp", "Show party HP to players", false, ""],
+  ["showTurnDie", "Show the turn d20 on the active token", true, ""],
+  ["trackMovement", "Track movement on the active token", true, 'A green trail with a dot every 5 ft and "15 / 30 ft" on the linked token whose turn it is. Right-click the token > Reset movement to start its turn again.'],
+  ["stopAtSpeed", "Stop movement at its speed", false, "A token can\u2019t be moved past its speed this turn."],
+  ["spellAnimations", "Show spell and zone animations", true, "The looping animations of spells on creatures and of zone spells, for everyone. Each player can also turn them off for their own screen, in the tracker panel."],
+  ["layering", "Send behind / Bring in front of on the map", true, "Right-click a map, prop, mount or token (GM only) > Send behind\u2026 or Bring in front of\u2026, then click the item it goes behind; empty map sends it right to the back or front. An item on another layer than the one clicked moves to that layer (Owlbear draws maps under props, mounts and tokens whatever their order)."],
+  ["playerInitiative", "Players enter their own initiative", true, "While you roll initiative, a player with a linked token gets a box on their screen for it. What they type fills in here; you can still change it."]
+];
+var switchOn = (settings6, key) => {
+  const s = OWLBEAR_SWITCHES.find((x) => x[0] === key);
+  return settings6[key] ?? s?.[2] ?? false;
+};
+var turnDieStyle = (settings6) => settings6?.turnDieStyle === "still" ? "still" : "choose";
+var PLAYER_CONDITION_CHOICES = [["allow", "Allow"], ["ask", "Ask me first"], ["off", "Off"]];
+var playerConditions = (settings6) => PLAYER_CONDITION_CHOICES.some(([k]) => k === settings6?.playerConditions) ? settings6.playerConditions : "allow";
+
+// src/obr/fx-pref.js
+var KEYS = { spells: "kem-spell-animations", hits: "kem-hit-heal-effects" };
+var software = null;
+function softwareDrawing() {
+  if (software !== null) return software;
+  software = false;
+  try {
+    const gl = document.createElement("canvas").getContext("webgl");
+    if (!gl) return software = true;
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    software = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+  } catch {
+  }
+  return software;
+}
+var TURN_DIE_KEY = "kem-turn-d20";
+var turnDieChoice = () => {
+  try {
+    const v = localStorage.getItem(TURN_DIE_KEY);
+    return v === "spin" || v === "still" ? v : null;
+  } catch {
+    return null;
+  }
+};
+var turnDieMoves = (roomStill, roomAnimationsOn) => {
+  if (roomStill) return false;
+  const c = turnDieChoice();
+  return c ? c === "spin" : roomAnimationsOn && effectsOn("spells");
+};
+var savedChoice = (kind) => {
+  try {
+    return localStorage.getItem(KEYS[kind]);
+  } catch {
+    return null;
+  }
+};
+var effectsOn = (kind) => {
+  const c = savedChoice(kind);
+  return c ? c === "on" : !softwareDrawing();
+};
 
 // src/obr/turn-die.js
 var KEY = `${EXT}/turn-die`;
@@ -4148,7 +4211,7 @@ async function draw() {
   for (const t of tokens) {
     const b = await lib_default.scene.items.getItemBounds([t.id]);
     const base = Math.max(b.width, b.height) * SIZE / dpi;
-    const item = (name, kind, z) => buildImage(picture(name), { dpi: 512, offset: { x: 256, y: 256 } }).position(b.center).scale({ x: base, y: base }).attachedTo(t.id).layer("PROP").zIndex(z).locked(true).disableHit(true).disableAttachmentBehavior(["COPY", "ROTATION", "SCALE"]).name("Turn indicator").metadata({ [KEY]: { kind } }).build();
+    const item = (name, kind, z) => buildImage(picture(name), { dpi: 512, offset: { x: 256, y: 256 } }).position(b.center).scale({ x: base, y: base }).attachedTo(t.id).layer("MOUNT").zIndex(OVER_MOUNTS + z).disableAutoZIndex(true).locked(true).disableHit(true).disableAttachmentBehavior(["COPY", "ROTATION", "SCALE"]).name("Turn indicator").metadata({ [KEY]: { kind } }).build();
     const tint = red ? "-red" : "";
     const glow = item(`turn-glow${tint}.png`, "glow", 0), die2 = item(`turn-d20${tint}.png`, "die", 1);
     add2.push(glow, die2);
@@ -4158,8 +4221,19 @@ async function draw() {
   await lib_default.scene.local.addItems(add2);
 }
 var animating = false;
+var moved = false;
 setInterval(async () => {
   if (animating || !drawn.glows.length || document.hidden) return;
+  if (!turnDieMoves(turnDieStyle(settings) === "still", switchOn(settings, "spellAnimations"))) {
+    if (moved) {
+      moved = false;
+      animating = true;
+      await rest();
+      animating = false;
+    }
+    return;
+  }
+  moved = true;
   animating = true;
   const now = performance.now() / 1e3;
   const s = PULSE.mid + PULSE.depth * Math.sin(2 * Math.PI * now / PULSE.seconds);
@@ -4179,6 +4253,18 @@ setInterval(async () => {
   }
   animating = false;
 }, FRAME_MS);
+async function rest() {
+  const base = new Map(drawn.glows.map((g) => [g.id, g.base]));
+  try {
+    await lib_default.scene.local.updateItems([...base.keys(), ...drawn.dice], (items) => {
+      for (const it of items) {
+        it.rotation = 0;
+        if (base.has(it.id)) it.scale = { x: base.get(it.id), y: base.get(it.id) };
+      }
+    }, true);
+  } catch {
+  }
+}
 async function startTurnDie() {
   role = await lib_default.player.getRole();
   lib_default.player.onChange((p) => {
@@ -4398,8 +4484,8 @@ async function clearAll(key = "", keep = /* @__PURE__ */ new Map()) {
   const stays = (i) => keep.has(i.id) && i.metadata?.[MOVE_KEY]?.turn === key;
   const trails = (await lib_default.scene.items.getItems((i) => !!i.metadata?.[TRAIL_KEY])).map((i) => i.id);
   if (trails.length) await lib_default.scene.items.deleteItems(trails);
-  const moved = (await lib_default.scene.items.getItems((i) => !!i.metadata?.[MOVE_KEY] && !stays(i))).map((i) => i.id);
-  if (moved.length) await lib_default.scene.items.updateItems(moved, (items) => {
+  const moved2 = (await lib_default.scene.items.getItems((i) => !!i.metadata?.[MOVE_KEY] && !stays(i))).map((i) => i.id);
+  if (moved2.length) await lib_default.scene.items.updateItems(moved2, (items) => {
     for (const t of items) delete t.metadata[MOVE_KEY];
   });
 }
@@ -4410,14 +4496,14 @@ async function drawTrail(id, m, { visible = true } = {}) {
   const [dpi, scale] = await Promise.all([lib_default.scene.grid.getDpi(), lib_default.scene.grid.getScale()]);
   const speed = m.sp ?? null, unit = scale.parsed.unit || "ft";
   const { dots, used, over } = trailDots(m.points, m.segments, { step: scale.parsed.multiplier || 5, speed });
-  const finish4 = (b, name) => b.layer("DRAWING").locked(true).disableHit(true).visible(visible).name(name).metadata({ [key]: { token: id } }).build();
+  const finish4 = (b, name) => b.layer("MOUNT").disableAutoZIndex(true).locked(true).disableHit(true).visible(visible).name(name).metadata({ [key]: { token: id } }).build();
   const add2 = [];
   if (m.points.length > 1) {
-    add2.push(finish4(buildCurve().points(m.points).tension(0).closed(false).strokeColor(over ? RED : GREEN).strokeOpacity(0.85).strokeWidth(dpi * 0.05).fillOpacity(0).position({ x: 0, y: 0 }).zIndex(0), "Movement trail"));
+    add2.push(finish4(buildCurve().points(m.points).tension(0).closed(false).strokeColor(over ? RED : GREEN).strokeOpacity(0.85).strokeWidth(dpi * 0.05).fillOpacity(0).position({ x: 0, y: 0 }).zIndex(OVER_MOUNTS), "Movement trail"));
   }
   for (const d of dots) {
     const size = d.start ? dpi * 0.22 : dpi * 0.13;
-    add2.push(finish4(buildShape().shapeType("CIRCLE").width(size).height(size).position({ x: d.x, y: d.y }).fillColor(d.over ? RED : GREEN).fillOpacity(0.95).strokeColor(d.start ? "#ffffff" : "#103018").strokeWidth(d.start ? dpi * 0.03 : dpi * 0.015).strokeOpacity(0.9).zIndex(1), d.start ? "Movement start" : "Movement: 5 ft"));
+    add2.push(finish4(buildShape().shapeType("CIRCLE").width(size).height(size).position({ x: d.x, y: d.y }).fillColor(d.over ? RED : GREEN).fillOpacity(0.95).strokeColor(d.start ? "#ffffff" : "#103018").strokeWidth(d.start ? dpi * 0.03 : dpi * 0.015).strokeOpacity(0.9).zIndex(OVER_MOUNTS + 1), d.start ? "Movement start" : "Movement: 5 ft"));
   }
   const [token] = await lib_default.scene.items.getItems([id]);
   if (token) {
@@ -4587,35 +4673,6 @@ async function startBloodied() {
   });
   sync2();
 }
-
-// src/obr/fx-pref.js
-var KEYS = { spells: "kem-spell-animations", hits: "kem-hit-heal-effects" };
-var software = null;
-function softwareDrawing() {
-  if (software !== null) return software;
-  software = false;
-  try {
-    const gl = document.createElement("canvas").getContext("webgl");
-    if (!gl) return software = true;
-    const info = gl.getExtension("WEBGL_debug_renderer_info");
-    const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
-    gl.getExtension("WEBGL_lose_context")?.loseContext();
-    software = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
-  } catch {
-  }
-  return software;
-}
-var savedChoice = (kind) => {
-  try {
-    return localStorage.getItem(KEYS[kind]);
-  } catch {
-    return null;
-  }
-};
-var effectsOn = (kind) => {
-  const c = savedChoice(kind);
-  return c ? c === "on" : !softwareDrawing();
-};
 
 // src/obr/fx-shaders.js
 var HIT_SECONDS = 0.825;
@@ -4836,6 +4893,7 @@ var KEY3 = `${EXT}/fx`;
 var FRAME_MS2 = 40;
 var role4 = "PLAYER";
 var running = /* @__PURE__ */ new Map();
+var stuck = /* @__PURE__ */ new Map();
 function effectOn(bounds, { sksl, reach, layer, uniforms: uniforms2 }) {
   const w = Math.max(bounds.width, bounds.height) * reach;
   return buildEffect().effectType("STANDALONE").width(w).height(w).position({ x: bounds.center.x - w / 2, y: bounds.center.y - w / 2 }).sksl(sksl).uniforms([{ name: "reach", value: reach }, ...uniforms2, { name: "seed", value: Math.random() * 6.283 }, { name: "progress", value: 0 }]).layer(layer).locked(true).disableHit(true).name("Token effect").metadata({ [KEY3]: true }).build();
@@ -4861,7 +4919,7 @@ async function play({ hits = [], heals = [], shake = 1, style = "light" }) {
 }
 var drawing = false;
 setInterval(async () => {
-  if (drawing || !running.size) return;
+  if (drawing || !running.size && !stuck.size) return;
   drawing = true;
   const now = performance.now(), done = [], progress = /* @__PURE__ */ new Map();
   for (const [id, e] of running) {
@@ -4871,8 +4929,18 @@ setInterval(async () => {
       running.delete(id);
     } else progress.set(id, p);
   }
+  const gone = [...done, ...stuck.keys()];
   try {
-    if (done.length) await lib_default.scene.local.deleteItems(done);
+    if (gone.length) await lib_default.scene.local.deleteItems(gone);
+    stuck.clear();
+  } catch {
+    for (const id of gone) {
+      const n = (stuck.get(id) ?? 10) - 1;
+      if (n > 0) stuck.set(id, n);
+      else stuck.delete(id);
+    }
+  }
+  try {
     if (progress.size) {
       await lib_default.scene.local.updateItems([...progress.keys()], (items) => {
         for (const it of items) it.uniforms.find((u) => u.name === "progress").value = progress.get(it.id);
@@ -4893,25 +4961,18 @@ async function startTokenFx() {
   lib_default.broadcast.onMessage(EFFECTS, ({ data }) => {
     play(data || {}).catch((err) => console.error("Encounter Builder: could not play a token effect", err));
   });
-  lib_default.scene.onReadyChange(() => running.clear());
+  lib_default.scene.onReadyChange(() => {
+    running.clear();
+    stuck.clear();
+  });
+  try {
+    if (await lib_default.scene.isReady()) {
+      const left = await lib_default.scene.local.getItems((i) => !!i.metadata?.[KEY3]);
+      if (left.length) await lib_default.scene.local.deleteItems(left.map((i) => i.id));
+    }
+  } catch {
+  }
 }
-
-// src/owlbear-settings.js
-var OWLBEAR_SWITCHES = [
-  ["showPartyHp", "Show party HP to players", false, ""],
-  ["showTurnDie", "Show the turn d20 on the active token", true, ""],
-  ["trackMovement", "Track movement on the active token", true, 'A green trail with a dot every 5 ft and "15 / 30 ft" on the linked token whose turn it is. Right-click the token > Reset movement to start its turn again.'],
-  ["stopAtSpeed", "Stop movement at its speed", false, "A token can\u2019t be moved past its speed this turn."],
-  ["spellAnimations", "Show spell and zone animations", true, "The looping animations of spells on creatures and of zone spells, for everyone. Each player can also turn them off for their own screen, in the tracker panel."],
-  ["layering", "Send behind / Bring in front of on the map", true, "Right-click a map, prop, mount or token (GM only) > Send behind\u2026 or Bring in front of\u2026, then click the item it goes behind; empty map sends it right to the back or front. An item on another layer than the one clicked moves to that layer (Owlbear draws maps under props, mounts and tokens whatever their order)."],
-  ["playerInitiative", "Players enter their own initiative", true, "While you roll initiative, a player with a linked token gets a box on their screen for it. What they type fills in here; you can still change it."]
-];
-var switchOn = (settings6, key) => {
-  const s = OWLBEAR_SWITCHES.find((x) => x[0] === key);
-  return settings6[key] ?? s?.[2] ?? false;
-};
-var PLAYER_CONDITION_CHOICES = [["allow", "Allow"], ["ask", "Ask me first"], ["off", "Off"]];
-var playerConditions = (settings6) => PLAYER_CONDITION_CHOICES.some(([k]) => k === settings6?.playerConditions) ? settings6.playerConditions : "allow";
 
 // src/obr/spell-loops.js
 var SHADERS = [
@@ -4970,14 +5031,15 @@ function onToken(token, bounds, spell, i, sig, fade, dpi) {
   const loop = CREATURE_LOOPS[spell], it = loop.items[i];
   const unit = it.w > AURA_SQUARES ? dpi : Math.max(bounds.width, bounds.height);
   const w = it.w * unit, h = it.h * unit, x = bounds.center.x + it.dx * unit - w / 2, y = bounds.center.y + it.dy * unit - h / 2;
-  return finish(buildEffect().effectType("STANDALONE").width(w).height(h).position({ x, y }).sksl(SHADERS[it.s]).uniforms(uniforms(loop, it, fade)).layer(it.ground ? "MOUNT" : "ATTACHMENT").disableAttachmentBehavior(["COPY", "ROTATION", "SCALE"]), token, sig).build();
+  return finish(buildEffect().effectType("STANDALONE").width(w).height(h).position({ x, y }).sksl(SHADERS[it.s]).uniforms(uniforms(loop, it, fade)).layer(it.ground ? "MOUNT" : "ATTACHMENT").disableAttachmentBehavior(["COPY", "ROTATION", "SCALE"]), token, sig).zIndex(it.ground ? OVER_MOUNTS : 0).build();
 }
 function onZone(prop, spell, sig, fade, bounds) {
   const loop = ZONE_LOOPS[spell], shape = prop.type === "SHAPE";
   const w = shape ? prop.width * Math.abs(prop.scale.x) : bounds.width, h = shape ? prop.height * Math.abs(prop.scale.y) : bounds.height;
-  return finish(buildEffect().effectType("STANDALONE").width(w).height(h).position(shape ? prop.position : bounds.min).rotation(shape ? prop.rotation : 0).sksl(SHADERS[loop.s]).uniforms(uniforms(loop, loop, fade)).layer(loop.ground ? "MOUNT" : "ATTACHMENT").disableAttachmentBehavior(["COPY"]), prop, sig).build();
+  return finish(buildEffect().effectType("STANDALONE").width(w).height(h).position(shape ? prop.position : bounds.min).rotation(shape ? prop.rotation : 0).sksl(SHADERS[loop.s]).uniforms(uniforms(loop, loop, fade)).layer(loop.ground ? "MOUNT" : "ATTACHMENT").disableAttachmentBehavior(["COPY"]), prop, sig).zIndex(loop.ground ? OVER_MOUNTS : 0).build();
 }
 var placeOf = (it) => [it.position.x, it.position.y, it.rotation, it.scale?.x, it.scale?.y, it.width, it.height].map((n) => typeof n === "number" ? Math.round(n * 100) / 100 : "").join(",");
+var sceneItems = null;
 async function draw3() {
   if (!await lib_default.scene.isReady()) {
     settled = false;
@@ -4987,7 +5049,7 @@ async function draw3() {
   const marked = on2 ? markedTokens(state4, NAMES) : /* @__PURE__ */ new Map();
   const seen = (t) => role5 === "GM" || t.visible;
   const tokens = marked.size ? (await lib_default.scene.items.getItems([...marked.keys()])).filter(seen) : [];
-  const zones = on2 ? (await lib_default.scene.items.getItems((i) => ZONE_LOOPS[i.metadata?.[ZONE_KEY]?.spell])).filter(seen) : [];
+  const zones = on2 ? (sceneItems || await lib_default.scene.items.getItems()).filter((i) => ZONE_LOOPS[i.metadata?.[ZONE_KEY]?.spell] && seen(i)) : [];
   const dpi = tokens.length ? await lib_default.scene.grid.getDpi() : 0;
   const want = /* @__PURE__ */ new Map();
   for (const t of tokens) {
@@ -5066,6 +5128,7 @@ async function startSpellFx() {
     sync3();
   });
   lib_default.scene.onReadyChange((ready2) => {
+    sceneItems = null;
     if (!ready2) {
       settled = false;
       fading.clear();
@@ -5073,7 +5136,8 @@ async function startSpellFx() {
     sync3();
   });
   let timer = null;
-  lib_default.scene.items.onChange(() => {
+  lib_default.scene.items.onChange((items) => {
+    sceneItems = items;
     clearTimeout(timer);
     timer = setTimeout(sync3, 200);
   });
@@ -5089,7 +5153,7 @@ var MOVE = "rodeo.owlbear.tool/move";
 var placing = null;
 async function zoneProp(spell, position) {
   const dpi = await lib_default.scene.grid.getDpi(), { w, h, kind } = ZONE_LOOPS[spell], width = w * dpi, height = h * dpi;
-  return buildShape().shapeType("RECTANGLE").width(width).height(height).position({ x: position.x - width / 2, y: position.y - height / 2 }).fillColor("#ffffff").fillOpacity(0.02).strokeOpacity(0).strokeWidth(0).name(spell).layer(kind === "object" ? "CHARACTER" : "PROP").metadata({ [ZONE_KEY]: { spell } }).build();
+  return buildShape().shapeType("RECTANGLE").width(width).height(height).position({ x: position.x - width / 2, y: position.y - height / 2 }).fillColor("#ffffff").fillOpacity(0.02).strokeOpacity(0).strokeWidth(0).name(spell).layer(kind === "object" ? "CHARACTER" : "MOUNT").metadata({ [ZONE_KEY]: { spell } }).build();
 }
 async function startPlacing(spell) {
   if (!ZONE_LOOPS[spell]) return;
@@ -5279,12 +5343,17 @@ function catches(cast, origin, targets, aimAt, k, tokens) {
   }
   return [...out.values()];
 }
+function castForPlayers(msg) {
+  const hidden = new Set((msg.tokens || []).filter((t) => t.visible === false).map((t) => t.id));
+  if (!hidden.size) return msg;
+  return { ...msg, tokens: msg.tokens.filter((t) => !hidden.has(t.id)), hits: (msg.hits || []).filter((x) => !hidden.has(x.id)) };
+}
 
 // src/obr/cast-fx.js
 var KEY5 = `${EXT}/cast-fx`;
 var FRAME_MS4 = 40;
 var LAYER = { ground: "MOUNT", normal: "ATTACHMENT", over: "ATTACHMENT" };
-var Z = { ground: 0, normal: 10, over: 20 };
+var Z = { ground: OVER_MOUNTS, normal: 10, over: 20 };
 var role6 = "PLAYER";
 var settings4 = {};
 var library = null;
@@ -5299,6 +5368,7 @@ function castLibrary() {
   return library;
 }
 var running2 = [];
+var stuck2 = /* @__PURE__ */ new Map();
 var vector = (v) => Array.isArray(v) ? v.length === 2 ? { x: v[0], y: v[1] } : { x: v[0], y: v[1], z: v[2] } : v;
 function centreAt(it, t) {
   if (!it.move) return { x: it.cx, y: it.cy };
@@ -5325,7 +5395,7 @@ async function play2({ key, clicks, tokens = [], hits = [] }) {
 }
 var drawing2 = false;
 setInterval(async () => {
-  if (drawing2 || !running2.length) return;
+  if (drawing2 || !running2.length && !stuck2.size) return;
   drawing2 = true;
   const now = performance.now(), add2 = [], remove = [], update2 = /* @__PURE__ */ new Map();
   for (const cast of running2) {
@@ -5347,8 +5417,18 @@ setInterval(async () => {
     }
   }
   for (let i = running2.length - 1; i >= 0; i--) if (running2[i].items.every((o) => o.done)) running2.splice(i, 1);
+  const gone = [...remove, ...stuck2.keys()];
   try {
-    if (remove.length) await lib_default.scene.local.deleteItems(remove);
+    if (gone.length) await lib_default.scene.local.deleteItems(gone);
+    stuck2.clear();
+  } catch {
+    for (const id of gone) {
+      const n = (stuck2.get(id) ?? 10) - 1;
+      if (n > 0) stuck2.set(id, n);
+      else stuck2.delete(id);
+    }
+  }
+  try {
     if (add2.length) await lib_default.scene.local.addItems(add2);
     if (update2.size) {
       await lib_default.scene.local.updateItems([...update2.keys()], (items) => {
@@ -5365,6 +5445,7 @@ setInterval(async () => {
 }, FRAME_MS4);
 async function clearAll2() {
   running2.length = 0;
+  stuck2.clear();
   try {
     const left = await lib_default.scene.local.getItems((i) => i.metadata?.[KEY5]);
     if (left.length) await lib_default.scene.local.deleteItems(left.map((i) => i.id));
@@ -5486,7 +5567,8 @@ async function fire() {
     const placed = placeCast(cast, clicks, dpi, all);
     const caught = new Set(placed.affected);
     const tokens = all.filter((t) => caught.has(t.id));
-    await lib_default.broadcast.sendMessage(CAST, { key, clicks, tokens, hits: placed.hits }, { destination: "ALL" });
+    const msg = { key, clicks, tokens, hits: placed.hits };
+    await Promise.all([lib_default.broadcast.sendMessage(CAST, msg, { destination: "LOCAL" }), lib_default.broadcast.sendMessage(CAST, castForPlayers(msg), { destination: "REMOTE" })]);
     hint = `${cast.name} cast. ${nextStep()}`;
   } catch (err) {
     console.error("Encounter Builder: could not cast", err);
@@ -5581,13 +5663,34 @@ function newZ(others, targetZ, behind) {
   return (next + targetZ) / 2;
 }
 function keepOrder(items) {
+  items = items.filter((i) => !(i.zIndex >= 1e13));
   const byId = new Map(items.map((i) => [i.id, i]));
-  const z = new Map(items.map((i) => [i.id, i.zIndex]));
   const out = /* @__PURE__ */ new Map();
+  const edges = /* @__PURE__ */ new Set();
+  for (const i of items) {
+    if (!i.pin?.edge) continue;
+    const k = `${i.layer}|${i.pin.edge}`;
+    if (edges.has(k)) out.set(i.id, { drop: true });
+    else edges.add(k);
+  }
+  for (const i of items) {
+    const seen = /* @__PURE__ */ new Set([i.id]);
+    for (let at = i; at?.pin && (at.pin.below || at.pin.above); ) {
+      const next = at.pin.below || at.pin.above;
+      if (next === i.id) {
+        out.set(i.id, { drop: true });
+        break;
+      }
+      if (seen.has(next)) break;
+      seen.add(next);
+      at = byId.get(next);
+    }
+  }
+  const z = new Map(items.map((i) => [i.id, i.zIndex]));
   const pinned = items.filter((i) => i.pin);
   const others = (i) => items.filter((o) => o.id !== i.id && o.layer === i.layer).map((o) => z.get(o.id)).filter(Number.isFinite);
   for (let pass = 0; pass < 6; pass++) {
-    let moved = false;
+    let moved2 = false;
     for (const i of pinned) {
       if (out.get(i.id)?.drop) continue;
       const { below, above, edge } = i.pin;
@@ -5608,10 +5711,10 @@ function keepOrder(items) {
       if (want != null && want !== now) {
         z.set(i.id, want);
         out.set(i.id, { z: want });
-        moved = true;
+        moved2 = true;
       }
     }
-    if (!moved) break;
+    if (!moved2) break;
   }
   return out;
 }
@@ -5698,24 +5801,24 @@ async function finish3() {
   await lib_default.tool.remove(TOOL3).catch(() => {
   });
 }
-async function itemAt(ev, skip) {
+async function itemAt(ev, skip, srcLayer) {
   if (ev.target && ev.target.id !== skip && LAYERS.includes(ev.target.layer)) return ev.target;
   const p = ev.pointerPosition;
   if (!p) return null;
-  const items = await lib_default.scene.items.getItems((i) => i.id !== skip && LAYERS.includes(i.layer) && i.visible !== false);
-  const hits = [];
-  for (const i of items) {
-    const b = await lib_default.scene.items.getItemBounds([i.id]).catch(() => null);
-    if (b && p.x >= b.min.x && p.x <= b.max.x && p.y >= b.min.y && p.y <= b.max.y) hits.push(i);
-  }
+  const items = await lib_default.scene.items.getItems((i) => i.id !== skip && LAYERS.includes(i.layer) && i.visible !== false && !isEffectZ(i.zIndex));
+  const bounds = await Promise.all(items.map((i) => lib_default.scene.items.getItemBounds([i.id]).catch(() => null)));
+  const hits = items.filter((i, n) => {
+    const b = bounds[n];
+    return b && p.x >= b.min.x && p.x <= b.max.x && p.y >= b.min.y && p.y <= b.max.y;
+  }).filter((i) => srcLayer === "MAP" || i.layer !== "MAP");
   hits.sort((a, b) => LAYERS.indexOf(b.layer) - LAYERS.indexOf(a.layer) || b.zIndex - a.zIndex);
   return hits[0] || null;
 }
 async function picked(ev) {
   if (!job) return;
   const { id, behind } = job;
-  const target = await itemAt(ev, id);
   const [src] = await lib_default.scene.items.getItems([id]);
+  const target = src ? await itemAt(ev, id, src.layer) : null;
   if (!src) {
     lib_default.notification.show("That item isn\u2019t on this map any more.", "WARNING");
     return finish3();
@@ -5726,7 +5829,7 @@ async function picked(ev) {
 }
 async function restack(src, target, behind) {
   const layer = target ? target.layer : src.layer;
-  const others = (await lib_default.scene.items.getItems((i) => i.layer === layer && i.id !== src.id)).map((i) => i.zIndex).filter(Number.isFinite);
+  const others = (await lib_default.scene.items.getItems((i) => i.layer === layer && i.id !== src.id && !isEffectZ(i.zIndex))).map((i) => i.zIndex).filter(Number.isFinite);
   const z = newZ(others, target?.zIndex, behind);
   const pin = target ? behind ? { below: target.id } : { above: target.id } : { edge: behind ? "back" : "front" };
   const clash = (await lib_default.scene.items.getItems((i) => i.id !== src.id && !!i.metadata?.[PIN])).filter((i) => target && i.id === target.id && (i.metadata[PIN].below === src.id || i.metadata[PIN].above === src.id) || !target && i.layer === layer && i.metadata[PIN].edge === pin.edge).map((i) => i.id);
@@ -5743,8 +5846,8 @@ async function restack(src, target, behind) {
   const name = nameOf(src);
   const keeps = " It stays that way when things are moved (right-click > Release stacking lets it go).";
   if (!target) return `${name} is at the very ${behind ? "back" : "front"} of the ${LAYER_NAMES[layer]} layer.${keeps}`;
-  const moved = src.layer !== layer ? ` To do that it moved from the ${LAYER_NAMES[src.layer] || src.layer} layer to the ${LAYER_NAMES[layer]} layer.` : "";
-  return `${name} is now ${behind ? "behind" : "in front of"} ${nameOf(target)}.${moved}${keeps}`;
+  const moved2 = src.layer !== layer ? ` To do that it moved from the ${LAYER_NAMES[src.layer] || src.layer} layer to the ${LAYER_NAMES[layer]} layer.` : "";
+  return `${name} is now ${behind ? "behind" : "in front of"} ${nameOf(target)}.${moved2}${keeps}`;
 }
 async function release(item) {
   if (!item) return;
@@ -5755,11 +5858,11 @@ async function release(item) {
 }
 function startStackKeeper(isWriter2) {
   let timer = null, busy5 = false, runs = [], pausedUntil = 0;
-  const run = async () => {
+  const run = async (fromChange) => {
     if (busy5 || !menuOn || !isWriter2() || Date.now() < pausedUntil || !await lib_default.scene.isReady()) return;
     busy5 = true;
     try {
-      const items = (await lib_default.scene.items.getItems((i) => LAYERS.includes(i.layer))).map((i) => ({ id: i.id, layer: i.layer, zIndex: i.zIndex, pin: i.metadata?.[PIN] || null }));
+      const items = (fromChange || await lib_default.scene.items.getItems()).filter((i) => LAYERS.includes(i.layer)).map((i) => ({ id: i.id, layer: i.layer, zIndex: i.zIndex, pin: i.metadata?.[PIN] || null }));
       if (!items.some((i) => i.pin)) return;
       const fix = keepOrder(items);
       if (!fix.size) return;
@@ -5783,11 +5886,11 @@ function startStackKeeper(isWriter2) {
       busy5 = false;
     }
   };
-  lib_default.scene.items.onChange(() => {
+  lib_default.scene.items.onChange((all) => {
     clearTimeout(timer);
-    timer = setTimeout(run, 150);
+    timer = setTimeout(() => run(all), 150);
   });
-  keeperNudge = run;
+  keeperNudge = () => run();
   lib_default.scene.onReadyChange((ready2) => {
     if (ready2) run();
   });
@@ -5970,7 +6073,7 @@ async function startPlayerAsks({ role: role10, linked: linked2, toWindow }) {
   const md = await lib_default.room.getMetadata();
   let state6 = md[TRACKER_KEY] || null, settings6 = md[SETTINGS_KEY] || {};
   const follow = () => {
-    setMenus(role10(), state6, settings6);
+    setMenusInTurn(role10(), state6, settings6);
     askInitiative(role10(), state6, settings6);
   };
   lib_default.room.onMetadataChange((m) => {
@@ -5986,6 +6089,9 @@ async function startPlayerAsks({ role: role10, linked: linked2, toWindow }) {
   return { answer };
 }
 var menuSig = "";
+var menuJob = Promise.resolve();
+var setMenusInTurn = (...a) => menuJob = menuJob.then(() => setMenus(...a)).catch(() => {
+});
 async function setMenus(role10, state6, settings6) {
   const gm2 = role10 === "GM", ids = gm2 ? [] : linkedTokens(state6).sort();
   const turnedOff = !gm2 && playerConditions(settings6) === "off";
@@ -6145,6 +6251,8 @@ window.addEventListener("message", async (e) => {
       gmSeen = Date.now();
       post(gm, { type: "pong" });
     }
+  } else if (m.type === "pong") {
+    if (e.source === gm) gmSeen = Date.now();
   } else if (m.type === "publish") {
     gm = e.source;
     gmSeen = Date.now();
@@ -6281,9 +6389,10 @@ async function addTokens(list) {
   return { added: items.length };
 }
 var lastTokens = "";
+var sceneItems2 = null;
 async function sendTokens(force = false) {
   if (role9 !== "GM" || !linked() || !await lib_default.scene.isReady()) return;
-  const tokens = (await lib_default.scene.items.getItems((i) => i.layer === "CHARACTER" || i.layer === "MOUNT")).map((i) => ({ id: i.id, name: i.name || "", label: i.text?.plainText || "", visible: i.visible, look: lookOf(i) }));
+  const tokens = (sceneItems2 || await lib_default.scene.items.getItems()).filter((i) => i.layer === "CHARACTER" || i.layer === "MOUNT").map((i) => ({ id: i.id, name: i.name || "", label: i.text?.plainText || "", visible: i.visible, look: lookOf(i) }));
   const sig = JSON.stringify(tokens);
   if (!force && sig === lastTokens) return;
   lastTokens = sig;
@@ -6382,7 +6491,11 @@ async function sendUsage(md) {
   } catch {
   }
 }
-lib_default.onReady(async () => {
+var failed = (what) => (err) => console.error(`Encounter Builder: could not start ${what}`, err);
+lib_default.onReady(() => {
+  onReady().catch(failed("the background page")).finally(() => resolveReady());
+});
+async function onReady() {
   role9 = await lib_default.player.getRole();
   lib_default.player.onChange((p) => {
     role9 = p.role;
@@ -6402,18 +6515,23 @@ lib_default.onReady(async () => {
   lib_default.broadcast.onMessage(LOCAL_ASK, () => status(true));
   removeLinkTool();
   setInterval(() => status(), 2e3);
-  await startWriter(linked);
+  setInterval(() => {
+    if (gm && role9 === "GM") post(gm, { type: "ping" });
+  }, 3e3);
+  await startWriter(linked).catch(failed("the writer tab check"));
   const redraw = async () => {
     if (role9 === "GM" && isWriter()) syncMarkers((await lib_default.room.getMetadata())[TRACKER_KEY] ?? null);
   };
   lib_default.scene.onReadyChange((ready2) => {
+    sceneItems2 = null;
     if (ready2) {
       redraw();
       sendTokens(true);
     }
   });
   let resizeTimer = null, tokensTimer = null;
-  lib_default.scene.items.onChange(() => {
+  lib_default.scene.items.onChange((items) => {
+    sceneItems2 = items;
     if (role9 === "GM") {
       clearTimeout(tokensTimer);
       tokensTimer = setTimeout(() => sendTokens(), 400);
@@ -6423,21 +6541,26 @@ lib_default.onReady(async () => {
     resizeTimer = setTimeout(() => syncMarkers(lastState), 250);
   });
   redraw();
-  startTurnDie();
-  const nudgeMovement = await startMovement(isWriter);
+  startTurnDie().catch(failed("the turn d20"));
+  const nudgeMovement = await startMovement(isWriter).catch(failed("movement tracking")) || (() => {
+  });
   onWriterChange(() => {
     redraw();
     nudgeMovement();
   });
-  startBloodied();
-  startTokenFx();
-  startSpellFx();
-  startZones();
-  startCastFx();
-  startSpellBar();
-  setLayering(switchOn((await lib_default.room.getMetadata())[SETTINGS_KEY] || {}, "layering"));
+  startBloodied().catch(failed("Bloodied tokens"));
+  startTokenFx().catch(failed("hit and heal effects"));
+  startSpellFx().catch(failed("spell animations"));
+  startZones().catch(failed("zone spells"));
+  startCastFx().catch(failed("Spell bar casts"));
+  startSpellBar().catch(failed("the Spell bar"));
+  setLayering(switchOn((await lib_default.room.getMetadata().catch(() => ({})))[SETTINGS_KEY] || {}, "layering"));
   lib_default.room.onMetadataChange((md) => setLayering(switchOn(md[SETTINGS_KEY] || {}, "layering")));
-  startStackKeeper(isWriter);
+  try {
+    startStackKeeper(isWriter);
+  } catch (err) {
+    failed("the stack keeper")(err);
+  }
   const toWindow = (msg) => {
     if (!linked()) return false;
     post(gm, msg);
@@ -6448,5 +6571,4 @@ lib_default.onReady(async () => {
     console.error("Encounter Builder: could not start the players' own changes", err);
     return null;
   });
-  resolveReady();
-});
+}
