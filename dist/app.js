@@ -66126,6 +66126,7 @@ var init_owlbear_settings = __esm({
       ["stopAtSpeed", "Stop movement at its speed", false, "A token can\u2019t be moved past its speed this turn."],
       ["spellAnimations", "Show spell and zone animations", true, "The looping animations of spells on creatures and of zone spells, for everyone. Each player can also turn them off for their own screen, in the tracker panel."],
       ["layering", "Send behind / Bring in front of on the map", true, "Right-click a map, prop, mount or token (GM only) > Send behind\u2026 or Bring in front of\u2026, then click the item it goes behind; empty map sends it right to the back or front. An item on another layer than the one clicked moves to that layer (Owlbear draws maps under props, mounts and tokens whatever their order)."],
+      ["lighting", "Lighting on maps, mounts and props", true, "Right-click one or several maps, mounts or props (GM only) > Lighting\u2026 for Dusk, Night, Moonlit and others, or your own brightness, tint and colour, saved as your own presets. Everyone sees it. The tint fills each item\u2019s whole rectangle, see-through edges included."],
       ["playerInitiative", "Players enter their own initiative", true, "While you roll initiative, a player with a linked token gets a box on their screen for it. What they type fills in here; you can still change it."]
     ];
     switchOn = (settings3, key3) => {
@@ -74391,7 +74392,7 @@ init_fight_settings();
 init_owlbear_settings();
 
 // src/obr/manifest.json
-var version2 = "1.17.0";
+var version2 = "1.17.1";
 
 // src/app.js
 var TABS = [

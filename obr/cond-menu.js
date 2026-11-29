@@ -3538,6 +3538,7 @@ var EXT = "com.encounter-builder";
 var TRACKER_KEY = `${EXT}/tracker`;
 var SETTINGS_KEY = `${EXT}/settings`;
 var EFFECTS = `${EXT}/effects`;
+var LIGHT_KEY = `${EXT}/light`;
 var HEIGHT_KEY = `${EXT}/height`;
 var ZONE_KEY = `${EXT}/zone`;
 var LOCAL_FX = `${EXT}/spell-fx-pref`;

@@ -488,8 +488,8 @@ var PlayerApi = class {
   }
   getRole() {
     return __awaiter(this, void 0, void 0, function* () {
-      const { role: role10 } = yield this.messageBus.sendAsync("OBR_PLAYER_GET_ROLE", {});
-      return role10;
+      const { role: role11 } = yield this.messageBus.sendAsync("OBR_PLAYER_GET_ROLE", {});
+      return role11;
     });
   }
   getMetadata() {
@@ -505,8 +505,8 @@ var PlayerApi = class {
   }
   hasPermission(permission) {
     return __awaiter(this, void 0, void 0, function* () {
-      const role10 = yield this.getRole();
-      if (role10 === "GM") {
+      const role11 = yield this.getRole();
+      if (role11 === "GM") {
         return true;
       }
       const { permissions } = yield this.messageBus.sendAsync("OBR_ROOM_GET_PERMISSIONS", {});
@@ -1218,8 +1218,8 @@ function shallowCopy(base, strict) {
   }
   if (Array.isArray(base))
     return Array.prototype.slice.call(base);
-  const isPlain = isPlainObject(base);
-  if (strict === true || strict === "class_only" && !isPlain) {
+  const isPlain2 = isPlainObject(base);
+  if (strict === true || strict === "class_only" && !isPlain2) {
     const descriptors = Object.getOwnPropertyDescriptors(base);
     delete descriptors[DRAFT_STATE];
     let keys = Reflect.ownKeys(descriptors);
@@ -1242,7 +1242,7 @@ function shallowCopy(base, strict) {
     return Object.create(getPrototypeOf(base), descriptors);
   } else {
     const proto = getPrototypeOf(base);
-    if (proto !== null && isPlain) {
+    if (proto !== null && isPlain2) {
       return { ...base };
     }
     const obj = Object.create(proto);
@@ -4080,6 +4080,7 @@ var SETTINGS_KEY = `${EXT}/settings`;
 var EFFECTS = `${EXT}/effects`;
 var OVER_MOUNTS = 1e14;
 var isEffectZ = (z) => z >= OVER_MOUNTS / 10;
+var LIGHT_KEY = `${EXT}/light`;
 var HEIGHT_KEY = `${EXT}/height`;
 var ZONE_KEY = `${EXT}/zone`;
 var LOCAL_FX = `${EXT}/spell-fx-pref`;
@@ -4108,6 +4109,7 @@ var OWLBEAR_SWITCHES = [
   ["stopAtSpeed", "Stop movement at its speed", false, "A token can\u2019t be moved past its speed this turn."],
   ["spellAnimations", "Show spell and zone animations", true, "The looping animations of spells on creatures and of zone spells, for everyone. Each player can also turn them off for their own screen, in the tracker panel."],
   ["layering", "Send behind / Bring in front of on the map", true, "Right-click a map, prop, mount or token (GM only) > Send behind\u2026 or Bring in front of\u2026, then click the item it goes behind; empty map sends it right to the back or front. An item on another layer than the one clicked moves to that layer (Owlbear draws maps under props, mounts and tokens whatever their order)."],
+  ["lighting", "Lighting on maps, mounts and props", true, "Right-click one or several maps, mounts or props (GM only) > Lighting\u2026 for Dusk, Night, Moonlit and others, or your own brightness, tint and colour, saved as your own presets. Everyone sees it. The tint fills each item\u2019s whole rectangle, see-through edges included."],
   ["playerInitiative", "Players enter their own initiative", true, "While you roll initiative, a player with a linked token gets a box on their screen for it. What they type fills in here; you can still change it."]
 ];
 var switchOn = (settings6, key) => {
@@ -5857,10 +5859,10 @@ async function release(item) {
   lib_default.notification.show(`${nameOf(item)} no longer keeps its place: Owlbear stacks it as usual again.`, "INFO");
 }
 function startStackKeeper(isWriter2) {
-  let timer = null, busy5 = false, runs = [], pausedUntil = 0;
+  let timer = null, busy6 = false, runs = [], pausedUntil = 0;
   const run = async (fromChange) => {
-    if (busy5 || !menuOn || !isWriter2() || Date.now() < pausedUntil || !await lib_default.scene.isReady()) return;
-    busy5 = true;
+    if (busy6 || !menuOn || !isWriter2() || Date.now() < pausedUntil || !await lib_default.scene.isReady()) return;
+    busy6 = true;
     try {
       const items = (fromChange || await lib_default.scene.items.getItems()).filter((i) => LAYERS.includes(i.layer)).map((i) => ({ id: i.id, layer: i.layer, zIndex: i.zIndex, pin: i.metadata?.[PIN] || null }));
       if (!items.some((i) => i.pin)) return;
@@ -5883,7 +5885,7 @@ function startStackKeeper(isWriter2) {
     } catch (err) {
       console.error("Encounter Builder: could not keep the stacking order", err);
     } finally {
-      busy5 = false;
+      busy6 = false;
     }
   };
   lib_default.scene.items.onChange((all) => {
@@ -5897,23 +5899,154 @@ function startStackKeeper(isWriter2) {
   run();
 }
 
+// src/obr/lighting-math.js
+var clamp = (v, lo, hi, d) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d;
+};
+var HEX = /^#[0-9a-f]{6}$/i;
+function cleanLight(l) {
+  if (!l || typeof l !== "object") return null;
+  const out = {
+    b: Math.round(clamp(l.b, 0.2, 1.6, 1) * 100) / 100,
+    tint: HEX.test(l.tint) ? l.tint.toLowerCase() : "#ffffff",
+    t: Math.round(clamp(l.t, 0, 1, 0) * 100) / 100,
+    s: Math.round(clamp(l.s, 0, 1, 1) * 100) / 100
+  };
+  return isPlain(out) ? null : out;
+}
+var isPlain = (l) => !l || l.b === 1 && (l.t === 0 || l.tint === "#ffffff") && l.s === 1;
+var rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+var round = (n) => Math.round(n * 1e3) / 1e3;
+function lightLayers(light) {
+  const l = cleanLight(light);
+  if (!l) return [];
+  const out = [];
+  if (l.s < 1) out.push({ blend: "SATURATION", color: [0.5, 0.5, 0.5], alpha: round(1 - l.s) });
+  const tint = rgb(l.tint).map((c) => 1 + (c - 1) * l.t);
+  const dark = Math.min(1, l.b);
+  const mult = tint.map((c) => round(c * dark));
+  if (mult.some((c) => c < 0.999)) out.push({ blend: "MULTIPLY", color: mult, alpha: 1 });
+  if (l.b > 1) out.push({ blend: "SCREEN", color: Array(3).fill(round(Math.min(0.6, (l.b - 1) * 1.2))), alpha: 1 });
+  return out;
+}
+var LIGHT_SHADER = `uniform vec3 color;
+uniform float alpha;
+
+half4 main(float2 coord) {
+  return half4(color * alpha, alpha);
+}
+`;
+function layerZs(itemZ, others, n) {
+  const above = others.filter((z) => z > itemZ);
+  const next = above.length ? Math.min(...above) : itemZ + 1;
+  const step = (next - itemZ) / (n + 1);
+  return Array.from({ length: n }, (_, k) => itemZ + step * (k + 1));
+}
+
+// src/obr/lighting.js
+var FX = `${EXT}/light-fx`;
+var MENU3 = `${EXT}/lighting`;
+var LAYERS2 = ["MAP", "PROP", "MOUNT"];
+var role8 = "PLAYER";
+var busy5 = false;
+var again5 = false;
+var menuOn2 = false;
+async function setLightingMenu(on2) {
+  on2 = !!on2;
+  if (on2 === menuOn2) return;
+  menuOn2 = on2;
+  if (!on2) return lib_default.contextMenu.remove(MENU3).catch(() => {
+  });
+  const icon2 = new URL("../logo/logo-64.png", location.href).href;
+  try {
+    await lib_default.contextMenu.create({
+      id: MENU3,
+      icons: [{ icon: icon2, label: "Lighting\u2026", filter: { roles: ["GM"], min: 1, every: anyOf("layer", LAYERS2) } }],
+      embed: { url: new URL("lighting-menu.html", location.href).href, height: 330 }
+    });
+  } catch (err) {
+    console.error("Encounter Builder: could not add the lighting menu", err);
+  }
+}
+async function sync4() {
+  if (busy5) {
+    again5 = true;
+    return;
+  }
+  busy5 = true;
+  try {
+    do {
+      again5 = false;
+      await draw4();
+    } while (again5);
+  } catch (err) {
+    console.error("Encounter Builder: could not draw the lighting", err);
+  } finally {
+    busy5 = false;
+  }
+}
+async function draw4() {
+  if (!await lib_default.scene.isReady()) return;
+  const items = await lib_default.scene.items.getItems((i) => LAYERS2.includes(i.layer));
+  const lit = items.filter((i) => cleanLight(i.metadata?.[LIGHT_KEY]) && (role8 === "GM" || i.visible !== false));
+  const have = await lib_default.scene.local.getItems((i) => i.metadata?.[FX] !== void 0);
+  const want = /* @__PURE__ */ new Map();
+  for (const it of lit) {
+    const layers = lightLayers(it.metadata[LIGHT_KEY]);
+    const others = items.filter((o) => o.layer === it.layer && o.id !== it.id).map((o) => o.zIndex);
+    const zs = layerZs(it.zIndex, others, layers.length);
+    want.set(it.id, { it, layers, zs, sig: JSON.stringify([layers, zs, it.layer, it.visible]) });
+  }
+  const drawnSig2 = /* @__PURE__ */ new Map();
+  for (const fx of have) {
+    const s = fx.metadata[FX].sig;
+    if (!drawnSig2.has(fx.attachedTo)) drawnSig2.set(fx.attachedTo, s);
+    else if (drawnSig2.get(fx.attachedTo) !== s) drawnSig2.set(fx.attachedTo, null);
+  }
+  const remove = have.filter((fx) => want.get(fx.attachedTo)?.sig !== fx.metadata[FX].sig).map((fx) => fx.id);
+  const add2 = [];
+  for (const [id, w] of want) {
+    if (drawnSig2.get(id) === w.sig) continue;
+    w.layers.forEach((l, k) => add2.push(buildEffect().effectType("ATTACHMENT").attachedTo(id).sksl(LIGHT_SHADER).uniforms([{ name: "color", value: { x: l.color[0], y: l.color[1], z: l.color[2] } }, { name: "alpha", value: l.alpha }]).blendMode(l.blend).position(w.it.position).rotation(w.it.rotation).layer(w.it.layer).zIndex(w.zs[k]).disableAutoZIndex(true).visible(w.it.visible !== false).locked(true).disableHit(true).disableAttachmentBehavior(["COPY"]).name("Lighting").metadata({ [FX]: { sig: w.sig } }).build()));
+  }
+  if (remove.length) await lib_default.scene.local.deleteItems(remove);
+  if (add2.length) await lib_default.scene.local.addItems(add2);
+}
+async function startLighting() {
+  role8 = await lib_default.player.getRole();
+  lib_default.player.onChange((p) => {
+    if (p.role !== role8) {
+      role8 = p.role;
+      sync4();
+    }
+  });
+  lib_default.scene.onReadyChange(() => sync4());
+  let timer = null;
+  lib_default.scene.items.onChange(() => {
+    clearTimeout(timer);
+    timer = setTimeout(sync4, 120);
+  });
+  sync4();
+}
+
 // src/obr/writer.js
 var WRITER = `${EXT}/writer`;
 var EVERY = 3e3;
 var QUIET = 8e3;
-var role8 = "PLAYER";
+var role9 = "PLAYER";
 var me2 = "";
 var lowest = true;
 var otherLinked = 0;
 var was = null;
 var linkedHere = () => false;
 var listeners = /* @__PURE__ */ new Set();
-var isWriter = () => role8 === "GM" && (linkedHere() || Date.now() - otherLinked > QUIET && lowest);
+var isWriter = () => role9 === "GM" && (linkedHere() || Date.now() - otherLinked > QUIET && lowest);
 var onWriterChange = (fn) => {
   listeners.add(fn);
 };
 async function check() {
-  if (role8 === "GM" && linkedHere()) lib_default.broadcast.sendMessage(WRITER, {}, { destination: "REMOTE" }).catch(() => {
+  if (role9 === "GM" && linkedHere()) lib_default.broadcast.sendMessage(WRITER, {}, { destination: "REMOTE" }).catch(() => {
   });
   try {
     const others = (await lib_default.party.getPlayers()).filter((p) => p.role === "GM").map((p) => p.connectionId);
@@ -5926,9 +6059,9 @@ async function check() {
 }
 async function startWriter(isLinked) {
   linkedHere = isLinked;
-  role8 = await lib_default.player.getRole();
+  role9 = await lib_default.player.getRole();
   lib_default.player.onChange((p) => {
-    role8 = p.role;
+    role9 = p.role;
   });
   me2 = await lib_default.player.getConnectionId();
   lib_default.broadcast.onMessage(WRITER, () => {
@@ -6018,7 +6151,7 @@ async function ownedOf(ids) {
   const myId = await lib_default.player.getId();
   return new Set((await lib_default.scene.items.getItems(ids)).filter((i) => i.createdUserId === myId).map((i) => i.id));
 }
-async function startPlayerAsks({ role: role10, linked: linked2, toWindow }) {
+async function startPlayerAsks({ role: role11, linked: linked2, toWindow }) {
   [me3.id, me3.conn, me3.name] = await Promise.all([lib_default.player.getId(), lib_default.player.getConnectionId(), lib_default.player.getName()]);
   lib_default.player.onChange((p) => {
     me3.name = p.name;
@@ -6026,7 +6159,7 @@ async function startPlayerAsks({ role: role10, linked: linked2, toWindow }) {
   lib_default.broadcast.onMessage(LOCAL_PLAYER_ASK, ({ data }) => {
     if (!data?.what || !data.token) return;
     const ask = { id: `ask-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`, what: data.what, token: data.token, name: data.name ?? null, value: data.value ?? null };
-    if (role10() === "GM" && linked2()) return relay(ask, { conn: me3.conn, local: true, from: me3.name, gm: true });
+    if (role11() === "GM" && linked2()) return relay(ask, { conn: me3.conn, local: true, from: me3.name, gm: true });
     waiting.set(ask.id, setTimeout(() => {
       waiting.delete(ask.id);
       lib_default.notification.show("The GM window isn\u2019t open, so nothing changed. Ask your GM.", "WARNING");
@@ -6041,7 +6174,7 @@ async function startPlayerAsks({ role: role10, linked: linked2, toWindow }) {
     if (data.text) lib_default.notification.show(data.text, data.pending ? "INFO" : data.ok ? "SUCCESS" : "WARNING");
   });
   lib_default.broadcast.onMessage(PLAYER_ASK, async ({ data, connectionId }) => {
-    if (role10() !== "GM" || !linked2() || !data?.id) return;
+    if (role11() !== "GM" || !linked2() || !data?.id) return;
     const who = (await lib_default.party.getPlayers()).find((p) => p.connectionId === connectionId);
     if (!who) return;
     const reply = (text) => answerTo({ conn: connectionId, local: false }, { id: data.id, ok: false, text });
@@ -6073,8 +6206,8 @@ async function startPlayerAsks({ role: role10, linked: linked2, toWindow }) {
   const md = await lib_default.room.getMetadata();
   let state6 = md[TRACKER_KEY] || null, settings6 = md[SETTINGS_KEY] || {};
   const follow = () => {
-    setMenusInTurn(role10(), state6, settings6);
-    askInitiative(role10(), state6, settings6);
+    setMenusInTurn(role11(), state6, settings6);
+    askInitiative(role11(), state6, settings6);
   };
   lib_default.room.onMetadataChange((m) => {
     state6 = m[TRACKER_KEY] || null;
@@ -6092,8 +6225,8 @@ var menuSig = "";
 var menuJob = Promise.resolve();
 var setMenusInTurn = (...a) => menuJob = menuJob.then(() => setMenus(...a)).catch(() => {
 });
-async function setMenus(role10, state6, settings6) {
-  const gm2 = role10 === "GM", ids = gm2 ? [] : linkedTokens(state6).sort();
+async function setMenus(role11, state6, settings6) {
+  const gm2 = role11 === "GM", ids = gm2 ? [] : linkedTokens(state6).sort();
   const turnedOff = !gm2 && playerConditions(settings6) === "off";
   const off = turnedOff || !gm2 && !ids.length;
   const sig = JSON.stringify([gm2, off, turnedOff, ids]);
@@ -6121,8 +6254,8 @@ async function setMenus(role10, state6, settings6) {
 }
 var askedFor = null;
 var initOpen = false;
-async function askInitiative(role10, state6, settings6) {
-  const rolling = role10 !== "GM" && state6?.phase === "setup" && switchOn(settings6, "playerInitiative");
+async function askInitiative(role11, state6, settings6) {
+  const rolling = role11 !== "GM" && state6?.phase === "setup" && switchOn(settings6, "playerInitiative");
   if (!rolling) {
     if (state6?.phase !== "setup") askedFor = null;
     if (initOpen) {
@@ -6162,9 +6295,9 @@ function spots(centre, n, step) {
 // src/obr/latest-writer.js
 function latestWriter(write, { onStatus = () => {
 }, wait = (ms) => new Promise((r) => setTimeout(r, ms)), firstDelay = 1e3, maxDelay = 8e3 } = {}) {
-  let next = null, busy5 = false, failing = false;
+  let next = null, busy6 = false, failing = false;
   async function run() {
-    busy5 = true;
+    busy6 = true;
     let delay = firstDelay;
     while (next) {
       const { value } = next;
@@ -6186,11 +6319,11 @@ function latestWriter(write, { onStatus = () => {
         delay = Math.min(delay * 2, maxDelay);
       }
     }
-    busy5 = false;
+    busy6 = false;
   }
   return (value) => {
     next = { value };
-    if (!busy5) run();
+    if (!busy6) run();
   };
 }
 
@@ -6204,7 +6337,7 @@ var markIcon = (m) => m.t ? null : m.i || slug(m.n);
 // src/obr/background.js
 var whispers = null;
 var asks = null;
-var role9 = "PLAYER";
+var role10 = "PLAYER";
 var settings5 = {};
 var gm = null;
 var gmSeen = 0;
@@ -6236,7 +6369,7 @@ function status(force = false) {
 window.addEventListener("message", async (e) => {
   if (e.origin !== location.origin || !e.data?.eb || !e.source) return;
   await ready;
-  if (role9 !== "GM") return;
+  if (role10 !== "GM") return;
   const m = e.data;
   if (m.type === "hello") {
     gm = e.source;
@@ -6391,7 +6524,7 @@ async function addTokens(list) {
 var lastTokens = "";
 var sceneItems2 = null;
 async function sendTokens(force = false) {
-  if (role9 !== "GM" || !linked() || !await lib_default.scene.isReady()) return;
+  if (role10 !== "GM" || !linked() || !await lib_default.scene.isReady()) return;
   const tokens = (sceneItems2 || await lib_default.scene.items.getItems()).filter((i) => i.layer === "CHARACTER" || i.layer === "MOUNT").map((i) => ({ id: i.id, name: i.name || "", label: i.text?.plainText || "", visible: i.visible, look: lookOf(i) }));
   const sig = JSON.stringify(tokens);
   if (!force && sig === lastTokens) return;
@@ -6422,7 +6555,7 @@ async function syncMarkers(state6) {
 }
 var SPELLS = new Set(CREATURE_SPELLS);
 async function drawMarkers(state6) {
-  if (role9 !== "GM" || !await lib_default.scene.isReady()) return;
+  if (role10 !== "GM" || !await lib_default.scene.isReady()) return;
   const want = tokenBadges(state6, SPELLS);
   const heights = tokenHeights(state6);
   const linked2 = new Set(linkedTokens(state6));
@@ -6478,14 +6611,14 @@ async function markersFor(token, marks, sig, dpi, height = 0) {
 }
 var lastSelection = "";
 function sendSelection(ids = []) {
-  if (role9 !== "GM" || !linked() || pick) return;
+  if (role10 !== "GM" || !linked() || pick) return;
   const sig = ids.join(",");
   if (sig === lastSelection) return;
   lastSelection = sig;
   post(gm, { type: "selection", ids });
 }
 async function sendUsage(md) {
-  if (role9 !== "GM" || !gm) return;
+  if (role10 !== "GM" || !gm) return;
   try {
     post(gm, { type: "roomUsage", ...roomUsage(md || await lib_default.room.getMetadata(), EXT) });
   } catch {
@@ -6496,9 +6629,9 @@ lib_default.onReady(() => {
   onReady().catch(failed("the background page")).finally(() => resolveReady());
 });
 async function onReady() {
-  role9 = await lib_default.player.getRole();
+  role10 = await lib_default.player.getRole();
   lib_default.player.onChange((p) => {
-    role9 = p.role;
+    role10 = p.role;
     sendSelection(p.selection);
   });
   settings5 = (await lib_default.room.getMetadata())[SETTINGS_KEY] || {};
@@ -6510,17 +6643,17 @@ async function onReady() {
     if (linked()) post(gm, { type: "settings", settings: settings5 });
   });
   lib_default.broadcast.onMessage(LOCAL_COMMAND, ({ data }) => {
-    if (role9 === "GM" && linked()) post(gm, { type: "command", cmd: data?.cmd });
+    if (role10 === "GM" && linked()) post(gm, { type: "command", cmd: data?.cmd });
   });
   lib_default.broadcast.onMessage(LOCAL_ASK, () => status(true));
   removeLinkTool();
   setInterval(() => status(), 2e3);
   setInterval(() => {
-    if (gm && role9 === "GM") post(gm, { type: "ping" });
+    if (gm && role10 === "GM") post(gm, { type: "ping" });
   }, 3e3);
   await startWriter(linked).catch(failed("the writer tab check"));
   const redraw = async () => {
-    if (role9 === "GM" && isWriter()) syncMarkers((await lib_default.room.getMetadata())[TRACKER_KEY] ?? null);
+    if (role10 === "GM" && isWriter()) syncMarkers((await lib_default.room.getMetadata())[TRACKER_KEY] ?? null);
   };
   lib_default.scene.onReadyChange((ready2) => {
     sceneItems2 = null;
@@ -6532,11 +6665,11 @@ async function onReady() {
   let resizeTimer = null, tokensTimer = null;
   lib_default.scene.items.onChange((items) => {
     sceneItems2 = items;
-    if (role9 === "GM") {
+    if (role10 === "GM") {
       clearTimeout(tokensTimer);
       tokensTimer = setTimeout(() => sendTokens(), 400);
     }
-    if (role9 !== "GM" || !isWriter()) return;
+    if (role10 !== "GM" || !isWriter()) return;
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => syncMarkers(lastState), 250);
   });
@@ -6561,13 +6694,16 @@ async function onReady() {
   } catch (err) {
     failed("the stack keeper")(err);
   }
+  startLighting().catch(failed("lighting"));
+  setLightingMenu(switchOn((await lib_default.room.getMetadata().catch(() => ({})))[SETTINGS_KEY] || {}, "lighting")).catch(failed("the lighting menu"));
+  lib_default.room.onMetadataChange((md) => setLightingMenu(switchOn(md[SETTINGS_KEY] || {}, "lighting")));
   const toWindow = (msg) => {
     if (!linked()) return false;
     post(gm, msg);
     return true;
   };
-  whispers = startWhispers({ isGM: () => role9 === "GM", toWindow });
-  asks = await startPlayerAsks({ role: () => role9, linked, toWindow }).catch((err) => {
+  whispers = startWhispers({ isGM: () => role10 === "GM", toWindow });
+  asks = await startPlayerAsks({ role: () => role10, linked, toWindow }).catch((err) => {
     console.error("Encounter Builder: could not start the players' own changes", err);
     return null;
   });
