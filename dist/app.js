@@ -74392,7 +74392,7 @@ init_fight_settings();
 init_owlbear_settings();
 
 // src/obr/manifest.json
-var version2 = "1.17.2";
+var version2 = "1.17.3";
 
 // src/app.js
 var TABS = [

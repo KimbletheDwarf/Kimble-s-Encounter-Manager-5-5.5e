@@ -5976,9 +5976,10 @@ function layerZs(itemZ, others, n) {
 }
 
 // src/obr/lighting-image.js
-var MAX = 4096;
+var MAX = 1024;
 var opaque = /* @__PURE__ */ new Set();
 var made = /* @__PURE__ */ new Map();
+var refusePicture = (url) => opaque.add(url);
 function litPicture(image, light) {
   if (!image?.url || /jpe?g/i.test(image.mime || "") || opaque.has(image.url)) return Promise.resolve(null);
   const key = `${image.url}|${JSON.stringify(lightLayers(light))}`;
@@ -6010,7 +6011,7 @@ async function make(image, layers) {
     return null;
   }
   ctx.putImageData(new ImageData(lightPixels(pixels.data, layers), w, h), 0, 0);
-  const blob = await new Promise((done) => canvas.toBlob(done, "image/webp", 0.92));
+  const blob = await new Promise((done) => canvas.toBlob(done, "image/webp", 0.85));
   if (!blob) throw new Error("the lit copy could not be encoded");
   const url = await new Promise((done, fail) => {
     const r = new FileReader();
@@ -6018,6 +6019,7 @@ async function make(image, layers) {
     r.onerror = () => fail(r.error);
     r.readAsDataURL(blob);
   });
+  console.info(`Encounter Builder: lit copy of a ${w}\xD7${h} picture, ${Math.round(url.length / 1024)} KB`);
   return { url, mime: blob.type, width: w, height: h, k: w / (image.width || w0) };
 }
 
@@ -6084,12 +6086,12 @@ async function draw4() {
     else if (drawnSig2.get(fx.attachedTo) !== s) drawnSig2.set(fx.attachedTo, null);
   }
   const remove = have.filter((fx) => want.get(fx.attachedTo)?.sig !== fx.metadata[FX].sig).map((fx) => fx.id);
-  const add2 = [];
+  const add2 = [], copies = [];
   for (const [id, w] of want) {
     if (drawnSig2.get(id) === w.sig) continue;
     const { it, pic } = w;
     if (pic) {
-      add2.push(buildImage(
+      copies.push(buildImage(
         { url: pic.url, width: pic.width, height: pic.height, mime: pic.mime },
         { dpi: it.grid.dpi * pic.k, offset: { x: it.grid.offset.x * pic.k, y: it.grid.offset.y * pic.k } }
       ).attachedTo(id).position(it.position).rotation(it.rotation).scale(it.scale).layer(it.layer).zIndex(w.zs[0]).disableAutoZIndex(true).visible(it.visible !== false).locked(true).disableHit(true).disableAttachmentBehavior(["COPY"]).name("Lighting").metadata({ [FX]: { sig: w.sig } }).build());
@@ -6099,6 +6101,16 @@ async function draw4() {
   }
   if (remove.length) await lib_default.scene.local.deleteItems(remove);
   if (add2.length) await lib_default.scene.local.addItems(add2);
+  for (const c of copies) {
+    try {
+      await lib_default.scene.local.addItems([c]);
+    } catch (err) {
+      const it = want.get(c.attachedTo)?.it;
+      console.warn("Encounter Builder: Owlbear refused the lit copy of a picture, so its whole rectangle is tinted", err);
+      if (it) refusePicture(it.image.url);
+      again5 = true;
+    }
+  }
 }
 async function startLighting() {
   role8 = await lib_default.player.getRole();
