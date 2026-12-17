@@ -5937,11 +5937,88 @@ half4 main(float2 coord) {
   return half4(color * alpha, alpha);
 }
 `;
+function lightPixels(data, layers) {
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] === 0) continue;
+    let r = data[i] / 255, g = data[i + 1] / 255, b = data[i + 2] / 255;
+    for (const l of layers) {
+      const [cr, cg, cb] = l.color, a = l.alpha;
+      if (l.blend === "SATURATION") {
+        const lum = 0.3 * r + 0.59 * g + 0.11 * b;
+        r += (lum - r) * a;
+        g += (lum - g) * a;
+        b += (lum - b) * a;
+      } else if (l.blend === "MULTIPLY") {
+        r += (r * cr - r) * a;
+        g += (g * cg - g) * a;
+        b += (b * cb - b) * a;
+      } else if (l.blend === "SCREEN") {
+        r += (cr - r * cr) * a;
+        g += (cg - g * cg) * a;
+        b += (cb - b * cb) * a;
+      }
+    }
+    data[i] = Math.round(r * 255);
+    data[i + 1] = Math.round(g * 255);
+    data[i + 2] = Math.round(b * 255);
+  }
+  return data;
+}
+function hasSeeThrough(data) {
+  for (let i = 3; i < data.length; i += 4) if (data[i] < 250) return true;
+  return false;
+}
 function layerZs(itemZ, others, n) {
   const above = others.filter((z) => z > itemZ);
   const next = above.length ? Math.min(...above) : itemZ + 1;
   const step = (next - itemZ) / (n + 1);
   return Array.from({ length: n }, (_, k) => itemZ + step * (k + 1));
+}
+
+// src/obr/lighting-image.js
+var MAX = 4096;
+var opaque = /* @__PURE__ */ new Set();
+var made = /* @__PURE__ */ new Map();
+function litPicture(image, light) {
+  if (!image?.url || /jpe?g/i.test(image.mime || "") || opaque.has(image.url)) return Promise.resolve(null);
+  const key = `${image.url}|${JSON.stringify(lightLayers(light))}`;
+  if (!made.has(key)) {
+    made.set(key, make(image, lightLayers(light)).catch((err) => {
+      console.warn("Encounter Builder: could not light this picture, so its whole rectangle is tinted", err);
+      return null;
+    }));
+    while (made.size > 12) made.delete(made.keys().next().value);
+  }
+  return made.get(key);
+}
+async function make(image, layers) {
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.src = image.url;
+  await img.decode();
+  const w0 = img.naturalWidth, h0 = img.naturalHeight;
+  const k = Math.min(1, MAX / Math.max(w0, h0));
+  const w = Math.max(1, Math.round(w0 * k)), h = Math.max(1, Math.round(h0 * k));
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0, w, h);
+  const pixels = ctx.getImageData(0, 0, w, h);
+  if (!hasSeeThrough(pixels.data)) {
+    opaque.add(image.url);
+    return null;
+  }
+  ctx.putImageData(new ImageData(lightPixels(pixels.data, layers), w, h), 0, 0);
+  const blob = await new Promise((done) => canvas.toBlob(done, "image/webp", 0.92));
+  if (!blob) throw new Error("the lit copy could not be encoded");
+  const url = await new Promise((done, fail) => {
+    const r = new FileReader();
+    r.onload = () => done(r.result);
+    r.onerror = () => fail(r.error);
+    r.readAsDataURL(blob);
+  });
+  return { url, mime: blob.type, width: w, height: h, k: w / (image.width || w0) };
 }
 
 // src/obr/lighting.js
@@ -5994,9 +6071,11 @@ async function draw4() {
   const want = /* @__PURE__ */ new Map();
   for (const it of lit) {
     const layers = lightLayers(it.metadata[LIGHT_KEY]);
+    const pic = it.type === "IMAGE" ? await litPicture(it.image, it.metadata[LIGHT_KEY]) : null;
     const others = items.filter((o) => o.layer === it.layer && o.id !== it.id).map((o) => o.zIndex);
-    const zs = layerZs(it.zIndex, others, layers.length);
-    want.set(it.id, { it, layers, zs, sig: JSON.stringify([layers, zs, it.layer, it.visible]) });
+    const zs = layerZs(it.zIndex, others, pic ? 1 : layers.length);
+    const sig = JSON.stringify(pic ? ["copy", it.image.url, it.grid, it.scale, layers, zs, it.layer, it.visible] : [layers, zs, it.layer, it.visible]);
+    want.set(it.id, { it, layers, pic, zs, sig });
   }
   const drawnSig2 = /* @__PURE__ */ new Map();
   for (const fx of have) {
@@ -6008,6 +6087,14 @@ async function draw4() {
   const add2 = [];
   for (const [id, w] of want) {
     if (drawnSig2.get(id) === w.sig) continue;
+    const { it, pic } = w;
+    if (pic) {
+      add2.push(buildImage(
+        { url: pic.url, width: pic.width, height: pic.height, mime: pic.mime },
+        { dpi: it.grid.dpi * pic.k, offset: { x: it.grid.offset.x * pic.k, y: it.grid.offset.y * pic.k } }
+      ).attachedTo(id).position(it.position).rotation(it.rotation).scale(it.scale).layer(it.layer).zIndex(w.zs[0]).disableAutoZIndex(true).visible(it.visible !== false).locked(true).disableHit(true).disableAttachmentBehavior(["COPY"]).name("Lighting").metadata({ [FX]: { sig: w.sig } }).build());
+      continue;
+    }
     w.layers.forEach((l, k) => add2.push(buildEffect().effectType("ATTACHMENT").attachedTo(id).sksl(LIGHT_SHADER).uniforms([{ name: "color", value: { x: l.color[0], y: l.color[1], z: l.color[2] } }, { name: "alpha", value: l.alpha }]).blendMode(l.blend).position(w.it.position).rotation(w.it.rotation).layer(w.it.layer).zIndex(w.zs[k]).disableAutoZIndex(true).visible(w.it.visible !== false).locked(true).disableHit(true).disableAttachmentBehavior(["COPY"]).name("Lighting").metadata({ [FX]: { sig: w.sig } }).build()));
   }
   if (remove.length) await lib_default.scene.local.deleteItems(remove);
