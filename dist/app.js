@@ -42136,7 +42136,7 @@ var init_generator = __esm({
 function defaultLootThemes() {
   return THEMES3.map((t) => ({ onlyTypes: [], ...structuredClone(t), builtin: true }));
 }
-var LOOT_LEVELS, e, THEMES3, DEFAULT_TYPE_THEMES, TYPE_MAP_ID, MONSTER_LOOT_ID;
+var LOOT_LEVELS, e, THEMES3, DEFAULT_TYPE_THEMES, TYPE_MAP_ID, MONSTER_LOOT_ID, VALUABLES;
 var init_loot_data = __esm({
   "src/loot-data.js"() {
     LOOT_LEVELS = {
@@ -42176,7 +42176,7 @@ var init_loot_data = __esm({
         id: "bandit",
         name: "Bandit",
         loot: "full",
-        keywords: ["bandit", "thug", "brigand", "highwayman", "outlaw", "tough", "thief", "cutpurse", "spy", "assassin", "smuggler"],
+        keywords: ["bandit", "thug", "brigand", "highwayman", "outlaw", "tough", "thief", "cutpurse", "spy", "assassin", "smuggler", "rogue", "ruffian", "footpad", "picklock", "prowler", "scoundrel", "burglar", "robber", "cutthroat", "enforcer", "mugger", "fence"],
         items: [
           e("Loaded dice", 0.1, 2),
           e("Stolen silver locket", 15),
@@ -42199,7 +42199,7 @@ var init_loot_data = __esm({
         id: "soldier",
         name: "Soldier",
         loot: "full",
-        keywords: ["guard", "soldier", "warrior", "veteran", "infantry", "knight", "gladiator", "scout", "sergeant", "mercenary", "militia", "sentry", "champion"],
+        keywords: ["guard", "soldier", "warrior", "veteran", "infantry", "knight", "gladiator", "scout", "sergeant", "mercenary", "militia", "sentry", "champion", "captain", "lieutenant", "commander", "officer", "watchman", "trooper", "bodyguard", "duelist", "legionnaire", "marine", "fighter", "swordsman", "spearman", "halberdier", "man-at-arms"],
         items: [
           e("Regimental badge", 1, 2),
           e("Bone dice", 0.1, 2),
@@ -42221,7 +42221,7 @@ var init_loot_data = __esm({
         id: "priest",
         name: "Priest",
         loot: "full",
-        keywords: ["priest", "acolyte", "cleric", "monk", "nun", "friar", "templar", "paladin", "pilgrim"],
+        keywords: ["priest", "acolyte", "cleric", "monk", "nun", "friar", "templar", "paladin", "pilgrim", "exorcist", "inquisitor", "hierophant", "bishop", "chaplain", "abbot", "healer"],
         items: [
           e("Wooden prayer beads", 1, 2),
           e("Small book of hymns", 5),
@@ -42239,7 +42239,7 @@ var init_loot_data = __esm({
         id: "cultist",
         name: "Cultist",
         loot: "full",
-        keywords: ["cultist", "cult", "fanatic", "zealot", "heretic"],
+        keywords: ["cultist", "cult", "fanatic", "zealot", "heretic", "devotee", "doomsayer"],
         items: [
           e("Ritual candle stubs", 0.01, 2, "1d6"),
           e("Carved obsidian idol", 10, 0.7),
@@ -42281,7 +42281,7 @@ var init_loot_data = __esm({
         id: "caster",
         name: "Spellcaster",
         loot: "full",
-        keywords: ["mage", "archmage", "wizard", "sorcerer", "warlock", "druid", "apprentice", "necromancer", "witch", "conjurer", "evoker", "illusionist", "diviner", "enchanter", "magus"],
+        keywords: ["mage", "archmage", "wizard", "sorcerer", "warlock", "druid", "apprentice", "necromancer", "witch", "conjurer", "evoker", "illusionist", "diviner", "enchanter", "magus", "abjurer", "transmuter", "invoker", "spellblade", "magician", "sage", "scholar", "alchemist", "artificer", "shaman", "seer", "occultist", "elementalist", "hexer"],
         items: [
           e("Bundle of dried herbs", 0.5, 2),
           e("Small quartz crystal", 5),
@@ -42316,6 +42316,50 @@ var init_loot_data = __esm({
           e("Tarnished silver spoon", 1),
           e("Copper bracelets", 1, 1, "1d3"),
           e("Stolen hand mirror", 2, 0.5)
+        ],
+        harvest: []
+      },
+      {
+        id: "hunter",
+        name: "Hunter",
+        loot: "full",
+        keywords: ["hunter", "ranger", "archer", "tracker", "trapper", "outrider", "bowman", "huntsman", "poacher", "falconer", "woodsman", "forester", "beastmaster", "slinger", "marksman", "sharpshooter", "crossbowman"],
+        onlyTypes: ["Humanoid", "Fey", "Giant"],
+        items: [
+          e("Coil of snare wire", 0.5, 2),
+          e("Skinning knife", 1),
+          e("Bundle of spare fletchings", 0.2, 2),
+          e("Waxed bowstrings", 0.2, 2, "1d3"),
+          e("Pouch of salted jerky", 0.2, 2),
+          e("Bone hunting whistle", 0.5),
+          e("Scent-masking musk in a tin", 2),
+          e("Tally stick of kills", 0, 1),
+          e("Fox-fur hat", 3),
+          e("Pressed-leaf field journal", 5, 0.7),
+          e("Silver game-warden\u2019s token", 10, 0.5),
+          e("Wolf-fang necklace", 2)
+        ],
+        harvest: []
+      },
+      {
+        id: "entertainer",
+        name: "Entertainer",
+        loot: "full",
+        keywords: ["bard", "minstrel", "performer", "entertainer", "jester", "actor", "dancer", "musician", "singer", "troubadour", "skald", "acrobat", "juggler", "reveler", "virtuoso", "piper", "drummer"],
+        onlyTypes: ["Humanoid", "Fey"],
+        items: [
+          e("Spare lute strings", 0.5, 2),
+          e("Tin of stage makeup", 1),
+          e("Dog-eared book of bawdy songs", 2),
+          e("Handful of thrown coins", 0.5, 2),
+          e("Painted juggling balls", 0.5, 1, "3"),
+          e("Love letter from an admirer", 0, 1.5),
+          e("Silk scarf, slightly loud", 3),
+          e("Playbill with their name in small print", 0, 1),
+          e("Silver-plated tin whistle", 5),
+          e("Bottle of throat tonic", 1),
+          e("Patron\u2019s gift brooch", 20, 0.5),
+          e("Feathered cap", 2)
         ],
         harvest: []
       },
@@ -42693,6 +42737,18 @@ var init_loot_data = __esm({
     };
     TYPE_MAP_ID = "loot-type-defaults";
     MONSTER_LOOT_ID = "loot-monster-settings";
+    VALUABLES = [
+      { value: 10, names: ["Polished agate", "Chunk of turquoise", "Blue quartz", "Tiger-eye bead", "Carved bone statuette", "Small silver ring"] },
+      { value: 25, names: ["Moonstone", "Bloodstone", "Onyx", "Silver ewer", "Embroidered silk handkerchief", "Gold locket with a painted portrait"] },
+      { value: 50, names: ["Jasper", "Carnelian", "Citrine", "Zircon", "Small gold bracelet", "Velvet mask stitched with silver thread"] },
+      { value: 100, names: ["Amber", "Amethyst", "Garnet", "Pearl", "Jade", "Silver chalice set with moonstones", "Carved ivory statuette"] },
+      { value: 250, names: ["Aquamarine", "Black pearl", "Peridot", "Topaz", "Gold ring set with bloodstones", "Silk robe with gold embroidery", "Brass mug with jade inlay"] },
+      { value: 500, names: ["Alexandrite", "Blue spinel", "Tourmaline", "Silver-plated sword with a jet in the hilt", "Carved harp of exotic wood with ivory inlay", "Gold idol"] },
+      { value: 1e3, names: ["Black opal", "Emerald", "Fire opal", "Star ruby", "Yellow sapphire", "Gold dragon comb set with red garnets", "Painted gold war mask"] },
+      { value: 2500, names: ["Fine gold chain set with a fire opal", "Old masterpiece painting", "Embroidered mantle set with moonstones", "Platinum bracelet set with a sapphire"] },
+      { value: 5e3, names: ["Diamond", "Jacinth", "Ruby", "Jeweled gold crown", "Jeweled platinum ring", "Gold cup set with emeralds"] },
+      { value: 7500, names: ["Black sapphire", "Flawless diamond", "Bejeweled ivory drinking horn with gold filigree", "Gold jewelry box with platinum filigree"] }
+    ];
   }
 });
 
@@ -42730,6 +42786,30 @@ var init_loot_flavor = __esm({
       "Set of crude lockpicks": "Bent nails and a hairpin, rolled up in a strip of leather. They work about half the time.",
       "Silver spoons": "Engraved with someone else\u2019s family crest.",
       "Cheap tin brooch": "Shaped like a rose. Painted red, mostly.",
+      "Coil of snare wire": "Thin brass wire, already twisted into three loops. One still has a tuft of rabbit fur in it.",
+      "Skinning knife": "Short, curved and kept far sharper than its owner\u2019s sword.",
+      "Bundle of spare fletchings": "Grey goose feathers, trimmed and tied with thread, ready to glue.",
+      "Waxed bowstrings": "Coiled in a little oilcloth pouch to keep the damp off.",
+      "Pouch of salted jerky": "Hard as bark and saltier than the sea. It will outlast you.",
+      "Bone hunting whistle": "Carved to sound like a wounded hare. It works on foxes, and on some dogs.",
+      "Scent-masking musk in a tin": "Smells of wet earth and something that died in it. That is the point.",
+      "Tally stick of kills": "Notched along both edges. The newest notches are much bigger.",
+      "Fox-fur hat": "Warm, a little moth-eaten, and the tail still hangs down the back.",
+      "Pressed-leaf field journal": "Leaves and tracks sketched with care, with notes on where the deer drink.",
+      "Silver game-warden\u2019s token": "Stamped with a lord\u2019s stag. Either they were the warden, or they met one.",
+      "Wolf-fang necklace": "Nine fangs on a sinew cord. Each one has a tiny date scratched into it.",
+      "Spare lute strings": "Gut strings wound in a paper twist, with a note: \u201Cthe thin one snaps on the high part.\u201D",
+      "Tin of stage makeup": "Rouge, white lead and a stub of kohl. The lid is a tiny cracked mirror.",
+      "Dog-eared book of bawdy songs": "Half the verses are crossed out and rewritten ruder.",
+      "Handful of thrown coins": "Coppers, mostly, and one button somebody threw to be clever.",
+      "Painted juggling balls": "Leather stuffed with millet, painted red, blue and yellow. One has been stitched back up.",
+      "Love letter from an admirer": "Three pages, heavily perfumed, signed only \u201Cyour most devoted listener.\u201D",
+      "Silk scarf, slightly loud": "Purple and orange. It can be seen from the back of any hall, which was the idea.",
+      "Playbill with their name in small print": "Folded and unfolded so often it has gone soft. Their name is sixth on the list.",
+      "Silver-plated tin whistle": "The plating has worn through where the fingers go.",
+      "Bottle of throat tonic": "Honey, lemon and something that burns pleasantly on the way down.",
+      "Patron\u2019s gift brooch": "A gold lyre with a seed pearl. A gift from someone with money and opinions.",
+      "Feathered cap": "The feather is real pheasant. The jaunty angle took years of practice.",
       "Regimental badge": "A stamped tin emblem of a company that may or may not still exist.",
       "Bone dice": "Hand-carved and slightly lopsided. The pips are burned in.",
       "Tin cup": "Dented, scorched on the bottom and scratched with initials.",
@@ -43067,7 +43147,14 @@ function comesFrom(item, monsters, tables = null) {
     return nameHas(name, c2) && (!item.onlyTypes?.length || !type || item.onlyTypes.includes(type));
   }));
 }
-function themeFor(m, { themes, typeMap }) {
+function themeFor(m, tables) {
+  const known = tables.memo?.get(m);
+  if (known) return known;
+  const found = themeOf2(m, tables);
+  tables.memo?.set(m, found);
+  return found;
+}
+function themeOf2(m, { themes, typeMap }) {
   if (m.lootTheme) {
     const t2 = themes.find((x) => x.id === m.lootTheme);
     if (t2) return { theme: t2, why: "set on the monster" };
@@ -43124,22 +43211,50 @@ function goldFor(xp, partyLevel, generosity) {
   const { base, perXp, power } = LOOT_CONFIG.gold;
   return base * (xp / perXp) ** power * band(LOOT_CONFIG.levelSteps, partyLevel) * generosity;
 }
-function generateLoot({ enemies, partyLevel, items, spells = [], tables, settings: settings3 = {}, seed = newSeed() }) {
+function findsFor(enemies, party, rules, generosity, tables) {
+  const F = LOOT_CONFIG.finds;
+  const share = (m) => m.loot === "none" ? 0 : Math.min(1, (LOOT_LEVELS[themeFor(m, tables).theme?.loot]?.share ?? 1) * (m.loot === "extra" ? F.extra : 1));
+  const rate = (foes2) => {
+    let xp = 0, carried = 0;
+    for (const { monster: m, count } of foes2) {
+      const x = Math.max(1, monsterXp(m)) * count;
+      xp += x;
+      carried += x * share(m);
+    }
+    const legend = foes2.some((x) => x.monster.legendaryActions?.length && x.monster.loot !== "none");
+    let t = F.unknown, boss = legend, difficulty = null;
+    if (party?.length) {
+      const ev = evaluate(foes2.flatMap((x) => Array(x.count).fill(xpItem(x.monster))), party, rules);
+      const top = ev.steps[ev.steps.length - 1]?.xp || 0;
+      t = top > 0 ? Math.min(1, ev.adjusted / top) : 0;
+      boss = legend || top > 0 && ev.adjusted >= top * F.bossOver;
+      difficulty = ev.difficulty;
+    }
+    const base = boss ? F.boss : F.base[0] + F.base[1] * t;
+    return { expected: carried > 0 ? Math.min(F.max, base * generosity * Math.max(carried / xp, boss ? F.bossShare : 0)) : 0, difficulty, boss, assumed: !party?.length };
+  };
+  const foes = enemies.filter((x) => x.monster && x.count > 0);
+  const whole = rate(foes), carriers = rate(foes.filter((x) => share(x.monster) > 0));
+  return { ...whole, expected: Math.max(whole.expected, carriers.expected) };
+}
+function generateLoot({ enemies, partyLevel, party = null, rules = "2024", items, spells = [], tables: tables0, settings: settings3 = {}, seed = newSeed() }) {
+  const tables = { ...tables0, memo: /* @__PURE__ */ new Map() };
   const r = rng(seed);
   const gen = Math.min(GENEROSITY.max, Math.max(GENEROSITY.min, Number(settings3.generosity) || 1));
   const level = Math.min(20, Math.max(1, Math.round(Number(partyLevel) || 1)));
   const cap3 = gearCap(level, gen);
   const C2 = LOOT_CONFIG;
+  const rerolls = settings3.rerolls || {};
   let coins2 = 0;
-  const lines = [], harvest = [], notes = [];
+  const lines = [], harvest = [], notes = [], harvestNotes = [];
   const add2 = (list, x) => {
-    const same = list.find((y) => y.kind === x.kind && y.name === x.name && !!y.damaged === !!x.damaged && y.value === x.value);
+    const same = list.find((y) => y.kind === x.kind && y.name === x.name && !!y.damaged === !!x.damaged && y.value === x.value && !y.slot && !x.slot);
     if (same) same.qty += x.qty;
     else list.push({ ...x });
   };
-  const pool = items.filter((x) => x.category !== "magic" && x.carried && x.loot !== false && !isPart(x) && C2.gearWeights[x.category] && x.price != null);
-  const minorPool = items.filter(isMinorMagic);
   const parts = items.filter(isPart);
+  const foes = enemies.filter((x) => x.monster && x.count > 0).map((x) => x.monster);
+  const looting = foes.filter((m) => (m.loot || "auto") !== "none");
   for (const { monster: m, count } of enemies) {
     if (!m || !(count > 0)) continue;
     const setting = m.loot || "auto";
@@ -43152,38 +43267,16 @@ function generateLoot({ enemies, partyLevel, items, spells = [], tables, setting
     const extra = setting === "extra" ? C2.extra : 1;
     const xp = xpFor(m.challengeRating), minion = isMinion(m) ? C2.minion : 1;
     const carried = carriedGear(m, items);
-    const caster = isCaster(m);
+    if (theme?.harvestNote?.trim() && !harvestNotes.includes(theme.harvestNote.trim())) harvestNotes.push(theme.harvestNote.trim());
     for (let n = 0; n < count; n++) {
       if (share > 0) {
         const [lo, hi] = C2.spread;
         const gp = goldFor(xp, level, gen) * minion * share * extra * (lo + r() * (hi - lo));
         coins2 += gp >= 1 ? Math.round(gp) * 100 : Math.round(gp * 100);
-        if (r() < Math.min(C2.gearCeiling, C2.gearChance * gen * share * extra)) {
-          let it = null;
-          if (carried.length && r() < C2.carriedShare) it = carried[Math.floor(r() * carried.length)];
-          if (it) {
-            if (it.price > cap3) add2(lines, { kind: "gear", name: `${it.name} (damaged)`, qty: 1, value: round2(it.price * C2.damagedShare), damaged: true, scrap: true, id: it.id });
-            else add2(lines, { kind: "gear", name: it.name, qty: 1, value: it.price, id: it.id });
-          } else {
-            const ok = pool.filter((x) => x.price <= cap3 && (x.category !== "focus" || caster));
-            const cat = pick3(r, Object.keys(C2.gearWeights).filter((c2) => ok.some((x) => x.category === c2)), (c2) => C2.gearWeights[c2]);
-            const list = ok.filter((x) => x.category === cat);
-            const got = list[Math.floor(r() * list.length)];
-            if (got) {
-              const qty = got.bundle ? Math.min(got.bundle, roll("2d10", "normal", r).total) : 1;
-              add2(lines, { kind: "gear", name: got.name, qty, value: got.price, id: got.id });
-            }
-          }
-        }
-        const chance = Math.min(C2.itemCeiling, C2.itemChance * gen * share);
-        for (let k = 0; k < 2 && theme?.items?.length && r() < (k ? chance / 2 : chance); k++) {
-          const it = pick3(r, theme.items);
-          if (it) add2(lines, { kind: "item", name: it.name, qty: qtyOf(it.qty, r), value: Number(it.value) || 0, desc: flavorOf(it) });
-        }
-        const minorHere = minorPool.filter((x) => dropsHere(x, [m], tables));
-        if (minorHere.length && r() < Math.min(C2.minorCeiling, C2.minorChance * gen * share * extra)) {
-          const it = pick3(r, minorHere, (x) => x.creatures?.length && comesFrom(x, [m], tables) ? C2.minorLinkedWeight : 1);
-          add2(lines, { kind: "minor", id: it.id, name: it.name, qty: 1, value: Number(it.price) > 0 ? Number(it.price) : RARITY_VALUE[it.rarity] / (it.consumable ? 2 : 1) || 0 });
+        if (carried.length && r() < Math.min(C2.gearCeiling, C2.gearChance * gen * share * extra)) {
+          const it = carried[Math.floor(r() * carried.length)];
+          if (it.price > cap3) add2(lines, { kind: "gear", name: `${it.name} (damaged)`, qty: 1, value: round2(it.price * C2.damagedShare), damaged: true, scrap: true, id: it.id });
+          else add2(lines, { kind: "gear", name: it.name, qty: 1, value: it.price, id: it.id });
         }
       }
       const own = parts.filter((x) => comesFrom(x, [m], tables));
@@ -43193,56 +43286,221 @@ function generateLoot({ enemies, partyLevel, items, spells = [], tables, setting
           same.total += qty * value;
           same.qty += qty;
           if (!same.from.includes(m.name)) same.from.push(m.name);
-        } else harvest.push({ kind: "harvest", name, qty, total: qty * value, from: [m.name], ...id ? { id } : desc ? { desc } : {} });
+        } else harvest.push({ kind: "harvest", name, qty, total: qty * value, from: [m.name], ...id ? { id } : desc ? { desc } : {}, ...madeFrom(name, items) });
       };
       if (own.length) {
         const it = own[Math.floor(r() * own.length)];
         harvested(it.name, qtyOf(it.qty, r), Number(it.price) || 0, it.id);
       }
-      if (theme?.harvest?.length) {
-        const picks2 = Math.max(1, Math.round(C2.harvestPicks * Math.sqrt(gen)) - (own.length ? 1 : 0));
-        const left = [...theme.harvest];
+      if (theme?.harvest?.some((x) => x?.name)) {
+        const all = !!theme.harvestAll;
+        const picks2 = all ? theme.harvest.length : Math.max(1, Math.round(C2.harvestPicks * Math.sqrt(gen)) - (own.length ? 1 : 0));
+        const left = theme.harvest.filter((x) => x?.name);
         const scale = Math.min(30, Math.max(0.5, Math.sqrt(xpFor(m.challengeRating) / 200)));
         for (let k = 0; k < picks2 && left.length; k++) {
-          const it = pick3(r, left);
+          const it = all ? left[0] : pick3(r, left);
           if (!it) break;
           left.splice(left.indexOf(it), 1);
-          const name = it.name.replace(/\s*\(\{breath\}\)/, breathType(m) ? ` (${breathType(m)})` : "").replace("{breath}", breathType(m));
+          const base = Array.isArray(it.byCr) && it.byCr.length ? band(it.byCr, crValue(m.challengeRating)) : it.name;
+          const name = String(base).replace(/\s*\(\{breath\}\)/, breathType(m) ? ` (${breathType(m)})` : "").replace("{breath}", breathType(m));
           harvested(name, qtyOf(it.qty, r), (Number(it.value) || 0) * scale, null, flavorOf(it));
         }
       }
     }
   }
-  const magicCount = Math.max(0, Math.round(Number(settings3.magic) || 0));
-  if (magicCount) {
-    const crs = enemies.filter((x) => x.monster && x.monster.loot !== "none").map((x) => x.monster.challengeRating);
-    const maxCr = crs.reduce((a2, b2) => crValue(b2) > crValue(a2) ? b2 : a2, "0");
-    const top = rarityCap(level, maxCr);
-    const allowed = RARITIES.slice(1, RARITIES.indexOf(top) + 1);
-    const foes = enemies.filter((x) => x.monster).map((x) => x.monster);
-    const magic = items.filter((x) => isToggleMagic(x) && allowed.includes(x.rarity) && dropsHere(x, foes, tables));
-    for (let n = 0; n < magicCount; n++) {
-      const rarity = pick3(r, allowed, (x) => C2.rarityWeights[x] * (gen > 1 ? gen ** RARITIES.indexOf(x) : 1));
-      const choices = [...magic.filter((x) => x.rarity === rarity), ...spells.length ? [{ scroll: true, rarity, consumable: true }] : []];
-      const it = pick3(r, choices, (x) => (x.consumable ? C2.consumableWeight : 1) * (comesFrom(x, foes, tables) ? C2.linkedWeight : 1));
-      if (!it) continue;
-      add2(lines, it.scroll ? spellScroll(r, rarity, spells) : magicLine(r, it, items));
+  if (coins2 >= 100) coins2 = Math.round(coins2 / 100) * 100;
+  const slot = (key3, roll1, taken2) => {
+    let line = null;
+    const seen2 = /* @__PURE__ */ new Set();
+    for (let b2 = 0; b2 <= (Number(rerolls[key3]) || 0); b2++) {
+      const rr = rng(`${seed}|${key3}|${b2}`);
+      line = roll1(rr, /* @__PURE__ */ new Set([...taken2, ...seen2])) || roll1(rng(`${seed}|${key3}|${b2}|own`), taken2) || roll1(rng(`${seed}|${key3}|${b2}|any`), /* @__PURE__ */ new Set()) || line;
+      if (line) seen2.add(line.name);
     }
+    return line ? { ...line, slot: key3 } : null;
+  };
+  const taken = /* @__PURE__ */ new Set();
+  const take = (list, line) => {
+    if (line) {
+      list.push(line);
+      taken.add(line.name);
+    }
+  };
+  {
+    const pockets2 = (rr) => {
+      const got2 = [];
+      for (const { monster: m, count } of enemies) {
+        if (!m || !(count > 0) || (m.loot || "auto") === "none") continue;
+        const { theme } = themeFor(m, tables);
+        const share = LOOT_LEVELS[theme?.loot]?.share ?? 1;
+        const list = (theme?.items || []).filter((x) => x?.name);
+        if (!(share > 0) || !list.length) continue;
+        const chance = Math.min(C2.itemCeiling, C2.itemChance * gen * share);
+        for (let n = 0; n < count; n++) for (let k = 0; k < 2 && rr() < (k ? chance / 2 : chance); k++) {
+          const it = pick3(rr, list);
+          if (!it) continue;
+          const x = { name: it.name, qty: qtyOf(it.qty, rr), value: Number(it.value) || 0, desc: flavorOf(it) };
+          const same = got2.find((y) => y.name === x.name && y.value === x.value);
+          if (same) same.qty += x.qty;
+          else got2.push(x);
+        }
+      }
+      return got2.sort((a2, b2) => b2.value * b2.qty - a2.value * a2.qty);
+    };
+    const sig = (g) => g.map((x) => `${x.qty}\xD7${x.name}`).join("|");
+    let got = pockets2(rng(`${seed}|sundries|0`));
+    const seen2 = /* @__PURE__ */ new Set([sig(got)]);
+    for (let b2 = 1; got.length && b2 <= Math.min(200, Number(rerolls.sundries) || 0); b2++) {
+      let next2 = null, spare = null;
+      for (let tries = 0; tries < 12 && !next2; tries++) {
+        const g = pockets2(rng(`${seed}|sundries|${b2}${tries ? `|${tries}` : ""}`));
+        if (g.length && !seen2.has(sig(g))) next2 = g;
+        else if (g.length) spare ||= g;
+      }
+      got = next2 || spare || got;
+      seen2.add(sig(got));
+    }
+    if (got.length) lines.push({ kind: "sundries", name: "Sundries", qty: 1, value: roughly(got.reduce((n, x) => n + x.qty * x.value, 0)), parts: got, slot: "sundries" });
+  }
+  const fight = findsFor(enemies, party, rules, gen, tables);
+  const ctx = findPools({ items, spells, foes: looting, tables, level, gen });
+  {
+    const rr = rng(`${seed}|finds`);
+    const count = Math.floor(fight.expected) + (rr() < fight.expected % 1 ? 1 : 0);
+    const found = [];
+    for (let n = 0; n < count; n++) take(found, slot(`find:${n}`, (r1, not) => pickFind(r1, ctx, not), taken));
+    lines.unshift(...found);
+  }
+  const magicCount = Math.max(0, Math.round(Number(settings3.magic) || 0));
+  const crs = looting.map((m) => m.challengeRating);
+  const maxCr = crs.reduce((a2, b2) => crValue(b2) > crValue(a2) ? b2 : a2, "0");
+  const top = rarityCap(level, maxCr);
+  const allowed = RARITIES.slice(1, RARITIES.indexOf(top) + 1);
+  const magic = items.filter((x) => isToggleMagic(x) && allowed.includes(x.rarity) && dropsHere(x, foes, tables));
+  const linkedMagic = new Set(magic.filter((x) => comesFrom(x, foes, tables)));
+  const magicPick = (r1, not, permanentOnly) => {
+    const pool = magic.filter((x) => !(permanentOnly && x.consumable));
+    const rarity = pick3(r1, allowed.filter((a2) => !permanentOnly || pool.some((x) => x.rarity === a2)), (x) => C2.rarityWeights[x] * (gen > 1 ? gen ** RARITIES.indexOf(x) : 1));
+    if (!rarity) return null;
+    const choices = [...pool.filter((x) => x.rarity === rarity), ...spells.length && !permanentOnly ? [{ scroll: true, rarity, consumable: true }] : []];
+    for (let tries = 0; tries < 6; tries++) {
+      const it = pick3(r1, choices, (x) => (x.consumable ? C2.consumableWeight : 1) * (linkedMagic.has(x) ? C2.linkedWeight : 1));
+      if (!it) return null;
+      const line = it.scroll ? spellScroll(r1, rarity, spells) : magicLine(r1, it, items);
+      if (!not.has(line.name)) return line;
+    }
+    return null;
+  };
+  if (magicCount) {
+    for (let n = 0; n < magicCount; n++) take(lines, slot(`magic:${n}`, (r1, not) => magicPick(r1, not, false), taken));
     notes.push(`Magic items up to ${top} (party level ${level}, strongest enemy CR ${maxCr}).`);
+  }
+  let hoard = null;
+  if (settings3.hoard && !looting.length) notes.push("No hoard: none of these enemies carries loot.");
+  if (settings3.hoard && looting.length) {
+    const H = C2.hoard;
+    const boss = looting.reduce((a2, b2) => crValue(b2.challengeRating) > crValue(a2.challengeRating) ? b2 : a2);
+    const rr = rng(`${seed}|hoard`);
+    const total = goldFor(xpFor(boss.challengeRating), level, gen) * H.gold * (H.spread[0] + rr() * (H.spread[1] - H.spread[0]));
+    const out = [];
+    let left = total * (1 - H.coinShare), spent = 0;
+    const pieces = H.valuables[0] + Math.floor(rr() * (H.valuables[1] - H.valuables[0] + 1));
+    for (let n = 0; n < pieces; n++) {
+      const want = left / (pieces - n) * (0.6 + 0.8 * rr());
+      const tier = [...VALUABLES].reverse().find((t) => t.value <= want);
+      if (!tier) continue;
+      const name = tier.names[Math.floor(rr() * tier.names.length)];
+      const same = out.find((x) => x.name === name);
+      if (same) same.qty++;
+      else out.push({ kind: "valuable", name, qty: 1, value: tier.value });
+      left -= tier.value;
+      spent += tier.value;
+    }
+    const rich = { ...ctx, cap: ctx.cap * H.findCap, min: ctx.cap * H.findCap * 0.1 };
+    for (let n = 0; n < H.finds; n++) take(out, slot(`hoard:find:${n}`, (r1, not) => pickFind(r1, rich, not), taken));
+    for (let n = 0; n < H.magic; n++) take(out, slot(`hoard:magic:${n}`, (r1, not) => magicPick(r1, not, true), taken));
+    hoard = { from: boss.name, coins: Math.max(0, Math.round(total - spent)) * 100, lines: out };
   }
   for (const x of harvest) {
     x.value = roughly(x.total / x.qty);
     delete x.total;
   }
-  const worth = (kind2) => round2(lines.filter((x) => kind2 === "magic" === (x.kind === "magic")).reduce((n, x) => n + x.qty * x.value, 0));
-  return { seed, coins: coins2, lines, harvest, totalGp: round2(coins2 / 100 + worth("other")), magicGp: worth("magic"), notes, partyLevel: level, generosity: gen };
+  const sum = (list, magicOnly) => list.filter((x) => magicOnly === (x.kind === "magic")).reduce((n, x) => n + x.qty * x.value, 0);
+  const every = [...lines, ...hoard?.lines || []];
+  return {
+    seed,
+    coins: coins2,
+    lines,
+    harvest,
+    harvestNotes,
+    hoard,
+    fight,
+    notes,
+    partyLevel: level,
+    generosity: gen,
+    totalGp: round2((coins2 + (hoard?.coins || 0)) / 100 + sum(every, false)),
+    magicGp: round2(sum(every, true))
+  };
+}
+function madeFrom(name, items) {
+  const want = lc3(String(name).match(/\(for (?:an? |the )?([^;)]+)/i)?.[1]).replace(/ (weapon|armor)$/, "").trim();
+  if (!want) return {};
+  const it = items.find((x) => lc3(x.name) === want) || items.find((x) => lc3(x.name).includes(want));
+  return it ? { makes: { id: it.id, name: it.name } } : {};
+}
+function findPools({ items, spells, foes, tables, level, gen }) {
+  const F = LOOT_CONFIG.finds;
+  const cap3 = band(F.caps, level) * gen;
+  const here = items.filter((x) => x.loot !== false && !isPart(x) && dropsHere(x, foes, tables) && !(x.find && x.creatures?.length && !comesFrom(x, foes, tables)));
+  const close2 = (x) => comesFrom({ ...x, creatures: x.creatures.filter((c2) => !/^\s*type\s*:/i.test(c2)) }, foes, tables);
+  const supplies = new Set(LOOT_CONFIG.supplies.map(lc3));
+  return {
+    cap: cap3,
+    items,
+    spells,
+    consumable: here.filter((x) => isTrueMagic(x) && x.consumable),
+    // things with a use: the SRD's own (acid, antitoxin, a healer's kit) and any ordinary item of the user's
+    supply: here.filter((x) => x.category !== "magic" && x.category !== "trinket" && x.carried !== false && Number(x.price) > 0 && (supplies.has(lc3(x.name)) || x.source && x.source !== "Built-in")),
+    curio: here.filter((x) => x.category === "trinket" || isTrueMagic(x) && x.rarity === "Common" && !x.consumable),
+    // how much likelier an item of these creatures is: less when all that links it is their type ("type: Humanoid")
+    linked: new Map(here.filter((x) => x.creatures?.length && comesFrom(x, foes, tables)).map((x) => [x, close2(x) ? F.linked : F.linkedType])),
+    caster: foes.some(isCaster)
+  };
+}
+function pickFind(r, ctx, not) {
+  const F = LOOT_CONFIG.finds;
+  const ok = (x) => worthOf(x) <= ctx.cap && worthOf(x) >= (ctx.min || 0);
+  const pools = { consumable: ctx.consumable.filter(ok), supply: ctx.supply.filter(ok), curio: ctx.curio.filter(ok) };
+  pools.staple = pools.consumable.filter((x) => LOOT_CONFIG.staples.test(x.name));
+  const levels2 = ctx.spells.length ? SCROLL_VALUE.map((v, l) => l).filter((l) => SCROLL_VALUE[l] <= ctx.cap && ctx.spells.some((s) => s.level === l)) : [];
+  const kinds2 = Object.keys(F.weights).filter((k) => k === "scroll" ? levels2.length : pools[k].length);
+  for (let tries = 0; tries < 8; tries++) {
+    const sub = pick3(r, kinds2, (k) => F.weights[k] * (k === "scroll" && ctx.caster ? F.casterScroll : 1));
+    if (!sub) return null;
+    let line = null;
+    if (sub === "scroll") {
+      const lvl = pick3(r, levels2, (l) => 1 / (l + 1));
+      const list = ctx.spells.filter((s2) => s2.level === lvl);
+      const s = list[Math.floor(r() * list.length)];
+      line = s ? { kind: "find", sub, name: scrollName(s, lvl), qty: 1, value: SCROLL_VALUE[lvl], rarity: scrollRarity(lvl), spell: s.name } : null;
+    } else {
+      const it = pick3(r, pools[sub], (x) => ctx.linked.get(x) || 1);
+      if (sub === "supply") line = { kind: "find", sub, name: it.name, qty: qtyOf(it.qty, r), value: Number(it.price), id: it.id };
+      else {
+        const made = it.category === "magic" ? magicLine(r, it, ctx.items) : { name: it.name, qty: 1, value: worthOf(it), id: it.id };
+        line = { ...made, kind: "find", sub: sub === "staple" ? "consumable" : sub, ...sub === "curio" ? { minor: true } : {} };
+      }
+    }
+    if (line && !not.has(line.name) && line.value <= ctx.cap) return line;
+  }
+  return null;
 }
 function spellScroll(r, rarity, spells) {
   const levels2 = SCROLL_LEVELS[rarity].filter((l) => spells.some((s2) => s2.level === l));
   const lvl = levels2[Math.floor(r() * levels2.length)] ?? 1;
   const list = spells.filter((s2) => s2.level === lvl);
   const s = list[Math.floor(r() * list.length)];
-  return { kind: "magic", name: `Spell Scroll: ${s?.name || "unknown spell"} (${lvl ? `level ${lvl}` : "cantrip"})`, qty: 1, value: SCROLL_VALUE[lvl], rarity, ...s ? { spell: s.name } : {} };
+  return { kind: "magic", name: scrollName(s, lvl), qty: 1, value: SCROLL_VALUE[lvl], rarity, ...s ? { spell: s.name } : {} };
 }
 function magicLine(r, it, items) {
   let value = Number(it.price) > 0 ? Number(it.price) : RARITY_VALUE[it.rarity] / (it.consumable ? 2 : 1);
@@ -43287,7 +43545,7 @@ function priceText(gp) {
   if (gp >= 1) return `${Number(gp.toFixed(2)).toLocaleString()} gp`;
   return coinText(Math.max(1, Math.round(gp * 100)));
 }
-var LOOT_CONFIG, RARITIES, RARITY_VALUE, PARTY_CAP, CR_CAP, SCROLL_LEVELS, SCROLL_VALUE, GENEROSITY, generosityName, LOOT_SETTINGS, band, lowerRarity, rarityCap, gearCap, words, dropsHere, isPart, isTrueMagic, isToggleMagic, isMinorMagic, lc3, isCaster, qtyOf, round2, roughly;
+var LOOT_CONFIG, RARITIES, RARITY_VALUE, PARTY_CAP, CR_CAP, SCROLL_LEVELS, SCROLL_VALUE, GENEROSITY, generosityName, LOOT_SETTINGS, band, lowerRarity, rarityCap, gearCap, words, dropsHere, isPart, isTrueMagic, isToggleMagic, lc3, isCaster, qtyOf, round2, roughly, worthOf, scrollName, scrollRarity;
 var init_loot = __esm({
   "src/loot.js"() {
     init_rules();
@@ -43306,26 +43564,49 @@ var init_loot = __esm({
       // a creature set to "Extra": ×2 coins and ×2 gear chance
       gearChance: 0.2,
       gearCeiling: 0.9,
-      carriedShare: 0.7,
+      // per enemy: one thing it fought with or wore
       gearCaps: [[4, 75], [10, 400], [20, Infinity]],
-      // [up to party level, gp]: × generosity
-      gearWeights: { gear: 40, weapon: 30, ammo: 15, tool: 10, focus: 5 },
+      // [up to party level, gp]: × generosity; dearer gear comes out damaged
       damagedShare: 0.1,
       itemChance: 0.5,
       itemCeiling: 0.9,
-      // pocket items from the theme
+      // pocket items from the theme, folded into the one Sundries line
       harvestPicks: 2,
       // different harvestables per body at Standard
-      // "Magic items found" starts at Uncommon: Common magic is minor magic, found in regular loot instead
+      // "Magic items found" and the hoard start at Uncommon: Common magic turns up as a find instead
       rarityWeights: { Uncommon: 30, Rare: 8, "Very Rare": 2, Legendary: 1 },
       consumableWeight: 3,
       linkedWeight: 10,
       // an item that comes from a creature in the fight (item.creatures)
-      minorChance: 0.04,
-      minorCeiling: 0.15,
-      // now and then a minor magic item (a trinket, or a Common magic item) in regular loot
-      minorLinkedWeight: 4
-      // which one: an item that comes from this creature (item.creatures) is 4x as likely
+      // finds: a few things worth having, rolled for the fight as a whole
+      finds: {
+        base: [0.3, 0.9],
+        // finds = 0.3 + 0.9 × (the fight's XP / the top step's, at most 1): 1.2 for a High fight
+        unknown: 0.5,
+        // that share, when the encounter has no party to measure against
+        boss: 2,
+        bossOver: 1.5,
+        // a fight with a legendary creature, or worth 1.5× the top step
+        bossShare: 0.5,
+        // a boss whose theme carries little still has half its finds on it
+        max: 4,
+        extra: 1.5,
+        caps: [[4, 100], [10, 300], [16, 1200], [20, 6e3]],
+        // [up to party level, gp each]: × generosity
+        // staple: a Potion of Healing, as its own share so a big library doesn't crowd it out
+        weights: { consumable: 42, staple: 18, supply: 20, scroll: 10, curio: 10 },
+        casterScroll: 2.5,
+        // scrolls, with a spellcaster among the enemies
+        linked: 8,
+        linkedType: 2
+        // an item that comes from a creature in the fight; by its type only
+      },
+      staples: /^potion of (greater )?healing$/i,
+      // SRD equipment worth finding (the rest of the equipment list is what a shop is for)
+      supplies: ["Acid", "Alchemist\u2019s Fire", "Antitoxin", "Holy Water", "Healer\u2019s Kit", "Basic Poison", "Hunting Trap"],
+      // the boss's hoard: gold = hoard.gold × the boss's own gold, part of it as gems and art; finds up to findCap × the
+      // usual price cap; one permanent magic item
+      hoard: { gold: 15, spread: [0.75, 1.25], coinShare: 0.55, valuables: [2, 4], finds: 2, findCap: 2, magic: 1 }
     };
     RARITIES = ["Common", "Uncommon", "Rare", "Very Rare", "Legendary"];
     RARITY_VALUE = { Common: 100, Uncommon: 400, Rare: 4e3, "Very Rare": 4e4, Legendary: 2e5 };
@@ -43342,10 +43623,9 @@ var init_loot = __esm({
     gearCap = (partyLevel, generosity) => band(LOOT_CONFIG.gearCaps, partyLevel) * generosity;
     words = (s) => String(s || "").toLowerCase().replace(/[’']/g, "").split(/[^a-z0-9]+/).filter(Boolean);
     dropsHere = (item, monsters, tables) => !item.onlyFrom || comesFrom(item, monsters, tables);
-    isPart = (x) => x.category !== "magic" && (x.component || x.creatures?.length && x.category !== "trinket");
+    isPart = (x) => x.category !== "magic" && !x.find && (x.component || x.creatures?.length && x.category !== "trinket");
     isTrueMagic = (x) => x.category === "magic" && x.loot !== false && !!String(x.text || "").trim();
     isToggleMagic = (x) => isTrueMagic(x) && x.rarity !== "Common";
-    isMinorMagic = (x) => x.loot !== false && !isPart(x) && (x.category === "trinket" || isTrueMagic(x) && x.rarity === "Common");
     lc3 = (s) => String(s || "").toLowerCase();
     isCaster = (m) => ["traits", "actions"].some((k) => (m[k] || []).some((e2) => /spellcasting/i.test(e2.name || "")));
     qtyOf = (q, r) => {
@@ -43355,6 +43635,9 @@ var init_loot = __esm({
     };
     round2 = (n) => Math.round(n * 100) / 100;
     roughly = (gp) => gp >= 100 ? Math.round(gp / 10) * 10 : gp >= 1 ? Math.round(gp) : round2(gp);
+    worthOf = (x) => Number(x.price) > 0 ? Number(x.price) : (RARITY_VALUE[x.rarity] || 0) / (x.consumable ? 2 : 1);
+    scrollName = (s, lvl) => `Spell Scroll: ${s?.name || "unknown spell"} (${lvl ? `level ${lvl}` : "cantrip"})`;
+    scrollRarity = (lvl) => RARITIES.find((x) => SCROLL_LEVELS[x].includes(lvl));
   }
 });
 
@@ -65839,19 +66122,32 @@ function encounterLevel(enc2) {
   const p = encounterParty(enc2);
   return p.length ? Math.round(p.reduce((n, x) => n + x.level, 0) / p.length) : null;
 }
+function sundriesText(parts, show3 = 2) {
+  const name = (x) => `${x.qty > 1 ? `${x.qty} \xD7 ` : ""}${x.name}`;
+  const rest = parts.length - show3;
+  return parts.slice(0, show3).map(name).join(", ") + (rest > 0 ? ` and ${rest} more` : "");
+}
 function lootDialog(enc2) {
   const enemies = encounterEnemies(enc2).map((x) => ({ ...x, on: true }));
   const tables = currentTables();
-  const st = { generosity: lootSettings().generosity, magic: false, magicCount: 1, level: encounterLevel(enc2) ?? 1, seed: newSeed() };
+  const party = encounterParty(enc2);
+  const st = { generosity: lootSettings().generosity, magic: false, magicCount: 1, hoard: false, level: encounterLevel(enc2) ?? 1, seed: newSeed(), rerolls: {}, sundriesOpen: false };
+  const level0 = st.level;
+  const changed3 = () => {
+    st.rerolls = {};
+    draw2();
+  };
   const out = h("div.loot-out");
   const draw2 = () => {
     const res = generateLoot({
       enemies: enemies.filter((x) => x.on),
       partyLevel: st.level,
+      party: !party.length ? null : st.level === level0 ? party : party.map(() => st.level),
+      rules: enc2.rules || "2024",
       items: allItems(),
       spells: allSpells().filter((s) => s.loot !== false),
       tables,
-      settings: { generosity: st.generosity, magic: st.magic ? st.magicCount : 0 },
+      settings: { generosity: st.generosity, magic: st.magic ? st.magicCount : 0, hoard: st.hoard, rerolls: st.rerolls },
       seed: st.seed
     });
     pockets.clear();
@@ -65860,41 +66156,62 @@ function lootDialog(enc2) {
       return h("span.cond-link", { tabindex: 0, dataset: { pocket: pockets.size - 1 } }, x.name);
     };
     const nameOf = (x) => x.desc && !x.id ? pocket(x) : x.id ? h("span.cond-link", { tabindex: 0, dataset: { item: x.id } }, x.name) : x.spell ? h("span.cond-link", { tabindex: 0, dataset: { spell: x.spell } }, x.name) : x.name;
-    const line = (x) => h(
-      "li",
-      x.qty > 1 ? h("span.loot-qty", `${x.qty} \xD7`) : null,
-      " ",
-      nameOf(x),
-      " ",
-      h("span.muted", x.scrap ? `scrap ${priceText(x.value)}` : x.qty > 1 ? `${priceText(x.value)} each` : priceText(x.value)),
-      x.rarity ? h("span.tag", x.rarity.toUpperCase()) : x.kind === "minor" ? h("span.tag", "MINOR MAGIC") : null
-    );
-    const gear2 = res.lines.filter((x) => x.kind !== "magic"), magic = res.lines.filter((x) => x.kind === "magic");
+    const qty = (x) => x.qty > 1 ? h("span.loot-qty", `${x.qty} \xD7`) : null;
+    const price = (x) => h("span.muted", x.scrap ? `scrap ${priceText(x.value)}` : x.qty > 1 ? `${priceText(x.value)} each` : priceText(x.value));
+    const again1 = (x) => x.slot ? h("button.icon-btn.loot-again", {
+      title: "Roll this one again",
+      "aria-label": `Roll ${x.name} again`,
+      // (inside the Sundries summary, the click must not open or close it)
+      onclick: (e2) => {
+        e2.preventDefault();
+        e2.stopPropagation();
+        st.rerolls = { ...st.rerolls, [x.slot]: (st.rerolls[x.slot] || 0) + 1 };
+        draw2();
+      }
+    }, "\u21BB") : null;
+    const tag2 = (x) => x.rarity ? h("span.tag", x.rarity.toUpperCase()) : x.minor ? h("span.tag", "TRINKET") : null;
+    const line = (x) => x.kind === "sundries" ? h("li", h(
+      "details.loot-sundries",
+      { open: st.sundriesOpen, ontoggle: (e2) => {
+        st.sundriesOpen = e2.target.open;
+      } },
+      h("summary", h("strong", "Sundries"), ": ", sundriesText(x.parts), " ", price(x), again1(x)),
+      h("ul.loot-list", x.parts.map((p) => h("li", qty(p), " ", p.desc ? pocket({ ...p, kind: "item" }) : p.name, " ", h("span.muted", priceText(p.value)))))
+    )) : h("li", qty(x), " ", nameOf(x), " ", price(x), tag2(x), again1(x));
+    const finds = res.lines.filter((x) => x.kind === "find"), rest = res.lines.filter((x) => x.kind === "gear" || x.kind === "sundries"), magic = res.lines.filter((x) => x.kind === "magic");
     fill(
       out,
       h("div.loot-coins", h("span.loot-label", "Coins"), coinText(res.coins)),
-      h("h4", "Items"),
-      gear2.length ? h("ul.loot-list", gear2.map(line)) : h("p.muted", "Nothing worth taking."),
+      h("h4", "Finds"),
+      finds.length ? h("ul.loot-list", finds.map(line)) : h("p.muted", res.fight.expected > 0 ? "Nothing special this time." : "These enemies carry nothing worth finding."),
+      rest.length ? [h("h4", "Also on them"), h("ul.loot-list", rest.map(line))] : null,
       st.magic ? [h("h4", "Magic items"), magic.length ? h("ul.loot-list", magic.map(line)) : h("p.muted", "No magic item could be chosen.")] : null,
+      res.hoard ? [
+        h("h4", `Hoard: ${res.hoard.from}`),
+        h("ul.loot-list", h("li", h("strong", coinText(res.hoard.coins)), " ", h("span.muted", "in coins")), res.hoard.lines.map(line))
+      ] : null,
       res.harvest.length ? [
         h("h4", "Harvestable"),
-        h("p.hint", "Not picked up with the rest: the party has to take the time to harvest these."),
+        res.harvestNotes.length ? res.harvestNotes.map((n) => h("p.hint", n)) : h("p.hint", "Not picked up with the rest: the party has to take the time to harvest these."),
         h("ul.loot-list", res.harvest.map((x) => h(
           "li",
-          x.qty > 1 ? h("span.loot-qty", `${x.qty} \xD7`) : null,
+          qty(x),
           " ",
           nameOf(x),
           " ",
-          h("span.muted", `~${priceText(x.value)}${x.qty > 1 ? " each" : ""} \xB7 ${x.from.join(", ")}`)
+          h("span.muted", `~${priceText(x.value)}${x.qty > 1 ? " each" : ""} \xB7 ${x.from.join(", ")}`),
+          x.makes ? [h("span.muted", " \xB7 makes "), h("span.cond-link", { tabindex: 0, dataset: { item: x.makes.id } }, x.makes.name)] : null
         )))
       ] : null,
-      h("p.hint", "Hover an underlined name to read it; click to pin it, then Copy as image."),
+      h("p.hint", "Hover an underlined name to read it; click to pin it, then Copy as image. \u21BB rolls one line again."),
       h("p.loot-total", res.totalGp ? `Worth about ${priceText(Math.round(res.totalGp) || res.totalGp)} in coins and items` : "No coins or items", res.magicGp ? `, plus ${priceText(res.magicGp)} in magic items` : "", "."),
+      h("p.hint", (res.fight.assumed ? "No party on this encounter, so the fight counts as a middling one" : res.fight.boss ? "A boss fight" : `${res.fight.difficulty === "Trivial" ? "A trivial" : `A ${res.fight.difficulty}`} fight`) + `: about ${Number(res.fight.expected.toFixed(1))} ${res.fight.expected.toFixed(1) === "1.0" ? "find" : "finds"} before the dice. A harder fight turns up more.` + (res.fight.boss && !st.hoard ? " Tick Boss hoard for its stash." : "")),
       res.notes.map((n) => h("p.hint", n))
     );
   };
   const again = () => {
     st.seed = newSeed();
+    st.rerolls = {};
     draw2();
   };
   const gLabel = h("strong.loot-gen-label");
@@ -65910,14 +66227,14 @@ function lootDialog(enc2) {
     oninput: (e2) => {
       st.generosity = Number(e2.target.value);
       showGen();
-      draw2();
+      changed3();
     }
   });
   const stops = h("div.loot-stops", GENEROSITY.stops.map(([g, name]) => h("button.link", { onclick: () => {
     st.generosity = g;
     slider.value = g;
     showGen();
-    draw2();
+    changed3();
   } }, name)));
   showGen();
   const count = h("input.loot-count", {
@@ -65939,7 +66256,7 @@ function lootDialog(enc2) {
       { title: none ? "Set to carry no loot in Creatures" : `Loot theme: ${t?.name || "none"} (${LOOT_LEVELS[t?.loot]?.label || "no loot"})` },
       h("input", { type: "checkbox", checked: x.on, disabled: none, onchange: (e2) => {
         x.on = e2.target.checked;
-        draw2();
+        changed3();
       } }),
       `${x.count} \xD7 ${x.monster.name}`,
       h("span.muted", none ? " (no loot)" : ` \xB7 ${t?.name || "no theme"}`)
@@ -65954,7 +66271,7 @@ function lootDialog(enc2) {
         "div.form-grid",
         h("label", "Party level", h("input", { type: "number", min: 1, max: 20, value: st.level, oninput: (e2) => {
           st.level = Math.min(20, Math.max(1, Number(e2.target.value) || 1));
-          draw2();
+          changed3();
         } })),
         h(
           "div",
@@ -65964,6 +66281,15 @@ function lootDialog(enc2) {
             draw2();
           } }), "Magic items found"),
           h("div.loot-row", h("span.muted", "How many"), count)
+        ),
+        h(
+          "label.check-row",
+          { title: "The strongest enemy\u2019s stash: a pile of coins, gems and art, two better finds and one permanent magic item" },
+          h("input", { type: "checkbox", checked: st.hoard, onchange: (e2) => {
+            st.hoard = e2.target.checked;
+            draw2();
+          } }),
+          "Boss hoard"
         )
       ),
       h("details", h("summary", `From ${enemies.reduce((n, x) => n + x.count, 0)} enemies`), who)
@@ -69987,11 +70313,22 @@ function itemEditor(it, { changed: changed3, redraw }) {
         changed3();
         redraw();
       }),
-      !magic ? check("Creature part (harvested from its creatures)", !!it.component, (on) => {
-        if (on) it.component = true;
-        else delete it.component;
+      !magic ? check("Creature part (harvested from its creatures)", !!it.component && !it.find, (on) => {
+        if (on) {
+          it.component = true;
+          delete it.find;
+        } else delete it.component;
         changed3();
+        redraw();
       }, "Listed as a harvestable when a creature it comes from is in the fight; never found on a body as gear") : null,
+      !magic && it.category !== "trinket" ? check("Carried by its creatures (a find)", !!it.find, (on) => {
+        if (on) {
+          it.find = true;
+          delete it.component;
+        } else delete it.find;
+        changed3();
+        redraw();
+      }, 'For an ordinary item with "Comes from" creatures: they carry it (a mage\u2019s reagents, a hunter\u2019s herbs), so it turns up as a find in their fights. Off: it is harvested from them') : null,
       !magic ? check("Small enough to carry on a body", it.carried !== false, (on) => {
         it.carried = on;
         changed3();
@@ -72066,7 +72403,7 @@ function showLootTables() {
 }
 var defaults = () => new Map(defaultLootThemes().map((t) => [t.id, t]));
 var record = (id) => store.loot.find((x) => x.id === id);
-var FIELDS2 = ["name", "loot", "keywords", "onlyTypes", "items", "harvest"];
+var FIELDS2 = ["name", "loot", "keywords", "onlyTypes", "items", "harvest", "harvestAll", "harvestNote"];
 var edited = (t) => {
   const d = defaults().get(t.id);
   return !!d && !!record(t.id) && FIELDS2.some((k) => JSON.stringify(d[k]) !== JSON.stringify(t[k]));
@@ -72258,8 +72595,28 @@ function renderEdit3() {
         e2.target.closest("details").querySelector("summary").textContent = `Keywords only for these creature types (${t.onlyTypes.length ? t.onlyTypes.join(", ") : "any"})`;
       } }), ty)))
     ),
-    entries("items", "Pocket items", "Ordinary things a creature of this theme carries, rolled alongside its coins and gear. Value is in gp each (0.1 = 1 sp)."),
-    entries("harvest", "Harvestables", "What the party can take from the body. Values are for a CR 1 creature and grow with CR. Listed apart from the loot. In a name, {breath} becomes the damage type of the creature\u2019s breath weapon.")
+    entries("items", "Pocket items", "Ordinary things a creature of this theme carries. In the loot list they are folded into one Sundries line, with the dearest named first. Value is in gp each (0.1 = 1 sp)."),
+    entries("harvest", "Harvestables", 'What the party can take from the body. Values are for a CR 1 creature and grow with CR. Listed apart from the loot. In a name, {breath} becomes the damage type of the creature\u2019s breath weapon, and "(for a Cloak of Scales)" links the line to that item.'),
+    h(
+      "label.check-row",
+      { title: "On: every body yields each harvestable listed, in the quantity given (a machine\u2019s parts). Off: a couple of them, picked at random" },
+      h("input", { type: "checkbox", checked: !!t.harvestAll, onchange: (e2) => {
+        if (e2.target.checked) t.harvestAll = true;
+        else delete t.harvestAll;
+        changed3();
+      } }),
+      "A body yields everything listed"
+    ),
+    h(
+      "label",
+      { title: "Shown with this theme\u2019s harvestables in the loot list: who can take them, the check, how long it takes" },
+      "Harvest note",
+      h("input", { type: "text", value: t.harvestNote || "", placeholder: "e.g. Tinker\u2019s tools, DC 13, 30 minutes", oninput: (e2) => {
+        if (e2.target.value.trim()) t.harvestNote = e2.target.value;
+        else delete t.harvestNote;
+        changed3();
+      } })
+    )
   );
   renderSide();
 }
@@ -72306,7 +72663,7 @@ function renderSide() {
       out,
       h("div.hint", `5 creatures of CR ${sampleCr}, party level ${level}, Standard generosity:`),
       h("div", h("strong", "Coins: "), coinText(res.coins)),
-      res.lines.length ? h("ul.loot-list", res.lines.map((x) => h("li", `${x.qty > 1 ? `${x.qty} \xD7 ` : ""}${x.name} `, h("span.muted", priceText(x.value))))) : h("div.muted", "No items."),
+      res.lines.length ? h("ul.loot-list", res.lines.map((x) => h("li", x.kind === "sundries" ? `Sundries: ${sundriesText(x.parts, 3)} ` : `${x.qty > 1 ? `${x.qty} \xD7 ` : ""}${x.name} `, h("span.muted", priceText(x.value))))) : h("div.muted", "No items."),
       res.harvest.length ? [h("strong", "Harvestable"), h("ul.loot-list", res.harvest.map((x) => h("li", `${x.qty > 1 ? `${x.qty} \xD7 ` : ""}${x.name} `, h("span.muted", `~${priceText(x.value)}`))))] : null
     );
   };
@@ -74392,7 +74749,7 @@ init_fight_settings();
 init_owlbear_settings();
 
 // src/obr/manifest.json
-var version2 = "1.17.3";
+var version2 = "1.18.0";
 
 // src/app.js
 var TABS = [

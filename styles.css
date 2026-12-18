@@ -744,6 +744,11 @@ button.temp { background: #13283a; border-color: #2b5a80; color: #8fd0ff; }
 .loot-list { margin: 4px 0; padding-left: 20px; line-height: 1.7; font-size: var(--fs-16); }
 .loot-qty { font-weight: 700; }
 .loot-list .tag { margin-left: 6px; }
+.loot-again { margin-left: 6px; width: 24px; height: 24px; min-width: 0; font-size: var(--fs-14); vertical-align: middle; opacity: 0.6; }
+.loot-again:hover, .loot-again:focus-visible { opacity: 1; }
+.loot-sundries { display: block; }
+.loot-sundries summary { cursor: pointer; }
+.loot-sundries .loot-list { font-size: var(--fs-14); line-height: 1.5; }
 .loot-total { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line-soft); }
 @media (max-width: 760px) { .loot-dialog { grid-template-columns: 1fr; } }
 /* ---------- items: the Items tab, and the Maker's Item mode ---------- */
