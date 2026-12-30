@@ -74169,6 +74169,7 @@ var view2 = "list";
 var tab = "monsters";
 var shown3 = 40;
 var expanded2 = null;
+var sumOpen = null;
 var listQuery = "";
 var filters = emptyFilter();
 var sort = { key: "name", dir: 1 };
@@ -74552,15 +74553,21 @@ function renderSummary() {
     !levels2.length ? h("div.next-step", h("span", "Add characters to see the difficulty."), h("button", { onclick: manageCharacters }, "Manage characters\u2026")) : null,
     h(
       "div.sum-list",
-      e2.groups.length ? e2.groups.map((g, i) => {
+      e2.groups.length ? e2.groups.flatMap((g, i) => {
         const m = findMonster(g.monsterId);
+        const open3 = !!m && sumOpen === g;
+        const toggle2 = () => {
+          sumOpen = open3 ? null : g;
+          renderSummary();
+        };
+        const tip2 = open3 ? "Hide stat block" : "Show stat block";
         const same = e2.groups.filter((x) => x.monsterId === g.monsterId);
-        return h(
-          "div.sum-mon" + (m ? "" : ".missing") + (g.standby ? ".on-standby" : ""),
-          avatar(m?.avatar, g.name, "md"),
+        const row2 = h(
+          "div.sum-mon" + (m ? "" : ".missing") + (g.standby ? ".on-standby" : "") + (open3 ? ".open" : ""),
+          m ? h("button.sm-pic", { title: tip2, "aria-label": `${tip2}: ${m.name}`, onclick: toggle2 }, avatar(m.avatar, g.name, "md")) : avatar(null, g.name, "md"),
           h(
             "div.sm-main",
-            h("div.sm-name", m?.name || g.name, m && !isHomebrew(m) ? tagFor("srd") : null),
+            h("div.sm-name", m ? h("button.sm-open", { title: tip2, "aria-expanded": String(open3), onclick: toggle2 }, m.name, h("span.chev", open3 ? " \u25B4" : " \u25BE")) : g.name, m && !isHomebrew(m) ? tagFor("srd") : null),
             h("div.sm-sub", m ? `${m.size} ${m.monsterType}` : "Not in your library any more"),
             // Run Encounter: one row for all of them (minions: a count; others: a pack whose damage rolls over)
             g.count > 1 ? h(
@@ -74607,6 +74614,7 @@ function renderSummary() {
             } }, "\u2212")
           )
         );
+        return open3 ? [row2, h("div.sum-detail", statBlock(m, { description: false }))] : [row2];
       }) : tab === "monsters" ? h("div.next-step", h("span", "No monsters yet. Add them with + Add in the list.")) : h("div.next-step", h("span", "No monsters yet."), h("button", { onclick: () => {
         tab = "monsters";
         renderEditor();
@@ -74868,7 +74876,7 @@ init_fight_settings();
 init_owlbear_settings();
 
 // src/obr/manifest.json
-var version2 = "1.18.1";
+var version2 = "1.18.2";
 
 // src/app.js
 var TABS = [
