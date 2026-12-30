@@ -43792,10 +43792,17 @@ function setupCombat(e2, { character, monster, asGroup }) {
   const groupsOf = (id) => entries.filter((x) => x.group && x.g.monsterId === id);
   const singlesOf = (id) => entries.filter((x) => !x.group && x.g.monsterId === id).reduce((n, x) => n + x.g.count, 0);
   const lettered = /* @__PURE__ */ new Map();
+  const wait = (g, c2) => {
+    if (g.standby) {
+      c2.standby = true;
+      c2.hidden = true;
+    }
+    return c2;
+  };
   for (const { g, gi, m, group } of entries) {
     if (group) {
       const mine3 = groupsOf(g.monsterId);
-      list.push(makeGroup({
+      list.push(wait(g, makeGroup({
         key: `g-${g.monsterId}-${gi}`,
         kind: "monster",
         refId: g.monsterId,
@@ -43804,14 +43811,14 @@ function setupCombat(e2, { character, monster, asGroup }) {
         maxHp: m.averageHitPoints ?? 1,
         initBonus: initBonus(m),
         init: null
-      }, g.count, isMinion(m)));
+      }, g.count, isMinion(m))));
       continue;
     }
     const total = singlesOf(g.monsterId);
     for (let k = 0; k < g.count; k++) {
       const i = lettered.get(g.monsterId) || 0;
       lettered.set(g.monsterId, i + 1);
-      list.push({
+      list.push(wait(g, {
         key: `m-${g.monsterId}-${i}`,
         kind: "monster",
         refId: g.monsterId,
@@ -43822,10 +43829,10 @@ function setupCombat(e2, { character, monster, asGroup }) {
         initBonus: m ? initBonus(m) : 0,
         init: null,
         conditions: []
-      });
+      }));
     }
   }
-  return { phase: "setup", round: 1, turnKey: null, selectedKey: list.find((c2) => c2.kind === "monster")?.key || null, combatants: list };
+  return { phase: "setup", round: 1, turnKey: null, selectedKey: (list.find((c2) => c2.kind === "monster" && !c2.standby) || list.find((c2) => c2.kind === "monster"))?.key || null, combatants: list };
 }
 function splitEntry(groups, i, n) {
   const g = groups[i];
@@ -43845,22 +43852,23 @@ function mergeEntries(groups, i) {
   return true;
 }
 function ordered(s) {
-  const here = new Set(s.combatants.map((c2) => c2.key));
-  const leads = s.combatants.filter((c2) => !c2.owner || !here.has(c2.owner)).sort((a2, b2) => (b2.init ?? -99) - (a2.init ?? -99) || (b2.initBonus || 0) - (a2.initBonus || 0) || (a2.kind === "pc" ? -1 : 0) - (b2.kind === "pc" ? -1 : 0) || a2.name.localeCompare(b2.name, void 0, { numeric: true }));
+  const all = s.combatants.filter((c2) => !c2.standby);
+  const here = new Set(all.map((c2) => c2.key));
+  const leads = all.filter((c2) => !c2.owner || !here.has(c2.owner)).sort((a2, b2) => (b2.init ?? -99) - (a2.init ?? -99) || (b2.initBonus || 0) - (a2.initBonus || 0) || (a2.kind === "pc" ? -1 : 0) - (b2.kind === "pc" ? -1 : 0) || a2.name.localeCompare(b2.name, void 0, { numeric: true }));
   const out = [], seen2 = /* @__PURE__ */ new Set();
   const add2 = (c2) => {
     if (seen2.has(c2.key)) return;
     seen2.add(c2.key);
     out.push(c2);
-    for (const f of s.combatants) if (f.owner === c2.key) add2(f);
+    for (const f of all) if (f.owner === c2.key) add2(f);
   };
   leads.forEach(add2);
-  for (const c2 of s.combatants) add2(c2);
+  for (const c2 of all) add2(c2);
   return out;
 }
 function startCombat(s, rollInit2) {
-  for (const c2 of s.combatants) if (c2.init == null && !c2.owner) c2.init = rollInit2(c2);
-  for (const c2 of s.combatants) if (c2.owner) c2.init = ownerInit(s, c2) ?? c2.init ?? rollInit2(c2);
+  for (const c2 of s.combatants) if (c2.init == null && !c2.owner && !c2.standby) c2.init = rollInit2(c2);
+  for (const c2 of s.combatants) if (c2.owner && !c2.standby) c2.init = ownerInit(s, c2) ?? c2.init ?? rollInit2(c2);
   s.phase = "active";
   s.round = 1;
   const first = ordered(s).find((c2) => ownTurn(s, c2));
@@ -43957,7 +43965,9 @@ function removeCombatant(s, key3) {
   const at2 = was ? ordered(s).findIndex((c2) => c2.key === key3) : -1;
   if (s.selectedKey === key3) s.selectedKey = null;
   s.combatants = s.combatants.filter((c2) => c2.key !== key3);
-  if (!was) return;
+  if (was) passTurn(s, at2);
+}
+function passTurn(s, at2) {
   const o = ordered(s);
   let next2 = null;
   for (let step = 0; step < o.length && !next2; step++) {
@@ -43965,6 +43975,34 @@ function removeCombatant(s, key3) {
     if (!isOut(c2) && ownTurn(s, c2)) next2 = c2;
   }
   s.turnKey = o.length ? (next2 || o[at2 % o.length]).key : null;
+}
+function bringIn(s, key3, rollInit2) {
+  const c2 = s.combatants.find((x) => x.key === key3);
+  if (!c2?.standby) return [];
+  const came = withFollowers(s, key3);
+  for (const x of came) {
+    delete x.standby;
+    delete x.hidden;
+  }
+  if (s.phase === "active") {
+    if (c2.init == null) c2.init = rollInit2(c2);
+    for (const x of came) if (x !== c2) x.init = c2.init;
+    if (!s.turnKey) s.turnKey = c2.key;
+  }
+  return came;
+}
+function holdBack(s, key3) {
+  const c2 = s.combatants.find((x) => x.key === key3);
+  if (!c2 || c2.kind !== "monster" || c2.standby) return [];
+  const held = withFollowers(s, key3);
+  const turn = held.find((x) => x.key === s.turnKey);
+  const at2 = turn ? ordered(s).findIndex((x) => x.key === turn.key) : -1;
+  for (const x of held) {
+    x.standby = true;
+    x.hidden = true;
+  }
+  if (turn) passTurn(s, at2);
+  return held;
 }
 function startOfTurn(c2, m, roll3) {
   if (c2?.kind !== "monster" || !m) return;
@@ -44185,7 +44223,7 @@ function conSave(c2, m, pc) {
   }
   return pc?.sheet?.saves?.find((s) => s.ability === "CON")?.bonus ?? null;
 }
-var LEGENDARY_KEY, sameLive, LETTERS, isOut, ownTurn, ownerInit, formsOf, statRef, cleanHeight, heightText, DEAD, UNCONSCIOUS, BLOODIED, down2, isBloodied, withBloodied, hiddenFromOrder, tokensOf, tokenName, tokenRenames, normName, tokensNamed, concentrationDc;
+var LEGENDARY_KEY, sameLive, LETTERS, isOut, ownTurn, ownerInit, onStandby, standbyOf, withFollowers, formsOf, statRef, cleanHeight, heightText, DEAD, UNCONSCIOUS, BLOODIED, down2, isBloodied, withBloodied, hiddenFromOrder, tokensOf, tokenName, tokenRenames, normName, tokensNamed, concentrationDc;
 var init_combat = __esm({
   "src/combat.js"() {
     init_format();
@@ -44197,6 +44235,9 @@ var init_combat = __esm({
     isOut = (c2) => c2.kind === "monster" && (isGroup(c2) ? groupOut(c2) : c2.hp != null && c2.hp <= 0);
     ownTurn = (s, c2) => !(c2.during && s.combatants.some((o) => o.key === c2.owner));
     ownerInit = (s, c2) => s.combatants.find((o) => o.key === c2.owner)?.init ?? null;
+    onStandby = (c2) => !!c2.standby;
+    standbyOf = (s) => s.combatants.filter(onStandby);
+    withFollowers = (s, key3) => s.combatants.filter((c2) => c2.key === key3 || c2.owner === key3);
     formsOf = (x) => x?.shifter ? (x.forms || []).filter((f) => f.monsterId) : [];
     statRef = (c2) => c2?.form?.monsterId || c2?.refId;
     cleanHeight = (n) => {
@@ -66114,7 +66155,7 @@ function encounterEnemies(enc2) {
     if (m) by.set(id, { monster: m, count: (by.get(id)?.count || 0) + n });
   };
   if (enc2.combat?.combatants?.length) {
-    for (const c2 of enc2.combat.combatants) if (c2.kind === "monster" && c2.refId && !c2.ally && !c2.summoned) add2(c2.refId, isGroup(c2) ? c2.members.length : 1);
+    for (const c2 of enc2.combat.combatants) if (c2.kind === "monster" && c2.refId && !c2.ally && !c2.summoned && !c2.standby) add2(c2.refId, isGroup(c2) ? c2.members.length : 1);
   } else for (const g of enc2.groups || []) add2(g.monsterId, g.count);
   return [...by.values()];
 }
@@ -67008,8 +67049,15 @@ function undo() {
   if (!last) return;
   undoneAt = Date.now();
   const hidden = new Map(C().combatants.map((c2) => [c2.key, c2.hidden]));
+  const waited = new Set(standbyOf(C()).map((c2) => c2.key));
   enc.combat = JSON.parse(last);
   for (const c2 of enc.combat.combatants) if (hidden.has(c2.key)) setHidden(c2, hidden.get(c2.key));
+  const back = enc.combat.combatants.filter((c2) => c2.standby && !c2.hidden);
+  const again = enc.combat.combatants.filter((c2) => !c2.standby && c2.hidden && waited.has(c2.key));
+  for (const c2 of back) setHidden(c2, true);
+  for (const c2 of again) setHidden(c2, false);
+  if (back.length && linker?.available()) linker.setVisible(back.flatMap(tokensOf), false);
+  if (again.length && linker?.available()) linker.setVisible(again.flatMap(tokensOf), true);
   syncParty(enc.combat);
   save("encounters", enc);
   render4();
@@ -67037,7 +67085,7 @@ function rollFor(which) {
   act((s) => {
     const shared = /* @__PURE__ */ new Map();
     for (const c2 of s.combatants) {
-      if (c2.owner || which === "monsters" && c2.kind !== "monster") continue;
+      if (c2.owner || c2.standby || which === "monsters" && c2.kind !== "monster") continue;
       if (c2.initBy && c2.init != null) continue;
       if (sameInit && c2.kind === "monster" && c2.refId) {
         if (!shared.has(c2.refId)) shared.set(c2.refId, rollInit(c2));
@@ -67074,8 +67122,9 @@ function renderSetup() {
           h("button.icon-btn.info-btn", { type: "button", title: "How setup works", "aria-label": "How setup works", "aria-expanded": "false", onclick: (e2) => infoPop(e2.currentTarget, help, { title: "Rolling initiative" }) }, h("span.ri.ri-info"))
         ),
         mismatchNote(),
-        h("div.setup-list", underOwners(s.combatants).map(setupRow)),
-        h("div.t-hint.setup-missing#run-missing")
+        h("div.setup-list", underOwners(s.combatants.filter((c2) => !c2.standby)).map(setupRow)),
+        h("div.t-hint.setup-missing#run-missing"),
+        standbyFold(s, setupRow)
       ),
       h(
         "div.run-side.setup-side" + (drawerOpen ? ".open" : ""),
@@ -67099,7 +67148,7 @@ function renderSetup() {
 }
 function updateStart() {
   const s = C();
-  const n = s.combatants.filter((c2) => c2.init == null && !c2.owner).length;
+  const n = s.combatants.filter((c2) => c2.init == null && !c2.owner && !c2.standby).length;
   const miss = el10.querySelector("#run-missing");
   if (miss) miss.textContent = n ? `${n} without initiative: they roll automatically when you start.` : "Everyone has an initiative.";
   const box = el10.querySelector("#run-order");
@@ -67207,8 +67256,8 @@ function setupRow(c2) {
         h("div.turn-sub", `${what}${c2.owner ? "" : ` \xB7 init ${signed(c2.initBonus)}`}`)
       )
     ),
-    c2.owner ? h("span") : h("button.icon-btn.setup-dice", { type: "button", tabindex: -1, title: "Roll its initiative", "aria-label": `Roll initiative for ${c2.name}`, onclick: () => rollOne(c2) }, "\u{1F3B2}"),
-    c2.owner ? h("span.follow-init", { title: followText(c2) }, "\u21B3") : h("input.init-input" + (c2.initBy ? ".from-player" : ""), {
+    c2.standby ? h("span") : c2.owner ? h("span") : h("button.icon-btn.setup-dice", { type: "button", tabindex: -1, title: "Roll its initiative", "aria-label": `Roll initiative for ${c2.name}`, onclick: () => rollOne(c2) }, "\u{1F3B2}"),
+    c2.standby ? bringInButton(c2) : c2.owner ? h("span.follow-init", { title: followText(c2) }, "\u21B3") : h("input.init-input" + (c2.initBy ? ".from-player" : ""), {
       type: "number",
       value: c2.init ?? "",
       placeholder: "\u2014",
@@ -67254,7 +67303,8 @@ function rollOne(c2) {
 function setupMenu(anchor, c2) {
   const [summonItem, ...dismissItems] = summonItems(c2);
   popMenu(anchor, [
-    c2.owner ? null : ["Roll initiative", () => rollOne(c2)],
+    c2.owner || c2.standby ? null : ["Roll initiative", () => rollOne(c2)],
+    standbyItem(c2),
     // tokens only in the web version (the desktop app has no Owlbear)
     ...linker ? [{ label: "Token \xB7 Owlbear" }, ...tokenItems(c2)] : [],
     { label: "Creature" },
@@ -67558,7 +67608,8 @@ function renderTracker() {
               h("span.defeated-hint", "Revive from the HP box \xB7 remove from \u22EE")
             ),
             h("div.defeated-rows", defeated.map((c2) => combatantRow(c2, false)))
-          ) : null
+          ) : null,
+          standbyFold(s, (c2) => [combatantRow(c2, false), concStrip(enc.id, c2)])
         )
       ),
       h(
@@ -67732,7 +67783,7 @@ function combatantRow(c2, current3) {
       e2.preventDefault();
       rowMenu({ x: e2.clientX, y: e2.clientY }, c2);
     } },
-    c2.owner ? h("div.init-box.follow-box", { title: followText(c2) }, h("div.follow-init", "\u21B3")) : h(
+    c2.standby ? h("div.init-box.standby-box", bringInButton(c2)) : c2.owner ? h("div.init-box.follow-box", { title: followText(c2) }, h("div.follow-init", "\u21B3")) : h(
       "div.init-box",
       { title: `${c2.hidden ? "Initiative (hidden from the players)" : "Initiative"}. Double-click to change it.`, ondblclick: () => editInit(c2.key) },
       c2.hidden ? h("span.ri.ri-eyeoff") : null,
@@ -67782,10 +67833,11 @@ function rowMenu(anchor, c2) {
   const hint = (text, k) => [text, h("span.mi-key", k)];
   popMenu(anchor, [
     { label: "Turn" },
-    ["Make it their turn", () => act((x) => {
+    c2.standby ? null : ["Make it their turn", () => act((x) => {
       x.turnKey = c2.key;
     })],
-    c2.owner ? null : [hint("Change initiative\u2026", "double-click"), () => editInit(c2.key)],
+    c2.owner || c2.standby ? null : [hint("Change initiative\u2026", "double-click"), () => editInit(c2.key)],
+    standbyItem(c2),
     ...linker ? [{ label: "Token \xB7 Owlbear" }, ...tokenItems(c2)] : [],
     { label: "Creature" },
     ...shapeItems(c2, (fn) => act((x) => fn(find(x, c2.key)))),
@@ -68416,6 +68468,42 @@ function characterTokens(charId) {
 }
 function setTokenLinker(l) {
   linker = l;
+}
+function standbyFold(s, row2) {
+  const waiting3 = underOwners(standbyOf(s));
+  if (!waiting3.length) return null;
+  return h(
+    "details.defeated.standby",
+    { open: standbyOpen, ontoggle: (e2) => {
+      standbyOpen = e2.currentTarget.open;
+    } },
+    h(
+      "summary",
+      h("span.ri.ri-chev"),
+      h("b", `Standby (${waiting3.length})`),
+      h("span.defeated-names", waiting3.map((c2) => c2.name).join(", ")),
+      h("span.defeated-hint", "Not in the order \xB7 hidden from the players \xB7 \u25B6 brings one in")
+    ),
+    h("div.defeated-rows", waiting3.map(row2))
+  );
+}
+function bringIntoFight(c2) {
+  let came = [];
+  act((s) => {
+    came = bringIn(s, c2.key, (y) => rollInit(y, false));
+    if (came.length) s.selectedKey = c2.key;
+  });
+  const ids = came.flatMap(tokensOf);
+  if (ids.length && linker?.available()) linker.setVisible(ids, true);
+  if (came.length) notice(C().phase === "active" ? `${c2.name} joins the fight at initiative ${find(C(), c2.key)?.init ?? "\u2014"}.` : `${c2.name} will start in the fight.`);
+}
+function holdOnStandby(c2) {
+  let held = [];
+  act((s) => {
+    held = holdBack(s, c2.key);
+  });
+  const ids = held.flatMap(tokensOf);
+  if (ids.length && linker?.available()) linker.setVisible(ids, false);
 }
 function hideItem(c2, change) {
   const on = !c2.hidden;
@@ -69259,7 +69347,7 @@ function renderLog() {
     if (r) fill(last, h("span.t-label", "Last roll"), h("span.lr-what", h("b", r.who), r.label ? ` \xB7 ${r.label}` : ""), h("span.lr-detail", `${r.expr}: ${r.detail}`), h("b.lr-total" + (r.natural20 ? ".crit" : r.natural1 ? ".fumble" : ""), r.total));
   }
 }
-var el10, go7, enc, sameInit, defeatedOpen, UNDO_LIMIT, undoStacks, undoStack, live, liveEncounter, undoneAt, justUndone, tokenVitalsNow, tokenArt, artOf, PARTY_HELP, condIcon, closePop, popX, spellPop, roundsPop, COMMON, setupCombat2, C, ordered2, SETUP_HELP, PICKS, pick4, SHORTCUTS, drawerOpen, LOG_H_KEY, DETAILS_KEY, D20, difficultyText, toParty, drawerShown, LOG_MIN, SUFFIX, memberBar, concWait, concSeq, conSave2, wordChange, keyOf3, hpText, find, numberInput, groupPending, lastGroupAc, toHitLabel, damageLabel, linker, messenger, messageItem, hiddenTag, NOT_LINKED, linkTag, shapeTag, activeParty, partyUndo, companionKey, warnedTwice, linking, unlinkedByHand, sceneTokens, companionTokens, single, HP_MARKS, logLine;
+var el10, go7, enc, sameInit, defeatedOpen, UNDO_LIMIT, undoStacks, undoStack, live, liveEncounter, undoneAt, justUndone, tokenVitalsNow, tokenArt, artOf, PARTY_HELP, condIcon, closePop, popX, spellPop, roundsPop, COMMON, setupCombat2, C, ordered2, SETUP_HELP, PICKS, pick4, SHORTCUTS, drawerOpen, LOG_H_KEY, DETAILS_KEY, D20, difficultyText, toParty, drawerShown, LOG_MIN, SUFFIX, memberBar, concWait, concSeq, conSave2, wordChange, keyOf3, hpText, find, numberInput, groupPending, lastGroupAc, toHitLabel, damageLabel, linker, messenger, messageItem, standbyOpen, bringInButton, standbyItem, hiddenTag, NOT_LINKED, linkTag, shapeTag, activeParty, partyUndo, companionKey, warnedTwice, linking, unlinkedByHand, sceneTokens, companionTokens, single, HP_MARKS, logLine;
 var init_runner = __esm({
   "src/tabs/runner.js"() {
     init_ui();
@@ -69366,6 +69454,12 @@ var init_runner = __esm({
     linker = null;
     messenger = null;
     messageItem = (charId, name) => messenger ? [["Send message\u2026", () => messenger.compose({ charId, character: name })]] : [];
+    standbyOpen = true;
+    bringInButton = (c2) => c2.owner ? h("span.follow-init", "\u21B3") : h("button.small.bring-in", { type: "button", "aria-label": `Bring ${c2.name} into the fight`, title: `Bring ${c2.name} into the fight: it joins the order and shows on the map`, onclick: (e2) => {
+      e2.stopPropagation();
+      bringIntoFight(c2);
+    } }, h("span.ri.ri-play"), h("span.bi-word", "Bring in"));
+    standbyItem = (c2) => c2.owner ? null : c2.standby ? ["Bring into the fight", () => bringIntoFight(c2)] : c2.kind === "monster" ? ["Hold on standby", () => holdOnStandby(c2), "", { title: "Take it out of the order and hide it, until you bring it in" }] : null;
     hiddenTag = (c2) => c2.hidden ? h("span.tag.unseen", { title: "Hidden from the players" }, h("span.ri.ri-eyeoff"), "Hidden") : null;
     NOT_LINKED = 'Not linked to Owlbear. In Owlbear, open the Encounter Builder panel and press "Open / reconnect GM window".';
     linkTag = (c2) => {
@@ -74453,6 +74547,7 @@ function renderSummary() {
     ),
     h("div.bar", h(`div.bar-fill.${difficultyClass(r.difficulty)}`, { style: `width:${pct}%` })),
     over ? h("div.over", `${over.toLocaleString()} XP over the High budget`) : null,
+    standbyLine(e2, levels2),
     // 3.7: an empty part of the summary says what to do next, with the button for it
     !levels2.length ? h("div.next-step", h("span", "Add characters to see the difficulty."), h("button", { onclick: manageCharacters }, "Manage characters\u2026")) : null,
     h(
@@ -74461,7 +74556,7 @@ function renderSummary() {
         const m = findMonster(g.monsterId);
         const same = e2.groups.filter((x) => x.monsterId === g.monsterId);
         return h(
-          "div.sum-mon" + (m ? "" : ".missing"),
+          "div.sum-mon" + (m ? "" : ".missing") + (g.standby ? ".on-standby" : ""),
           avatar(m?.avatar, g.name, "md"),
           h(
             "div.sm-main",
@@ -74477,6 +74572,17 @@ function renderSummary() {
               } }),
               "One group"
             ) : null,
+            // Run Encounter: they wait outside the order, hidden, until Bring in (a second wave)
+            h(
+              "label.group-switch.standby-switch",
+              { title: "A second wave: in Run Encounter they wait outside the turn order, hidden from the players, until you bring them in" },
+              h("input", { type: "checkbox", checked: !!g.standby, onchange: (ev) => {
+                if (ev.target.checked) g.standby = true;
+                else delete g.standby;
+                changed2();
+              } }),
+              "Standby"
+            ),
             g.count > 1 || same.length > 1 ? h(
               "div.entry-tools",
               same.length > 1 ? h("span.muted", `Group ${same.indexOf(g) + 1} of ${same.length}`) : null,
@@ -74548,6 +74654,19 @@ function partyStrip(e2) {
         renderEditor();
       } }, "Add to encounter")
     ) : null
+  );
+}
+function standbyLine(e2, levels2) {
+  const waiting3 = e2.groups.filter((g) => g.standby);
+  if (!waiting3.length || !levels2.length) return null;
+  const first = evaluateEncounter({ ...e2, groups: e2.groups.filter((g) => !g.standby) });
+  const n = waiting3.reduce((t, g) => t + g.count, 0);
+  return h(
+    "div.standby-line",
+    { title: "The difficulty and XP above count every monster, standby included" },
+    h("span", `Before the ${n} on standby come${n === 1 ? "s" : ""} in: `),
+    h(`strong.${difficultyClass(first.difficulty)}`, first.difficulty),
+    h("span", ` \xB7 ${first.total.toLocaleString()} XP`)
   );
 }
 var listNames = (names) => names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
@@ -74749,7 +74868,7 @@ init_fight_settings();
 init_owlbear_settings();
 
 // src/obr/manifest.json
-var version2 = "1.18.0";
+var version2 = "1.18.1";
 
 // src/app.js
 var TABS = [

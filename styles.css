@@ -2037,3 +2037,18 @@ label > .cr-range { margin-top: 4px; }
 /* the stat block (src/statblock.js) is shared with Run: here only its fonts are pointed at the three-style tokens */
 .statblock .sb-name { font-family: var(--font-statblock); }
 .statblock .roll { font-family: var(--font-body); }
+
+/* standby (a second wave): monsters waiting outside the order, in their own fold under the list (Run Encounter) */
+.standby { border-color: #4a4470; }
+.standby > summary b { color: #cfc8ff; }
+.bring-in { display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 28px; min-height: 0; padding: 0 8px; border-color: #5d55a0; background: #2a2748; color: #e4e0ff; white-space: nowrap; }
+.bring-in:hover { background: #363268; }
+.bring-in .ri { width: 11px; height: 11px; }
+.turn-row .bring-in { width: 34px; padding: 0; }
+.turn-row .bring-in .bi-word { display: none; }
+.setup-row .bring-in { align-self: center; margin-right: 4px; font-size: var(--fs-12); }
+.setup-row .bring-in .ri { display: none; }
+/* the builder: an entry on standby, and the line that says what the fight is before it comes in */
+.sum-mon.on-standby { border-style: dashed; border-color: #5d55a0; }
+.standby-switch { margin-left: 10px; }
+.standby-line { margin-top: 4px; text-align: center; font-size: var(--fs-12); color: var(--muted); }
