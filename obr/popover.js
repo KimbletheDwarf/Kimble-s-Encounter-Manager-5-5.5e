@@ -3630,6 +3630,8 @@ var switchOn = (settings2, key) => {
   return settings2[key] ?? s?.[2] ?? false;
 };
 var turnDieStyle = (settings2) => settings2?.turnDieStyle === "still" ? "still" : "choose";
+var PLAYER_CONDITION_CHOICES = [["allow", "Allow"], ["ask", "Ask me first"], ["off", "Off"]];
+var playerHp = (settings2) => PLAYER_CONDITION_CHOICES.some(([k]) => k === settings2?.playerHp) ? settings2.playerHp : "allow";
 
 // src/condition-icon.js
 var slug = (name) => String(name).split("/")[0].toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
@@ -3728,6 +3730,12 @@ var expanded = false;
 var note = "";
 var pictures = /* @__PURE__ */ new Map();
 var mine = 0;
+var editing = null;
+var amount = "";
+var seen = /* @__PURE__ */ new Map();
+var flash = /* @__PURE__ */ new Map();
+var lastTurn = null;
+var turnAt = 0;
 function h(tag, attrs = {}, ...kids) {
   const [name, ...classes] = tag.split(".");
   const el = document.createElement(name);
@@ -3753,22 +3761,93 @@ function marks(list = []) {
     list.length > shown.length ? h("span.mark.more", {}, `+${list.length - shown.length}`) : null
   );
 }
-function row(r, cls = "") {
-  const pic = (r.tokens || []).map((id) => pictures.get(id)).find(Boolean);
+var canEditHp = () => !!state?.showPartyHp && (role === "GM" ? connected : playerHp(settings) !== "off");
+var pct = (n, top) => `${Math.max(0, Math.min(100, n / top * 100))}%`;
+function hpBar(r, id) {
+  const [hp, max, temp] = r.h;
+  const top = Math.max(max || hp || 1, 1), was = seen.get(r.key) || [hp, temp];
+  const level = hp <= 0 ? "out" : hp / top <= 0.25 ? "low" : hp / top <= 0.5 ? "mid" : "ok";
+  const fill = h(`span.fill.${level}`, { style: `width:${pct(was[0], top)}` });
+  const strip = temp || was[1] ? h("span.temp", { style: `width:${pct(was[1], top)}` }) : null;
+  requestAnimationFrame(() => {
+    fill.style.width = pct(hp, top);
+    if (strip) strip.style.width = pct(temp, top);
+  });
+  const text = `${hp} / ${max ?? "?"}`;
+  const edit = canEditHp();
+  return h(
+    `${edit ? "button" : "div"}.hpbar${editing === id ? ".open" : ""}`,
+    {
+      type: edit ? "button" : null,
+      "aria-expanded": edit ? String(editing === id) : null,
+      title: `Hit points ${text}${temp ? `, ${temp} temporary` : ""}${edit ? " \xB7 click to change" : ""}`,
+      onclick: edit ? (e) => {
+        e.stopPropagation();
+        editing = editing === id ? null : id;
+        amount = "";
+        render();
+      } : null
+    },
+    h("span.track", {}, fill, strip),
+    h("span.nums", {}, text, temp ? h("span.tmp", {}, ` +${temp}`) : null)
+  );
+}
+function hpEditor(r) {
+  const input = h("input.amount", { type: "number", min: "0", max: "9999", inputmode: "numeric", placeholder: "Amount", value: amount, "aria-label": `Amount for ${r.name}` });
+  const close = () => {
+    editing = null;
+    amount = "";
+    render();
+  };
+  const send = (mode) => {
+    const n = Math.round(Number(input.value));
+    if (input.value === "" || !Number.isFinite(n) || n < 0 || !n && mode !== "temp") return input.focus();
+    lib_default.broadcast.sendMessage(LOCAL_PLAYER_ASK, { what: "hp", key: r.key, token: r.tokens?.[0] ?? null, value: { mode, n } }, { destination: "LOCAL" }).catch(() => {
+    });
+    close();
+  };
+  input.addEventListener("input", () => {
+    amount = input.value;
+  });
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      send(e.ctrlKey ? "temp" : e.shiftKey ? "heal" : "damage");
+    } else if (e.key === "Escape") close();
+  });
+  return h(
+    "div.hp-edit",
+    { onclick: (e) => e.stopPropagation() },
+    input,
+    h("button.dmg", { type: "button", title: "Damage (Enter). Temporary hit points absorb it first", onclick: () => send("damage") }, "\u2212 Damage"),
+    h("button.heal", { type: "button", title: "Heal (Shift+Enter)", onclick: () => send("heal") }, "+ Heal"),
+    h("button.tmp", { type: "button", title: "Temporary hit points (Ctrl+Enter). Replaces any they have; 0 removes them", onclick: () => send("temp") }, "Temp")
+  );
+}
+function row(r, cls = "", slot = "order") {
+  const pic = (r.tokens || []).map((id2) => pictures.get(id2)).find(Boolean);
   const centre = canCentre(r);
   const owner = r.with && state?.order?.find((o) => o.key === r.with);
-  return h(
-    `div.row.${r.kind}${r.with ? ".follow" : ""}${r.down ? ".down" : ""}${cls ? `.${cls}` : ""}${centre ? ".centre" : ""}`,
+  const id = `${slot}:${r.key}`, bar = r.h && slot !== "next";
+  const f = flash.get(r.key), lit = f && f.until > Date.now() ? `.${f.cls}` : "";
+  const fresh = cls === "now" && Date.now() - turnAt < 600 ? ".enter" : "";
+  const out = [h(
+    `div.row.${r.kind}${r.with ? ".follow" : ""}${r.down ? ".down" : ""}${cls ? `.${cls}` : ""}${centre ? ".centre" : ""}${bar ? ".has-bar" : ""}${lit}${fresh}`,
     {
       title: `${r.name}${owner ? ` \xB7 ${r.during ? "acts during" : "goes right after"} ${owner.name}'s turn` : ""}${r.down ? " (down)" : ""}${centre ? " \xB7 click to centre the map on it" : ""}`,
       onclick: centre ? () => centreOn(r.tokens) : null
     },
     h("span.init", {}, r.init ?? ""),
     h("span.dot", {}, pic ? h("img", { src: pic, alt: "" }) : initials(r.name)),
-    h("span.name", {}, r.name),
-    marks(r.marks),
-    r.hp ? h("span.hp", { title: "Hit points" }, r.hp) : null
-  );
+    h(
+      "span.main",
+      {},
+      h("span.line", {}, h("span.name", {}, r.name), marks(r.marks), !bar && r.hp ? h("span.hp", { title: "Hit points" }, r.hp) : null),
+      bar ? hpBar(r, id) : null
+    )
+  )];
+  if (bar && editing === id && canEditHp()) out.push(hpEditor(r));
+  return out;
 }
 function tracker() {
   if (!state || !state.order?.length) {
@@ -3777,27 +3856,33 @@ function tracker() {
       h("p.muted", {}, role === "GM" ? "No fight is running. Start one in the GM window: Run Encounter." : "No fight is running.")
     ];
   }
-  if (state.phase === "party") return [h("div.head", {}, h("h1", {}, "Party"), h("span.round", {}, "No fight running")), ...state.order.map((r) => row(r))];
-  const head = h("div.head", {}, h("h1", {}, state.name || "Combat"), h("span.round", {}, state.phase === "active" ? `Round ${state.round}` : "Rolling initiative"));
+  if (state.phase === "party") return [h("div.head", {}, h("h1", {}, "Party"), h("span.round", {}, "No fight running")), ...state.order.map((r) => row(r, "", "party"))];
+  const head = h("div.head", {}, h("h1", {}, role === "GM" && state.name || "Combat"), h("span.round", {}, state.phase === "active" ? `Round ${state.round}` : "Rolling initiative"));
   if (state.phase !== "active") {
     return [
       head,
       h("p.muted", {}, "Initiative is being rolled\u2026"),
-      mine && switchOn(settings, "playerInitiative") ? h("button.primary", { onclick: () => openInitiative(mine) }, mine > 1 ? "Enter your initiatives" : "Enter your initiative") : null
+      mine && switchOn(settings, "playerInitiative") ? h("button.primary", { onclick: () => openInitiative(mine) }, mine > 1 ? "Enter your initiatives" : "Enter your initiative") : null,
+      ...state.order.filter((r) => r.h).flatMap((r) => row(r, "", "party"))
     ];
   }
   const current2 = state.order.find((r) => r.key === state.turn);
   const next = upcoming(state, 3);
-  const out = [head, current2 ? row(current2, "now") : h("p.muted", {}, "Waiting for the first turn\u2026")];
+  const out = [head, current2 ? row(current2, "now", "now") : h("p.muted", {}, "Waiting for the first turn\u2026")];
   if (current2) {
-    for (const r of state.order) if (r.during && r.with === current2.key) out.push(row(r, "now-with"));
+    for (const r of state.order) if (r.during && r.with === current2.key) out.push(row(r, "now-with", "now"));
   }
   if (next.length) {
     out.push(h("div.label", {}, "Up next"));
     for (const { row: r, newRound } of next) {
       if (newRound) out.push(h("div.newround", {}, `Round ${state.round + 1}`));
-      out.push(row(r));
+      out.push(row(r, "", "next"));
     }
+  }
+  const party = expanded ? [] : state.order.filter((r) => r.h);
+  if (party.length) {
+    out.push(h("div.label", {}, canEditHp() ? "Party \xB7 click a bar to change hit points" : "Party"));
+    for (const r of party) out.push(row(r, "", "party"));
   }
   out.push(h("button.link", { onclick: () => {
     expanded = !expanded;
@@ -3915,8 +4000,30 @@ function turnDieSelect() {
   );
   return h("label.pref-select", {}, "Turn d20", sel, forced ? h("span.status", {}, " Still for everyone (the GM\u2019s choice)") : null);
 }
+function noteChanges() {
+  const now = Date.now();
+  for (const r of state?.order || []) {
+    const was = seen.get(r.key);
+    if (r.h && was && r.h[0] !== was[0]) flash.set(r.key, { cls: r.h[0] < was[0] ? "hit" : "heal", until: now + 900 });
+  }
+  const turn = state?.phase === "active" ? state.turn : null;
+  if (turn !== lastTurn) {
+    lastTurn = turn;
+    turnAt = now;
+  }
+}
 function render() {
-  root.replaceChildren(...tracker(), role === "GM" ? gmControls() : "", animationSwitches());
+  const typing = document.activeElement?.matches?.(".hp-edit .amount");
+  root.replaceChildren(...tracker().flat(), role === "GM" ? gmControls() : "", animationSwitches());
+  for (const r of state?.order || []) if (r.h) seen.set(r.key, [r.h[0], r.h[2]]);
+  const box = root.querySelector(".hp-edit .amount");
+  if (box) {
+    if (typing || !box.dataset.shown) box.focus();
+    box.dataset.shown = "1";
+  } else if (editing) {
+    editing = null;
+    amount = "";
+  }
   lib_default.action.setHeight(Math.min(640, Math.max(140, Math.ceil(document.body.scrollHeight) + 4))).catch(() => {
   });
 }
@@ -3937,6 +4044,7 @@ lib_default.onReady(async () => {
   lib_default.room.onMetadataChange((m) => {
     state = m[TRACKER_KEY] || null;
     settings = m[SETTINGS_KEY] || {};
+    noteChanges();
     render();
     loadPictures();
     loadMine();
@@ -3960,6 +4068,7 @@ lib_default.onReady(async () => {
   });
   lib_default.broadcast.sendMessage(LOCAL_ASK, {}, { destination: "LOCAL" }).catch(() => {
   });
+  lastTurn = state?.phase === "active" ? state.turn : null;
   render();
   loadPictures();
   loadMine();

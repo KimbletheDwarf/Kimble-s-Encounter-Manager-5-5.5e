@@ -44223,6 +44223,12 @@ function conSave(c2, m, pc) {
   }
   return pc?.sheet?.saves?.find((s) => s.ability === "CON")?.bonus ?? null;
 }
+function cleanHpAsk(v) {
+  const mode3 = v?.mode, n = Math.round(Number(v?.n));
+  if (!["damage", "heal", "temp"].includes(mode3) || v?.n === "" || v?.n == null || !Number.isFinite(n) || n < 0 || n > 9999) return null;
+  if (mode3 !== "temp" && n === 0) return null;
+  return { mode: mode3, n };
+}
 var LEGENDARY_KEY, sameLive, LETTERS, isOut, ownTurn, ownerInit, onStandby, standbyOf, withFollowers, formsOf, statRef, cleanHeight, heightText, DEAD, UNCONSCIOUS, BLOODIED, down2, isBloodied, withBloodied, hiddenFromOrder, tokensOf, tokenName, tokenRenames, normName, tokensNamed, concentrationDc;
 var init_combat = __esm({
   "src/combat.js"() {
@@ -66471,12 +66477,13 @@ __export(owlbear_settings_exports, {
   owlbearLinked: () => owlbearLinked,
   owlbearSettings: () => owlbearSettings,
   playerConditions: () => playerConditions,
+  playerHp: () => playerHp,
   registerOwlbearSettings: () => registerOwlbearSettings,
   setOwlbearSettings: () => setOwlbearSettings,
   switchOn: () => switchOn,
   turnDieStyle: () => turnDieStyle
 });
-var link2, registerOwlbearSettings, owlbearLinked, owlbearSettings, setOwlbearSettings, OWLBEAR_SWITCHES, switchOn, TURN_DIE_CHOICES, turnDieStyle, PLAYER_CONDITION_CHOICES, playerConditions;
+var link2, registerOwlbearSettings, owlbearLinked, owlbearSettings, setOwlbearSettings, OWLBEAR_SWITCHES, switchOn, TURN_DIE_CHOICES, turnDieStyle, PLAYER_CONDITION_CHOICES, playerHp, playerConditions;
 var init_owlbear_settings = __esm({
   "src/owlbear-settings.js"() {
     link2 = null;
@@ -66503,6 +66510,7 @@ var init_owlbear_settings = __esm({
     TURN_DIE_CHOICES = [["choose", "Players choose (spinning unless they pick still)"], ["still", "Still for everyone (a glowing picture)"]];
     turnDieStyle = (settings3) => settings3?.turnDieStyle === "still" ? "still" : "choose";
     PLAYER_CONDITION_CHOICES = [["allow", "Allow"], ["ask", "Ask me first"], ["off", "Off"]];
+    playerHp = (settings3) => PLAYER_CONDITION_CHOICES.some(([k]) => k === settings3?.playerHp) ? settings3.playerHp : "allow";
     playerConditions = (settings3) => PLAYER_CONDITION_CHOICES.some(([k]) => k === settings3?.playerConditions) ? settings3.playerConditions : "allow";
   }
 });
@@ -69138,7 +69146,50 @@ function heightAsk(ask, reply) {
     ["Yes", apply, "primary"]
   ]);
 }
+function hpTarget(key3) {
+  const e2 = liveEncounter();
+  const c2 = e2?.combat?.combatants.find((x) => x.key === key3);
+  if (c2) {
+    if (c2.kind !== "pc" && !c2.ally || isGroup(c2) || c2.hidden || c2.hp == null) return null;
+    return { name: c2.name, now: () => find(e2.combat, key3), apply: (mode3, n) => {
+      fightChange(e2, (s) => applyHp(find(s, key3), mode3, n));
+      if (mode3 === "damage" && enc === e2) setTimeout(() => concentrationCheck(key3, n), 0);
+    } };
+  }
+  for (const ch of activeParty()) {
+    if (key3 === `pc-${ch.id}`) return { name: ch.name, now: () => partyCombatant(findCharacter(ch.id)), apply: (mode3, n) => partyAct(ch.id, (p) => applyHp(p, mode3, n)) };
+    const cc = companionCombatants(ch).find((x) => x.key === key3);
+    if (cc && !isGroup(cc)) return { name: cc.name, now: () => companionCombatants(findCharacter(ch.id)).find((x) => x.key === key3), apply: (mode3, n) => companionAct(ch.id, cc.companion.id, (y) => applyHp(y, mode3, n)) };
+  }
+  return null;
+}
+function hpAsk(ask, reply) {
+  const s = owlbearSettings();
+  const mode3 = ask.gm ? "allow" : !switchOn(s, "showPartyHp") ? "off" : playerHp(s);
+  if (mode3 === "off") return reply({ ok: false, text: "The GM has turned this off." });
+  const v = cleanHpAsk(ask.value);
+  if (!v) return reply({ ok: false, text: "That isn\u2019t a number the GM window can use." });
+  const first = hpTarget(ask.key);
+  if (!first) return reply({ ok: false, text: "Only the party\u2019s hit points can be changed from the tracker." });
+  const said = (name) => v.mode === "damage" ? `${v.n} damage to ${name}` : v.mode === "heal" ? `${name} healed ${v.n}` : v.n ? `${v.n} temporary hit points for ${name}` : `${name}\u2019s temporary hit points removed`;
+  const apply = () => {
+    const t = hpTarget(ask.key);
+    if (!t) return reply({ ok: false, text: "They aren\u2019t in the party any more." });
+    t.apply(v.mode, v.n);
+    const y = t.now();
+    const text = `${said(t.name)}: ${y?.hp ?? "\u2014"}/${y?.maxHp ?? "\u2014"}${y?.tempHp ? ` +${y.tempHp}` : ""}.`;
+    if (!ask.gm) notice(`${ask.from} in Owlbear: ${text}`);
+    reply({ ok: true, text });
+  };
+  if (mode3 !== "ask") return apply();
+  reply({ ok: true, pending: true, text: "Sent to the GM." });
+  modal(`${ask.from} asks`, h("p", `${said(first.name)}?`), [
+    ["No", () => reply({ ok: false, text: `The GM said no to the change to ${first.name}.` })],
+    ["Yes", apply, "primary"]
+  ]);
+}
 function playerAsk(ask, reply) {
+  if (ask.what === "hp") return hpAsk(ask, reply);
   if (!askTarget(ask.token)) return reply({ ok: false, text: "That token isn\u2019t linked to anyone in the GM window." });
   if (ask.what === "init") return initiativeAsk(ask, reply);
   if (ask.what === "height") return heightAsk(ask, reply);
@@ -74876,7 +74927,7 @@ init_fight_settings();
 init_owlbear_settings();
 
 // src/obr/manifest.json
-var version2 = "1.18.2";
+var version2 = "1.18.3";
 
 // src/app.js
 var TABS = [
@@ -75588,6 +75639,25 @@ function owlbearSection() {
             }
           }, text)))
         ),
+        // the party's hit points, changed by the players from the tracker panel (src/obr/popover.js)
+        h(
+          "div.set-choice",
+          h(
+            "div.switch-text",
+            h("span.switch-label", { id: "set-player-hp" }, "Players change the party\u2019s hit points"),
+            h("span.t-hint.switch-hint", "With Show party HP on, players click a hit point bar in the tracker panel for Damage, Heal and Temp HP, on their own character or another player\u2019s. Allow: it changes here straight away, with a note and Undo. Ask me first: you say yes or no to each. Monsters\u2019 hit points are never shown or changed.")
+          ),
+          h("div.seg", { role: "radiogroup", "aria-labelledby": "set-player-hp" }, PLAYER_CONDITION_CHOICES.map(([value, text]) => h(`button${playerHp(s) === value ? ".on" : ""}`, {
+            type: "button",
+            role: "radio",
+            "aria-checked": String(playerHp(s) === value),
+            disabled: !switchOn(s, "showPartyHp"),
+            onclick: () => {
+              setOwlbearSettings({ playerHp: value });
+              draw2();
+            }
+          }, text)))
+        ),
         // the turn d20 for everyone: each player picks spinning or still in their panel, or the GM makes it still for all
         h("div.set-fields", field(
           "Turn d20",
@@ -75953,7 +76023,10 @@ function rowOf(c2, showPartyHp, mark2, speed2 = () => null, bloodied = 50) {
   }
   if (showPartyHp && (c2.kind === "pc" || c2.ally)) {
     if (isGroup(c2)) row2.hp = `${standing(c2).length}/${c2.members.length} up`;
-    else if (c2.hp != null) row2.hp = `${c2.hp}/${c2.maxHp ?? "?"}${c2.tempHp ? ` +${c2.tempHp}` : ""}`;
+    else if (c2.hp != null) {
+      row2.hp = `${c2.hp}/${c2.maxHp ?? "?"}${c2.tempHp ? ` +${c2.tempHp}` : ""}`;
+      row2.h = [c2.hp, c2.maxHp ?? null, c2.tempHp || 0];
+    }
   }
   const tokens = tokensOf(c2);
   if (tokens.length) row2.tokens = tokens;

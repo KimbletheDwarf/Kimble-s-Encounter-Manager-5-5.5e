@@ -38,7 +38,8 @@ Nothing runs on a server. The app is a set of files on GitHub Pages, and **your 
   - Right-click a creature to link its token. A group links member by member.
 - **Conditions:** add them with **+ Condition**, and badges appear on the linked tokens. A monster at 0 HP shows a skull, and a character at 0 HP shows Unconscious.
 - **Next / Undo** work from the GM window or from the GM's tracker panel in Owlbear.
-- **Party HP for players:** tick **Show party HP to players** in the GM's panel. Monster HP is never shown to players.
+- **Party HP for players:** turn on **Show party HP to players** in the GM window's Settings. The tracker panel then shows each character's hit points as a bar, with temporary hit points. Monster HP is never shown to players.
+- **Players change hit points:** with party HP shown, a player clicks a bar in the tracker panel for Damage, Heal or Temp HP, on their own character or another player's. The change goes to the GM window, with a note and Undo. **Players change the party's hit points** in Settings sets it to Allow, Ask me first or Off.
 
 ## Your library
 

@@ -8,8 +8,8 @@ h1 { font-size: 15px; font-weight: 600; margin: 0; }
 .round { color: var(--muted); font-size: 13px; white-space: nowrap; }
 .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 10px 0 4px; }
 
-.row { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 8px; }
-.row.now { background: rgba(187, 153, 255, 0.18); outline: 1px solid var(--accent); padding: 8px; }
+.row { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 8px; position: relative; }
+.row.now { background: linear-gradient(90deg, rgba(187, 153, 255, 0.26), rgba(187, 153, 255, 0.10)); outline: 1px solid var(--accent); padding: 8px; animation: now-glow 2.4s ease-in-out infinite; }
 .row.down { opacity: 0.45; }
 .row.down .name { text-decoration: line-through; }
 .dot { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff; background: var(--monster); }
@@ -57,3 +57,49 @@ label.check { display: flex; align-items: center; gap: 8px; font-size: 13px; cur
 .mark { width: 18px; height: 18px; flex: none; }
 .mark.letters, .mark.more { border-radius: 50%; background: #3a3d45; border: 1px solid #111; color: #fff; font: 700 9px/16px system-ui, sans-serif; text-align: center; }
 .mark.more { width: auto; padding: 0 4px; border-radius: 9px; background: transparent; border-color: var(--line); color: var(--muted); }
+
+/* a row's name line over its hit point bar */
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.line { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.round { background: rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 1px 8px; }
+
+/* whose turn it is: a soft glow, and a slide in when the turn moves */
+@keyframes now-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(187, 153, 255, 0); } 50% { box-shadow: 0 0 10px 0 rgba(187, 153, 255, 0.45); } }
+@keyframes turn-in { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+.row.now.enter { animation: turn-in 0.35s ease-out, now-glow 2.4s ease-in-out 0.35s infinite; }
+
+/* the party's hit points (src/obr/popover.js hpBar): green, amber at half, red at a quarter; temporary hit points a blue strip */
+.hpbar { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; border-radius: 6px; }
+button.hpbar { cursor: pointer; }
+button.hpbar:hover:not(:disabled), button.hpbar.open { background: none; }
+button.hpbar:hover .track, button.hpbar.open .track, button.hpbar:focus-visible .track { outline: 1px solid var(--accent); outline-offset: 1px; }
+.track { position: relative; flex: 1; height: 9px; border-radius: 5px; background: rgba(127, 127, 127, 0.28); overflow: hidden; }
+.fill { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: #4caf6a; transition: width 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.4s; }
+.fill.mid { background: #d9a23a; }
+.fill.low { background: #d1493f; }
+.fill.out { background: transparent; }
+.temp { position: absolute; left: 0; top: 0; height: 3px; border-radius: 2px; background: #58b7ff; transition: width 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.nums { flex: none; min-width: 84px; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; }
+.nums .tmp { color: #58b7ff; font-weight: 600; }
+.row.now .nums { font-size: 13px; }
+
+/* hit points just changed: red for damage, green for healing */
+@keyframes hp-hit { 0% { background-color: rgba(209, 73, 63, 0.55); transform: translateX(0); } 20% { transform: translateX(-3px); } 40% { transform: translateX(3px); } 60% { transform: translateX(-2px); } 100% { transform: none; } }
+@keyframes hp-heal { 0% { background-color: rgba(76, 175, 106, 0.5); } }
+.row.hit { animation: hp-hit 0.7s ease-out; }
+.row.heal { animation: hp-heal 0.9s ease-out; }
+
+/* Damage, Heal and Temp HP under a row */
+.hp-edit { display: flex; gap: 6px; align-items: center; margin: 2px 0 6px 56px; }
+.row.follow + .hp-edit { margin-left: 74px; }
+.hp-edit .amount { width: 68px; min-width: 0; font: inherit; color: var(--text); background: rgba(127, 127, 127, 0.16); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
+.hp-edit .amount:focus { outline: 1px solid var(--accent); }
+.hp-edit button { padding: 5px 8px; font-size: 12px; white-space: nowrap; }
+.hp-edit .dmg { border-color: rgba(209, 73, 63, 0.7); }
+.hp-edit .heal { border-color: rgba(76, 175, 106, 0.7); }
+.hp-edit .tmp { border-color: rgba(88, 183, 255, 0.7); }
+
+@media (prefers-reduced-motion: reduce) {
+  .row.now, .row.now.enter, .row.hit, .row.heal { animation: none; }
+  .fill, .temp { transition: none; }
+}

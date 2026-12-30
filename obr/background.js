@@ -6256,8 +6256,9 @@ async function startPlayerAsks({ role: role11, linked: linked2, toWindow }) {
     me3.name = p.name;
   });
   lib_default.broadcast.onMessage(LOCAL_PLAYER_ASK, ({ data }) => {
-    if (!data?.what || !data.token) return;
-    const ask = { id: `ask-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`, what: data.what, token: data.token, name: data.name ?? null, value: data.value ?? null };
+    if (!data?.what || !data.token && !(data.what === "hp" && data.key)) return;
+    const ask = { id: `ask-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`, what: data.what, token: data.token ?? null, name: data.name ?? null, value: data.value ?? null };
+    if (data.what === "hp") ask.key = String(data.key);
     if (role11() === "GM" && linked2()) return relay(ask, { conn: me3.conn, local: true, from: me3.name, gm: true });
     waiting.set(ask.id, setTimeout(() => {
       waiting.delete(ask.id);
@@ -6277,7 +6278,7 @@ async function startPlayerAsks({ role: role11, linked: linked2, toWindow }) {
     const who = (await lib_default.party.getPlayers()).find((p) => p.connectionId === connectionId);
     if (!who) return;
     const reply = (text) => answerTo({ conn: connectionId, local: false }, { id: data.id, ok: false, text });
-    if (who.role !== "GM") {
+    if (who.role !== "GM" && data.what !== "hp") {
       const [token] = await lib_default.scene.isReady() ? await lib_default.scene.items.getItems([data.token]) : [];
       if (!token) return reply("That token isn\u2019t on the GM\u2019s map.");
       if (token.createdUserId !== who.id) return reply("That token isn\u2019t yours, so you can\u2019t change it.");
